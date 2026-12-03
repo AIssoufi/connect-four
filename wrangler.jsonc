@@ -7,7 +7,9 @@
   "compatibility_flags": ["nodejs_compat"],
   // The page, its script and the API docs, served before the Worker runs.
   "assets": {
-    "directory": "public"
+    "directory": "public",
+    // Lets the Worker answer `/online/new` and `/p/{code}` with `play.html`.
+    "binding": "ASSETS"
   },
   "durable_objects": {
     "bindings": [

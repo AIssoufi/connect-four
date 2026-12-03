@@ -36,8 +36,8 @@ const showAim = () => {
 const updateGame = (game) => {
   currentGame = game;
   renderBoard({ board: game.board, winningCells: getWinningCells(game) });
-  renderControlPanel(game);
-  renderStatus(game);
+  renderControlPanel({ game });
+  renderStatus({ game });
   renderPlayerCards(game);
   showAim();
 };

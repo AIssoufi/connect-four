@@ -1,6 +1,6 @@
 import {
-  BANNER_BUTTON_CLASS_NAMES, BANNER_CLASS_NAMES, MESSAGE_ACTION_LABELS, MESSAGE_BANNERS,
-  MESSAGE_ICON_IDS, MESSAGE_TONES, SELECTORS, SVG_NAMESPACE,
+  BANNER_BUTTON_CLASS_NAMES, BANNER_CLASS_NAMES, GAME_MESSAGE_SLOTS, MESSAGE_ACTION_LABELS,
+  MESSAGE_BANNERS, MESSAGE_ICON_IDS, MESSAGE_TONES, SELECTORS, SVG_NAMESPACE,
 } from './constants.js';
 import { hasOwnKey } from './utils.js';
 
@@ -72,10 +72,15 @@ const buildBanner = ({ text, tone, action }) => {
  * @param {string} params.text - The message, empty to clear the banner.
  * @param {string} [params.fallbackTone] - The tone of a message that `MESSAGE_BANNERS` does not
  *   list, as in `getMessageBanner`.
+ * @param {{ status: string, alert: string }} [params.slots] - The selectors of the status region
+ *   and of the alert region: those of the game by default.
  */
-export const renderMessage = ({ text, fallbackTone }) => {
-  const statusSlotElem = document.querySelector(SELECTORS.message);
-  const alertSlotElem = document.querySelector(SELECTORS.alert);
+export const renderMessage = ({ text, fallbackTone, slots = GAME_MESSAGE_SLOTS }) => {
+  const statusSlotElem = document.querySelector(slots.status);
+  const alertSlotElem = document.querySelector(slots.alert);
+  const hasSlots = statusSlotElem !== null && alertSlotElem !== null;
+  if (!hasSlots) return;
+
   if (!text) {
     statusSlotElem.replaceChildren();
     alertSlotElem.replaceChildren();

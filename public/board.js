@@ -144,10 +144,14 @@ const buildColumnPickers = ({ panelElem, columnCount }) => {
 
 /**
  * Updates the column pickers in place: a full column, or every column once the game is over, is
- * marked disabled, and the play area takes the colors of the player whose turn it is.
- * @param {object} game - The game status.
+ * marked disabled, and the play area takes the colors of the player whose turn it is. In an online
+ * game, every column is also disabled while the opponent plays.
+ * @param {object} params
+ * @param {object} params.game - The game status.
+ * @param {string} [params.seat] - The seat of this page in an online game, such as `yellow`; none
+ *   in a local game, where the page plays both colors.
  */
-export const renderControlPanel = (game) => {
+export const renderControlPanel = ({ game, seat }) => {
   const panelElem = document.querySelector(SELECTORS.controlPanel);
   const columnCount = game.board[0].length;
   if (panelElem.children.length !== columnCount) {
@@ -157,17 +161,19 @@ export const renderControlPanel = (game) => {
   const isOver = isGameOver(game);
   const nextPlayer = getNextPlayer(game);
   const canPlay = !isOver && nextPlayer !== null;
+  const isOpponentTurn = seat !== undefined && nextPlayer !== seat;
+  const canPagePlay = canPlay && !isOpponentTurn;
   const playAreaElem = document.querySelector(SELECTORS.playArea);
   Object.keys(PLAYER_COLOR_NAMES).forEach((player) => {
     const isCurrentPlayer = canPlay && player === nextPlayer;
     playAreaElem?.classList.toggle(`${CURRENT_PLAYER_CLASS_PREFIX}${player}`, isCurrentPlayer);
   });
-  panelElem.setAttribute('aria-disabled', String(!canPlay));
+  panelElem.setAttribute('aria-disabled', String(!canPagePlay));
 
   Array.from(panelElem.children).forEach((pickerElem, columnIndex) => {
     const isFull = isColumnFull({ board: game.board, columnIndex });
     pickerElem.setAttribute('aria-label', getColumnLabel({ columnIndex, isFull }));
-    const isPickerDisabled = !canPlay || isFull;
+    const isPickerDisabled = !canPagePlay || isFull;
     pickerElem.setAttribute('aria-disabled', String(isPickerDisabled));
   });
 };

@@ -40,6 +40,25 @@ The page can also be played on a phone, with the keyboard alone and with a scree
   ligne 6 colonne 1."
 - Screen readers then add "jeton gagnant" to the label of each of those tokens.
 
+## Play online
+
+Two players can also play from two devices. Opening `/online/new` creates a game and shows its
+link and its 6 character code, to send to the other player. Whoever opens the link sees who
+invites them, can give a nickname, and takes the yellow seat; the host plays red and starts. A
+third visitor finds the game unavailable. No page links to `/online/new` yet: the home page will
+([#159](https://github.com/AIssoufi/connect-four/issues/159)).
+
+- Each move shows up on both screens at once, and the player who waits sees the column that the
+  other one aims at, such as "Karim vise la colonne 3".
+- On a touch screen, a first tap on a column aims at it, and a second one drops the token.
+- Each browser keeps the key of its seat: a reload, or a lost connection that the page opens
+  again by itself after 1, 2, 4 and then 8 seconds, gets the seat back.
+- When the opponent stays away for 4 seconds, a dialog says so and offers to send the link
+  again. It closes once they come back.
+- The page shows the connection, "En direct" in the header or under the board on a phone, and
+  keeps the board locked while it is lost.
+- The keyboard and screen readers play as in the local game.
+
 ## Stack
 
 - [Express 5](https://expressjs.com/) serves the API, on a
@@ -122,9 +141,10 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
 
 - Cloudflare serves the files of `public/` (the page, its scripts, its stylesheets and fonts, its
   favicon and the API docs) before the Worker runs. `public/.assetsignore` keeps the tests of the
-  page helpers out of it.
+  page helpers and their helpers of `public/test-utils/` out of it.
 - `public/_headers` adds security headers to these files. Its Content-Security-Policy only allows
-  the site itself and forbids other sites to frame the pages, and `/api/v1/` has its own to load
+  the site itself, its WebSocket included (`connect-src 'self'`), and forbids other sites to
+  frame the pages, and `/api/v1/` has its own to load
   Swagger UI from jsDelivr. Its Strict-Transport-Security keeps browsers on HTTPS for a year, for
   this host alone. Its Permissions-Policy turns off the camera, the microphone, the geolocation,
   payments and USB, and its Cross-Origin-Opener-Policy `same-origin` keeps the pages apart from
@@ -141,6 +161,16 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   API through `public/api.js`. These modules import their rules from `public/utils.js` and the
   winning cells from `public/winning-cells.js`, write their texts with `public/texts.js` from the
   copy of `public/constants.js`, and change a text with `public/dom.js`.
+- The Worker answers `/online/new` and `/p/{code}` with `public/play.html`, which it fetches from
+  the files through the `ASSETS` binding (`worker/playPage.js`), so the page keeps their headers.
+  The page loads `public/play.js`, which creates or joins the game with `public/online-api.js`,
+  keeps the seat and the nickname in `localStorage` with `public/seat-store.js`, talks to the
+  WebSocket with `public/live-client.js`, and draws its views with `public/online-views.js`, its
+  player cards with `public/online-players.js` and its texts with `public/online-texts.js`. It
+  reuses the board, the status, the cards and the messages of the local game, and
+  `public/online.css` styles its views. Its constants and its copy live in
+  `public/online-constants.js`, apart from `public/constants.js`, so the local game loads none
+  of its modules.
 - `public/tokens.css` holds the design tokens (fonts, colors, radii, shadows, board geometry and
   motion) and `public/style.css` lays out the page from them, as described by the screens of
   [docs/design/](docs/design/README.md). The fonts are served from `public/fonts/`, under the SIL
@@ -157,8 +187,9 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
 - The [Rate Limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
   `GAME_START_LIMITER` counts the games that each client network starts, creates or joins.
 
-[docs/decisions/0002](docs/decisions/0002-host-on-a-cloudflare-worker-with-durable-objects.md)
-and [docs/decisions/0012](docs/decisions/0012-play-online-through-one-durable-object-per-code.md)
+[docs/decisions/0002](docs/decisions/0002-host-on-a-cloudflare-worker-with-durable-objects.md),
+[docs/decisions/0012](docs/decisions/0012-play-online-through-one-durable-object-per-code.md)
+and [docs/decisions/0013](docs/decisions/0013-serve-the-online-page-from-one-file-at-two-paths.md)
 explain these choices.
 
 ## Run locally
@@ -283,10 +314,11 @@ its title unless a bot opened it, with commitlint (see [Commit messages](#commit
 
 `.github/workflows/live-check.yml` runs `scripts/live-check.sh` against the live site:
 
-- it requests the page, the API docs and every file of this site that they load (the `src` and
-  `href` attributes of the served pages, then the modules that each script imports, read from the
-  served files; Swagger UI on jsDelivr is left out), then `/api/v1/openapi.yaml`, and fails when
-  one of them does not answer 200;
+- it requests the page of the local game, the page of online games at `/online/new` (whose
+  script creates the game, so the request starts none), the API docs and every file of this site
+  that they load (the `src` and `href` attributes of the served pages, then the modules that each
+  script imports, read from the served files; Swagger UI on jsDelivr is left out), then
+  `/api/v1/openapi.yaml`, and fails when one of them does not answer 200;
 - every day at 06:17 UTC, the full check then starts a game, reads its status and plays a first
   move;
 - every hour at minutes 17 and 47, the files-only check (`--files-only`) starts no game: it

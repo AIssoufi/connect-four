@@ -23,25 +23,33 @@ step:
 | --- | --- | --- |
 | `/` | `public/index.html` | 07 home, 14 and 15 rules |
 | `/local` | `public/local.html` | 01 to 05, the local game |
-| `/online/new` | `public/online-new.html` | 09 invite (it creates the game when it opens) |
+| `/online/new` | `public/play.html`, served by the Worker | 09 invite (it creates the game when it opens) |
 | `/code` | `public/code.html` | 19 join by code |
-| `/p/{code}` | `public/play.html`, served by the Worker | 08 join, 10 to 13, 16 to 18, 20 |
+| `/p/{code}` | `public/play.html`, served by the Worker | 08 join, 09 invite, 10 to 13, 16 to 18, 20 |
 
-Workers Static Assets serves `local.html` at `/local` by itself. `/p/{code}` has no file of its
-own: the Worker answers it with `play.html`, through an `ASSETS` binding (`"binding": "ASSETS"` in
-the `assets` block of `wrangler.jsonc`). `play.html` reads the code from `location.pathname`.
+Workers Static Assets serves `local.html` at `/local` by itself. `/online/new` and `/p/{code}`
+have no file of their own: the Worker answers both with `play.html`, through an `ASSETS` binding
+(`"binding": "ASSETS"` in the `assets` block of `wrangler.jsonc`), as decision 0013 records.
+`play.html` reads the path: at `/online/new` it creates the game, then replaces the address with
+`/p/{code}`, so a reload finds the game instead of creating another one; at `/p/{code}` it reads
+the code.
 
 `/` turns from the game into the home page, so `scripts/live-check.sh` and `index.test.js` follow
 the new pages, and the `404` page links to `/` and `/local`.
 
-The scripts keep the layout of decision 0010 (ES modules, no bundler), in folders:
+The scripts keep the layout of decision 0010 (ES modules, no bundler). The page of online games
+([#158](https://github.com/AIssoufi/connect-four/issues/158)) adds its modules beside the others,
+`play.js` as its entry; the home page
+([#159](https://github.com/AIssoufi/connect-four/issues/159)) may move them into folders once
+there are several pages:
 
 ```text
 public/
   tokens.css, style.css         the tokens, then the shared rules
+  online.css                    the views of play.html
   fonts/                        the self-hosted fonts
   components/                   board, player card, banner, dialog, button helpers
-  screens/                      one module per page: home, local, online-new, code, play
+  screens/                      one module per page: home, local, code, play
   api.js, constants.js, ...     as today
 ```
 

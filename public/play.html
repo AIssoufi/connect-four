@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <title>Puissance 4 · Partie à distance</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" type="text/css" href="/tokens.css">
+  <link rel="stylesheet" type="text/css" href="/style.css">
+  <link rel="stylesheet" type="text/css" href="/online.css">
+</head>
+
+<body data-view="loading">
+  <svg class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="icon-github" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+    </symbol>
+    <symbol id="icon-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 21h8"/>
+      <path d="M12 17v4"/>
+      <path d="M7 4h10v5a5 5 0 0 1-10 0z"/>
+      <path d="M17 5h3a3 3 0 0 1-3 4"/>
+      <path d="M7 5H4a3 3 0 0 0 3 4"/>
+    </symbol>
+    <symbol id="icon-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3 2 20h20z"/>
+      <path d="M12 10v4"/>
+      <path d="M12 17h.01"/>
+    </symbol>
+    <symbol id="icon-danger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 8v5"/>
+      <path d="M12 16h.01"/>
+    </symbol>
+    <symbol id="icon-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 11v5"/>
+      <path d="M12 8h.01"/>
+    </symbol>
+    <symbol id="icon-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/>
+      <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>
+    </symbol>
+    <symbol id="icon-unlink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m18.8 13.4 1.7-1.8a5 5 0 0 0-7.1-7.1l-1.7 1.8"/>
+      <path d="m5.2 10.6-1.7 1.8a5 5 0 0 0 7.1 7.1l1.7-1.8"/>
+      <path d="m2 2 20 20"/>
+    </symbol>
+    <symbol id="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="9" y="9" width="12" height="12" rx="2"/>
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+    </symbol>
+    <symbol id="icon-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+      <path d="m16 6-4-4-4 4"/>
+      <path d="M12 2v13"/>
+    </symbol>
+    <symbol id="icon-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+      <path d="m16 17 5-5-5-5"/>
+      <path d="M21 12H9"/>
+    </symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 6 6 18"/>
+      <path d="m6 6 12 12"/>
+    </symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14"/>
+      <path d="m12 5 7 7-7 7"/>
+    </symbol>
+    <symbol id="icon-offline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 20h.01"/>
+      <path d="M8.5 16.4a5 5 0 0 1 7 0"/>
+      <path d="M5 12.9a10 10 0 0 1 5.2-2.8"/>
+      <path d="M19 12.9a10 10 0 0 0-2.4-1.7"/>
+      <path d="M2 8.8a15 15 0 0 1 4.2-2.6"/>
+      <path d="M22 8.8A15 15 0 0 0 11 4.7"/>
+      <path d="m2 2 20 20"/>
+    </symbol>
+  </svg>
+
+  <header class="site-header">
+    <a class="brand" href="/">
+      <svg class="brand-logo" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+        <circle class="logo-red" cx="10" cy="10" r="7"/>
+        <circle class="logo-yellow" cx="26" cy="10" r="7"/>
+        <circle class="logo-yellow" cx="10" cy="26" r="7"/>
+        <circle class="logo-red" cx="26" cy="26" r="7"/>
+      </svg>
+      <span class="brand-name">Puissance 4</span>
+    </a>
+    <div class="header-actions">
+      <p id="connection-pill" class="connection-pill" aria-hidden="true">
+        <span class="connection-dot"></span><span class="connection-text"></span>
+      </p>
+      <a class="button button-ghost header-button" href="https://github.com/AIssoufi">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-github"/></svg>
+        <span class="button-label">GitHub</span><span class="visually-hidden"> de aissoufi</span>
+      </a>
+      <a id="cancel-invite" class="button button-secondary header-button" href="/" hidden>
+        <svg class="icon icon-small" aria-hidden="true" focusable="false"><use href="#icon-close"/></svg>
+        <span class="button-label">Annuler</span>
+      </a>
+      <a id="leave-game" class="button button-secondary header-button" href="/" hidden>
+        <svg class="icon icon-small" aria-hidden="true" focusable="false"><use href="#icon-exit"/></svg>
+        <span class="button-label">Quitter la partie</span>
+      </a>
+    </div>
+  </header>
+
+  <p id="connection-status" class="visually-hidden" role="status"></p>
+  <p id="copy-status" class="visually-hidden" role="status"></p>
+
+  <main class="online-screen loading-screen" data-view-name="loading">
+    <div class="loading-tokens" aria-hidden="true">
+      <span class="token red-token"></span>
+      <span class="token yellow-token"></span>
+    </div>
+    <p id="loading-text" class="loading-text" role="status">Connexion à la partie…</p>
+    <div id="loading-message" class="message-slot" role="status"></div>
+    <div id="loading-alert" class="message-slot" role="alert"></div>
+  </main>
+
+  <main class="online-screen join-screen" data-view-name="join" hidden>
+    <div class="online-intro">
+      <div class="invitation-tokens" aria-hidden="true">
+        <span class="token red-token invitation-token"></span>
+        <span class="invitation-ring"></span>
+      </div>
+      <p class="eyebrow">Invitation</p>
+      <h1 id="join-title" class="online-title"></h1>
+      <p id="join-detail" class="online-lead"></p>
+    </div>
+    <ul class="seat-chips" aria-label="Joueurs">
+      <li class="seat-chip red-player">
+        <span class="token red-token seat-chip-token" aria-hidden="true"></span>
+        <div>
+          <p id="join-host-name" class="seat-chip-name"></p>
+          <p id="join-host-presence" class="presence"></p>
+        </div>
+      </li>
+      <li class="seat-chip yellow-player is-you">
+        <span class="token yellow-token seat-chip-token" aria-hidden="true"></span>
+        <div>
+          <p class="seat-chip-name">Toi</p>
+          <p class="seat-chip-detail">Jaune</p>
+        </div>
+      </li>
+    </ul>
+    <form id="join-form" class="join-form">
+      <div class="field">
+        <label class="field-label" for="nickname">Ton pseudo <span class="field-optional">(facultatif)</span></label>
+        <input id="nickname" class="text-field" type="text" name="nickname" maxlength="20" autocomplete="nickname" spellcheck="false" placeholder="Ex. Karim">
+      </div>
+      <div id="join-message" class="message-slot" role="status"></div>
+      <div id="join-alert" class="message-slot" role="alert"></div>
+      <div class="screen-actions">
+        <button id="join-button" class="button button-join screen-button" type="submit">
+          Rejoindre la partie
+          <svg class="icon icon-small" aria-hidden="true" focusable="false"><use href="#icon-arrow"/></svg>
+        </button>
+        <p class="screen-note">Pas de compte. Ton pseudo reste sur cet appareil.</p>
+      </div>
+    </form>
+  </main>
+
+  <main class="online-screen invite-screen" data-view-name="invite" hidden>
+    <div class="online-intro">
+      <p class="eyebrow">Partie à distance</p>
+      <h1 class="online-title online-title-large">Invite ton adversaire</h1>
+      <p class="online-lead">Envoie-lui ce lien. La partie commence dès qu’il arrive.</p>
+    </div>
+    <section class="invite-card" aria-labelledby="invite-card-title">
+      <h2 id="invite-card-title" class="visually-hidden">Lien de la partie</h2>
+      <div class="invite-link-row">
+        <p class="invite-link">
+          <svg class="icon icon-small" aria-hidden="true" focusable="false"><use href="#icon-link"/></svg>
+          <span id="invite-link" class="invite-link-text"></span>
+        </p>
+        <button id="copy-link" class="button button-primary copy-button" type="button">
+          <svg class="icon icon-small" aria-hidden="true" focusable="false"><use href="#icon-copy"/></svg>
+          <span class="button-label">Copier le lien</span>
+        </button>
+        <button id="share-link" class="button button-secondary icon-button" type="button" aria-label="Partager" hidden>
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-share"/></svg>
+        </button>
+      </div>
+      <p class="invite-divider"><span>ou donne-lui le code</span></p>
+      <p id="invite-code" class="code-tiles" role="img"></p>
+      <div id="invite-message" class="message-slot" role="status"></div>
+      <div id="invite-alert" class="message-slot" role="alert"></div>
+    </section>
+    <ul class="invite-seats" aria-label="Joueurs">
+      <li class="invite-seat red-player">
+        <span class="token red-token invite-seat-token" aria-hidden="true"></span>
+        <div>
+          <p class="invite-seat-name"><span id="invite-host-name"></span> <span class="player-you">(toi)</span></p>
+          <p class="presence">Prêt, rouge</p>
+        </div>
+      </li>
+      <li class="invite-seat invite-seat-waiting">
+        <span class="invite-seat-ring" aria-hidden="true"></span>
+        <div>
+          <p class="invite-seat-name">En attente <span class="waiting-dots" aria-hidden="true"><span></span><span></span><span></span></span></p>
+          <p class="invite-seat-detail">Il jouera les jaunes</p>
+        </div>
+      </li>
+    </ul>
+    <p class="screen-note">Le lien reste valable 7 jours après le dernier coup.</p>
+  </main>
+
+  <main class="online-screen unavailable-screen" data-view-name="unavailable" hidden>
+    <div class="online-intro">
+      <div class="broken-link" aria-hidden="true">
+        <span class="broken-ring"></span>
+        <span class="broken-ring"></span>
+        <span class="broken-icon">
+          <svg class="icon icon-small" focusable="false"><use href="#icon-unlink"/></svg>
+        </span>
+      </div>
+      <h1 class="online-title">Cette partie n’est plus disponible</h1>
+      <p class="online-lead">Elle a déjà deux joueurs, elle est terminée, ou le lien a expiré après 7 jours sans coup.</p>
+    </div>
+    <div class="screen-actions">
+      <a class="button button-primary screen-button" href="/online/new">Créer ma partie</a>
+    </div>
+  </main>
+
+  <main id="game" class="game online-game" data-view-name="game" hidden>
+    <div class="game-status">
+      <p id="move-number" class="eyebrow"></p>
+      <div class="status-live" aria-live="polite">
+        <h1 class="status-title">
+          <span id="status-tokens" class="status-tokens" aria-hidden="true"></span>
+          <span id="game-status"></span>
+        </h1>
+        <p id="game-detail" class="status-detail"></p>
+      </div>
+      <p id="opponent-aim" class="aim-pill" hidden></p>
+      <div id="game-message" class="message-slot" role="status"></div>
+      <div id="game-alert" class="message-slot" role="alert"></div>
+    </div>
+
+    <section id="player-red" class="player-card red-player" data-player="red">
+      <div class="player-card-top">
+        <span class="token red-token player-token" aria-hidden="true"></span>
+        <span class="pill player-pill">
+          <svg class="icon pill-icon" aria-hidden="true" focusable="false"><use href="#icon-trophy"/></svg>
+          <span class="player-pill-text"></span>
+        </span>
+      </div>
+      <div>
+        <p class="player-name-line"><span class="player-name"></span> <span class="player-you" hidden>(toi)</span></p>
+        <p class="player-tokens"></p>
+        <p class="player-chip-line"></p>
+        <p class="player-presence"></p>
+      </div>
+    </section>
+
+    <section id="player-yellow" class="player-card yellow-player" data-player="yellow">
+      <div class="player-card-top">
+        <span class="token yellow-token player-token" aria-hidden="true"></span>
+        <span class="pill player-pill">
+          <svg class="icon pill-icon" aria-hidden="true" focusable="false"><use href="#icon-trophy"/></svg>
+          <span class="player-pill-text"></span>
+        </span>
+      </div>
+      <div>
+        <p class="player-name-line"><span class="player-name"></span> <span class="player-you" hidden>(toi)</span></p>
+        <p class="player-tokens"></p>
+        <p class="player-chip-line"></p>
+        <p class="player-presence"></p>
+      </div>
+    </section>
+
+    <div id="play-area" class="play-area">
+      <div id="control-panel" class="column-strip" role="toolbar" aria-label="Colonnes"></div>
+      <div id="board" class="board" role="table" aria-label="Plateau"></div>
+    </div>
+
+    <p class="play-hint play-hint-keys">
+      <span class="hint-item"><kbd>←</kbd><kbd>→</kbd> choisir une colonne</span>
+      <span class="hint-item"><kbd>Entrée</kbd> jouer</span>
+    </p>
+    <p id="touch-hint" class="play-hint play-hint-touch"></p>
+    <p id="connection-chip" class="connection-chip" aria-hidden="true">
+      <span class="connection-dot"></span><span class="connection-text"></span>
+    </p>
+  </main>
+
+  <dialog id="opponent-dialog" class="online-dialog" aria-labelledby="opponent-dialog-title" aria-describedby="opponent-dialog-text">
+    <span class="dialog-icon" aria-hidden="true">
+      <svg class="icon" focusable="false"><use href="#icon-offline"/></svg>
+    </span>
+    <h2 id="opponent-dialog-title" class="dialog-title"></h2>
+    <p id="opponent-dialog-text" class="dialog-text">La partie est sauvegardée. Il peut revenir avec le même lien, et vous reprendrez là où vous en étiez.</p>
+    <p class="waiting-chip">
+      <span class="waiting-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+      On attend son retour
+    </p>
+    <div class="dialog-actions">
+      <a class="button button-secondary dialog-button" href="/">Quitter la partie</a>
+      <button id="resend-link" class="button button-primary dialog-button" type="button" autofocus>
+        <svg class="icon icon-small" aria-hidden="true" focusable="false"><use href="#icon-copy"/></svg>
+        <span class="button-label">Renvoyer le lien</span>
+      </button>
+    </div>
+  </dialog>
+  <script type="module" src="/play.js"></script>
+</body>
+
+</html>

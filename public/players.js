@@ -8,11 +8,16 @@ import {
 } from './utils.js';
 
 /**
- * Shows the card of each player: its name, the tokens it has left, and whether it plays next or
- * won. Each card names its player with its `data-player` attribute.
- * @param {object} game - The game status that the API returned.
+ * Shows the card of each player from the texts that a function writes for it. Each card names its
+ * player with its `data-player` attribute.
+ * @param {object} params
+ * @param {object} params.game - The game status.
+ * @param {(cardState: { player: string, tokensLeft: number, isTurn: boolean,
+ *   isWinner: boolean }) => object} params.getTexts - Writes the texts of a card, as
+ *   `getPlayerCardTexts` does. The texts of an online card also say whether the card is the one
+ *   of the player, and whether its player is online.
  */
-export const renderPlayerCards = (game) => {
+export const renderCardsFromTexts = ({ game, getTexts }) => {
   const nextPlayer = isGameOver(game) ? null : getNextPlayer(game);
   const tokensPerPlayer = getTokensPerPlayer(game?.board);
 
@@ -21,20 +26,35 @@ export const renderPlayerCards = (game) => {
     const isTurn = player === nextPlayer;
     const isWinner = game?.state === GAME_STATES.won && player === game.winner;
     const tokensLeft = getTokensLeft({ board: game?.board, player });
-    const texts = getPlayerCardTexts({
+    const texts = getTexts({
       player, tokensLeft, isTurn, isWinner,
     });
 
     cardElem.setAttribute('aria-label', texts.label);
     cardElem.classList.toggle(PLAYER_CARD_CLASS_NAMES.turn, isTurn);
     cardElem.classList.toggle(PLAYER_CARD_CLASS_NAMES.winner, isWinner);
+    cardElem.classList.toggle(PLAYER_CARD_CLASS_NAMES.offline, texts.isOnline === false);
     setText({ root: cardElem, selector: SELECTORS.playerName, text: texts.name });
     setText({ root: cardElem, selector: SELECTORS.playerTokens, text: texts.tokens });
     setText({ root: cardElem, selector: SELECTORS.playerChipLine, text: texts.chipLine });
     setText({ root: cardElem, selector: SELECTORS.playerPill, text: texts.pill });
+    setText({
+      root: cardElem, selector: SELECTORS.playerPresence, text: texts.presence ?? '',
+    });
+    const youElem = cardElem.querySelector(SELECTORS.playerYou);
+    if (youElem) youElem.hidden = !texts.isYou;
 
     const tokensLeftRatio = tokensPerPlayer > 0 ? tokensLeft / tokensPerPlayer : 0;
     cardElem.querySelector(SELECTORS.tokensBarFill)
       ?.style.setProperty(STYLE_PROPERTIES.tokensLeftRatio, tokensLeftRatio);
   });
 };
+
+/**
+ * Shows the card of each player of a local game: its color, the tokens it has left, and whether
+ * it plays next or won.
+ * @param {object} game - The game status that the API returned.
+ */
+export const renderPlayerCards = (game) => renderCardsFromTexts({
+  game, getTexts: getPlayerCardTexts,
+});

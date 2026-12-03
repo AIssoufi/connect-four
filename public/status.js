@@ -27,9 +27,12 @@ const renderStatusTokens = (players) => {
  * Shows the state of a game above the board: the move number, the tokens of the players it
  * names, whose turn it is or the result, and how the game ended. The state also goes on the
  * `data-state` attribute of the body, which the stylesheet reads; an unknown state removes it.
- * @param {object} game - The game status that the API returned.
+ * @param {object} params
+ * @param {object} params.game - The game status that the API returned.
+ * @param {string} [params.statusText] - The status to show instead of the one of `getStatusText`,
+ *   such as the name of a player of an online game.
  */
-export const renderStatus = (game) => {
+export const renderStatus = ({ game, statusText = getStatusText(game) }) => {
   const isKnownState = Object.values(GAME_STATES).includes(game?.state);
   if (isKnownState) {
     document.body.setAttribute(GAME_STATE_ATTRIBUTE, game.state);
@@ -38,6 +41,6 @@ export const renderStatus = (game) => {
   }
   setText({ selector: SELECTORS.moveNumber, text: getMoveNumberText(game) });
   renderStatusTokens(getStatusPlayers(game));
-  setText({ selector: SELECTORS.status, text: getStatusText(game) });
+  setText({ selector: SELECTORS.status, text: statusText });
   setText({ selector: SELECTORS.detail, text: getStatusDetail(game) });
 };

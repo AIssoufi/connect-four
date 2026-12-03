@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Checks that the live site and its API answer: the page and the API docs, every file of this
-# site that they load and the OpenAPI file, then a new game, its status and a first move. Exits
-# non-zero at the first failed check.
+# Checks that the live site and its API answer: the pages of the local and the online game and
+# the API docs, every file of this site that they load and the OpenAPI file, then a new game, its
+# status and a first move. Exits non-zero at the first failed check. The page of the online game
+# creates its game from its script, so requesting it starts none.
 #
 # Usage: scripts/live-check.sh [--files-only] [host], connect-four.issoufi.fr by default. The host
 # may also be a URL with its scheme, such as http://localhost:8787 for a local server.
@@ -12,6 +13,9 @@ set -euo pipefail
 
 readonly DEFAULT_HOST='connect-four.issoufi.fr'
 readonly PAGE_TITLE='<title>Puissance 4</title>'
+# The page that the Worker serves at /online/new and /p/{code}.
+readonly ONLINE_PAGE_PATH='online/new'
+readonly ONLINE_PAGE_TITLE='<title>Puissance 4 · Partie à distance</title>'
 readonly FIRST_MOVE='{"playerId":"red","column":4}'
 # GAME_STORE_CHECK_ID of worker/constants.js: the Worker asks its status of a real Durable Object,
 # whose empty storage answers the 404, so that a broken game backend fails the check.
@@ -109,13 +113,21 @@ queue_page_files() {
   fi
 }
 
-echo "GET $base_url/ answers 200 and holds $PAGE_TITLE"
-page=$(request 200 "$base_url/")
-if [[ $page != *"$PAGE_TITLE"* ]]; then
-  echo "The page does not hold $PAGE_TITLE." >&2
-  exit 1
-fi
-queue_page_files '' "$page"
+# Requests a page, checks that it holds its title, and adds the files that it loads to pending.
+# Usage: check_page <path of the page, without a leading slash> <title element>
+check_page() {
+  local page_path=$1 title=$2 page
+  echo "GET $base_url/$page_path answers 200 and holds $title"
+  page=$(request 200 "$base_url/$page_path")
+  if [[ $page != *"$title"* ]]; then
+    echo "The page /$page_path does not hold $title." >&2
+    exit 1
+  fi
+  queue_page_files "$page_path" "$page"
+}
+
+check_page '' "$PAGE_TITLE"
+check_page "$ONLINE_PAGE_PATH" "$ONLINE_PAGE_TITLE"
 
 echo "GET $base_url/api/v1/ answers 200"
 docs_page=$(request 200 "$base_url/api/v1/")
