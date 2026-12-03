@@ -1,196 +1,43 @@
-html {
-  --red-token-color: brown;
-  --yellow-token-color: yellow;
-  --empty-cell-color: gray;
-  --board-color: rgba(10, 53, 220, 1);
-  /*
-   * Height of the page around the board and the tokens of the control panel: the header, the game
-   * info, the padding and margins of the control panel and the body (226 px on a desktop, plus some
-   * room for taller fonts).
-   */
-  --board-surroundings-height: 233px;
-  /*
-   * The board also fits the height of the screen: 700 px of width take 658 px of height, the board
-   * (600 px) and a token of the control panel (58 px). The small viewport height (svh) keeps it in
-   * view while a phone's browser shows its toolbars, and does not resize it when they hide.
-   * On a shorter screen the page scrolls rather than shrink the board under its minimum width.
-   */
-  --board-min-width: 288px;
-  --board-width: min(
-    90vw,
-    700px,
-    max(
-      var(--board-min-width),
-      calc((100svh - var(--board-surroundings-height)) * 700 / 658)
-    )
-  );
-  /* 58 px, border included, on the board at its full width of 700 px. */
-  --token-size: calc(var(--board-width) * 58 / 700);
-  --token-border-width: calc(var(--token-size) / 14);
-  --token-marker-color: rgba(0, 0, 0, 0.35);
-  --focus-ring-color: black;
-  --error-text-color: #a00000;
-  --disabled-opacity: 0.4;
-}
-body {
-  background-color: white;
-}
-
-body header {
-  text-align: center;
-}
-
-/* 44 px tall, the touch target that phone guidelines recommend. */
-#new-game {
-  min-height: 44px;
-  padding: 8px 16px;
-  font: inherit;
-}
-
-#new-game:focus-visible {
-  outline: 3px solid var(--focus-ring-color);
-  outline-offset: 2px;
-}
-
-body main {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-}
-
-body main [class*="token"] {
-  position: relative;
-  box-sizing: border-box;
-  height: var(--token-size);
-  width: var(--token-size);
-  border-radius: 50%;
-  border: var(--token-border-width) inset rgba(10, 52, 220, 0.3);
-}
-
-#board {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  background-color: var(--board-color);
-  border-radius: 20px;
-  box-shadow: 5px 5px 29px 0px rgba(109, 109, 109, 0.8);
-  width: var(--board-width);
-  aspect-ratio: 7 / 6;
-}
-#board .row {
-  display: flex;
-  justify-content: space-around;
-}
-
-#board .column {
-  background-color: var(--empty-cell-color);
-  margin: 5px;
-  box-shadow: inset 1px 1px 1px #000000a6;
-}
-
-body main .red-token, #board .column.red-token {
-  background-color: var(--red-token-color);
-}
-
-body main .yellow-token, #board .column.yellow-token {
-  background-color: var(--yellow-token-color);
-}
-
 /*
- * A dot on the red tokens and a ring on the yellow ones tell them apart without their color, on
- * the board and in the preview of the hovered or focused column that can be played.
+ * The page of the game, from the screens of docs/design/ and the tokens of tokens.css. Three
+ * layouts: narrow below 600 px (the mobile screens), medium from 600 px (the player chips above
+ * the board) and wide from 960 px (the player cards beside the board).
  */
-.red-token::after,
-.yellow-token::after,
-#control-panel .column-button:not([aria-disabled="true"]):is(:hover, :focus-visible) .token::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
-  border-radius: 50%;
 }
 
-.red-token::after,
-#control-panel.current-player-is-red
-  .column-button:not([aria-disabled="true"]):is(:hover, :focus-visible) .token::after {
-  height: 30%;
-  width: 30%;
-  background-color: var(--token-marker-color);
+:root {
+  color-scheme: dark;
 }
 
-.yellow-token::after,
-#control-panel.current-player-is-yellow
-  .column-button:not([aria-disabled="true"]):is(:hover, :focus-visible) .token::after {
-  height: 50%;
-  width: 50%;
-  border: var(--token-border-width) solid var(--token-marker-color);
-}
-
-#control-panel {
-  width: var(--board-width);
-  display: flex;
-  justify-content: space-around;
-  margin: 12px 0;
-}
-
-#control-panel .column-button {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  justify-content: center;
-  padding: 8px 0;
-  border: none;
-  border-radius: 8px;
-  background: none;
-  cursor: pointer;
-}
-
-#control-panel .column-button:focus-visible {
-  outline: 3px solid var(--focus-ring-color);
-  outline-offset: -3px;
-}
-
-#control-panel [class*="token"] {
-  border-style: dashed;
-}
-
-#control-panel.current-player-is-red
-  .column-button:not([aria-disabled="true"]):is(:hover, :focus-visible) .token {
-  background-color: var(--red-token-color);
-}
-
-#control-panel.current-player-is-yellow
-  .column-button:not([aria-disabled="true"]):is(:hover, :focus-visible) .token {
-  background-color: var(--yellow-token-color);
-}
-
-#control-panel [aria-disabled="true"] {
-  opacity: var(--disabled-opacity);
-  cursor: not-allowed;
-}
-
-#game-info {
+body {
+  margin: 0;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.4;
 }
 
-#game-info p {
-  margin: 4px 0;
-  min-height: 1.2em;
-  text-align: center;
-  text-wrap: balance;
+a {
+  color: var(--color-text);
 }
 
-#game-status {
-  font-weight: bold;
+p {
+  margin: 0;
 }
 
-#game-message {
-  color: var(--error-text-color);
+/* Every control shows where the focus is, which the screens do not draw. */
+:focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: 2px;
 }
 
 /* Read by screen readers, hidden from sight. */
@@ -206,14 +53,983 @@ body main .yellow-token, #board .column.yellow-token {
   border: 0;
 }
 
+/* The icons of the page, drawn by `<use>` elements from this hidden sprite. */
+.icon-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.icon-small {
+  width: 18px;
+  height: 18px;
+}
+
+/* Buttons: 44 px tall at least, the touch target that phone guidelines recommend. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  filter: brightness(1.12);
+}
+
+.button-secondary {
+  background: var(--color-surface-control);
+  border-color: var(--color-border-strong);
+}
+
+.button-ghost {
+  padding: 0 14px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.button-primary {
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: var(--radius-lg);
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* The header: the logo and the name, then the links and the action of the screen. */
+.site-header {
+  width: 100%;
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: 24px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.brand-logo {
+  width: 36px;
+  height: 36px;
+}
+
+.logo-red {
+  fill: var(--color-red);
+}
+
+.logo-yellow {
+  fill: var(--color-yellow);
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+/* Once the game is over, « Rejouer » under the status is the action of the screen. */
+[data-state="won"] #new-game,
+[data-state="draw"] #new-game {
+  display: none;
+}
+
 /*
- * A white ring around the tokens of the line that won shows them without relying on their color.
- * An outline follows the round cell and stays in the forced colors of the system.
+ * The colors of a player, for a token, a card or the column strip: its color, its glow, and the
+ * marker that tells it apart without color, a dot of 30 % for red and a ring of 50 % for yellow.
  */
-#board .column.winning-cell {
-  --winning-ring-color: white;
-  --winning-ring-width: calc(var(--token-size) / 10);
-  --winning-ring-gap: calc(var(--token-size) / 20);
-  outline: var(--winning-ring-width) solid var(--winning-ring-color);
-  outline-offset: var(--winning-ring-gap);
+.red-token,
+.red-player,
+.current-player-is-red {
+  --player-color: var(--color-red);
+  --player-glow: var(--glow-red);
+  --marker-size: 30%;
+  --marker-fill: var(--token-marker);
+  --marker-min-border: 0px;
+  --marker-border-ratio: 0;
+  --marker-border-color: transparent;
+}
+
+.yellow-token,
+.yellow-player,
+.current-player-is-yellow {
+  --player-color: var(--color-yellow);
+  --player-glow: var(--glow-yellow);
+  --marker-size: 50%;
+  --marker-fill: transparent;
+  --marker-min-border: 3px;
+  --marker-border-ratio: 0.078;
+  --marker-border-color: var(--token-marker-ring);
+}
+
+/* A token: the player's color, a light edge on top, a dark one below, its glow and its marker. */
+.token {
+  --token-size: 44px;
+  --glow-ratio: 0.34;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--token-size);
+  height: var(--token-size);
+  border-radius: 50%;
+  background: var(--player-color);
+  box-shadow:
+    inset 0 calc(var(--token-size) * -0.078) 0 var(--token-shade),
+    inset 0 calc(var(--token-size) * 0.047) 0 var(--token-highlight),
+    0 0 calc(var(--token-size) * var(--glow-ratio)) var(--player-glow);
+}
+
+.token::after {
+  content: '';
+  width: var(--marker-size);
+  height: var(--marker-size);
+  border-radius: 50%;
+  background: var(--marker-fill);
+  border: max(var(--marker-min-border), calc(var(--token-size) * var(--marker-border-ratio)))
+    solid var(--marker-border-color);
+}
+
+/* The main area: a grid whose areas move with the width of the screen. */
+.game {
+  /*
+   * The board takes the width it can, up to its full size, and also fits the height of the
+   * screen with what surrounds it: the header, the status, the column strip and the hint. The
+   * small viewport height (svh) keeps it in view while a phone's browser shows its toolbars. On a
+   * shorter screen the page scrolls rather than shrink the board under its minimum width. The
+   * board scales every length by its width, and `cqi` measures the width of this area.
+   */
+  --board-side-room: 0px;
+  --board-surroundings-height: 300px;
+  --board-width: min(
+    calc(var(--board-full-width) * 1px),
+    calc(100cqi - var(--board-side-room)),
+    max(
+      var(--board-min-width),
+      calc(
+        (100svh - var(--board-surroundings-height)) * var(--board-full-width)
+        / (var(--strip-full-height) + var(--strip-full-gap) + var(--board-full-height))
+      )
+    )
+  );
+  --board-unit: calc(var(--board-width) / var(--board-full-width));
+  --cell-size: calc(var(--board-unit) * var(--cell-full-size));
+  --cell-pitch: calc(var(--board-unit) * var(--cell-full-pitch));
+  --cell-gap: calc(var(--cell-pitch) - var(--cell-size));
+  --board-inset: calc(var(--board-unit) * var(--board-full-inset));
+  --band-margin: calc(var(--board-unit) * var(--column-band-full-margin));
+  --strip-height: max(44px, calc(var(--board-unit) * var(--strip-full-height)));
+  --strip-gap: calc(var(--board-unit) * var(--strip-full-gap));
+
+  container-type: inline-size;
+  flex: 1;
+  width: 100%;
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: 4px 15px 28px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto auto auto 1fr;
+  grid-template-areas:
+    "red yellow"
+    "status status"
+    "board board"
+    "hint hint"
+    "replay replay";
+  column-gap: 10px;
+  align-content: start;
+}
+
+[data-state="won"] .game,
+[data-state="draw"] .game {
+  --board-surroundings-height: 330px;
+}
+
+/* The status: the move number, whose turn it is or the result, and the messages. */
+.game-status {
+  grid-area: status;
+  margin: 28px 0 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.status-live {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+[data-state="won"] .status-title,
+[data-state="draw"] .status-title {
+  font-size: 34px;
+}
+
+.status-tokens {
+  display: none;
+}
+
+[data-state="won"] .status-tokens,
+[data-state="draw"] .status-tokens {
+  display: flex;
+}
+
+.status-token {
+  --token-size: 22px;
+  --glow-ratio: 0.6;
+}
+
+/* The two tokens of a draw overlap, the second one cut out of the first. */
+.status-token + .status-token {
+  margin-left: -6px;
+  box-shadow: 0 0 0 2px var(--color-bg);
+}
+
+.status-detail {
+  max-width: 640px;
+  font-size: 15px;
+  color: var(--color-text-secondary);
+  text-wrap: balance;
+}
+
+.status-detail:empty {
+  display: none;
+}
+
+/* A message banner: an icon, the message and an optional button, in the color of its tone. */
+.message-slot {
+  width: min(100%, 520px);
+  margin-top: 8px;
+}
+
+.message-slot:empty {
+  display: none;
+}
+
+.banner {
+  --tone-color: var(--color-danger);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 4px 10px 4px 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--tone-color) 42%, transparent);
+  background: color-mix(in srgb, var(--tone-color) 8%, transparent);
+  text-align: left;
+}
+
+.banner-warning {
+  --tone-color: var(--color-warning);
+}
+
+.banner-info {
+  --tone-color: var(--color-info);
+}
+
+.banner .icon {
+  color: var(--tone-color);
+}
+
+.banner-text {
+  flex: 1;
+  padding: 10px 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.banner-button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}
+
+/* « Rejouer », once the game is over: at the bottom of a narrow screen, full width. */
+.replay-area {
+  grid-area: replay;
+  display: none;
+  align-self: end;
+  padding-top: 20px;
+}
+
+[data-state="won"] .replay-area,
+[data-state="draw"] .replay-area {
+  display: flex;
+}
+
+.replay-button {
+  width: 100%;
+  min-height: 52px;
+}
+
+/* A player card: a chip on narrow and medium screens, a card beside the board on wide ones. */
+.player-card {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+#player-red {
+  grid-area: red;
+}
+
+#player-yellow {
+  grid-area: yellow;
+}
+
+/* The card of the player to play, or of the winner, takes the color of that player. */
+.player-card.is-turn,
+.player-card.is-winner {
+  border-color: color-mix(in srgb, var(--player-color) 55%, transparent);
+  background: var(--color-surface-raised);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--player-color) 8%, transparent);
+}
+
+/* The chips leave the room to « Rejouer » once the game is over. */
+[data-state="won"] .player-card,
+[data-state="draw"] .player-card {
+  display: none;
+}
+
+.player-card-top {
+  display: contents;
+}
+
+.player-token {
+  --token-size: 28px;
+  --glow-ratio: 0.43;
+}
+
+.player-card:not(.is-turn, .is-winner) .player-token {
+  --player-glow: transparent;
+}
+
+.player-pill {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--player-color) 14%, transparent);
+  color: var(--player-color);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pill-icon {
+  display: none;
+  width: 14px;
+  height: 14px;
+}
+
+.player-card.is-winner .pill-icon {
+  display: block;
+}
+
+.player-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.player-tokens {
+  display: none;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.player-chip-line {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.player-card.is-turn .player-chip-line,
+.player-card.is-winner .player-chip-line {
+  color: var(--player-color);
+  font-weight: 600;
+}
+
+/* The share of tokens a player has left, 6 px tall in the player's color. */
+.tokens-bar {
+  display: none;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.tokens-bar-fill {
+  display: block;
+  width: calc(var(--tokens-left-ratio, 1) * 100%);
+  height: 100%;
+  border-radius: 3px;
+  background: var(--player-color);
+}
+
+/* The column strip and the board, which the column strip plays into. */
+.play-area {
+  grid-area: board;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--strip-gap);
+}
+
+/* One button per column, centered over its column of the board. */
+.column-strip {
+  display: flex;
+  width: var(--board-width);
+  padding: 0 calc(var(--board-inset) - var(--cell-gap) / 2);
+}
+
+.column-button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--strip-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  cursor: pointer;
+}
+
+.column-button:focus-visible {
+  outline-offset: -3px;
+}
+
+.column-button .token {
+  --token-size: var(--cell-size);
+}
+
+/* A column not aimed at shows a dashed circle; the column aimed at shows the token to play. */
+.column-button:not(.is-aimed) .token {
+  background: none;
+  box-shadow: none;
+  border: 2px dashed var(--color-border-strong);
+}
+
+.column-button:not(.is-aimed) .token::after {
+  display: none;
+}
+
+.column-button[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* A full column, while the game is played. */
+.column-strip:not([aria-disabled="true"]) .column-button[aria-disabled="true"] {
+  opacity: 0.4;
+}
+
+/* The board: a matte frame whose holes show the tokens. */
+.board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cell-gap);
+  width: var(--board-width);
+  padding: calc(var(--board-inset) - 1px);
+  border: 1px solid var(--color-border-board);
+  border-radius: calc(var(--cell-size) * 0.45);
+  background: var(--color-board);
+  box-shadow: var(--shadow-board);
+}
+
+/* The light band behind the column aimed at. */
+.board::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--board-inset) - 1px - var(--band-margin));
+  bottom: calc(var(--board-inset) - 1px - var(--band-margin));
+  left: calc(
+    var(--board-inset) - 1px - var(--band-margin) + var(--aim-column, 0) * var(--cell-pitch)
+  );
+  width: calc(var(--cell-size) + 2 * var(--band-margin));
+  border-radius: var(--radius-pill);
+  background: var(--color-column-band);
+  opacity: 0;
+  transition: opacity var(--motion-fast);
+}
+
+.board.has-aim::before {
+  opacity: 1;
+}
+
+.board .row {
+  display: flex;
+  gap: var(--cell-gap);
+}
+
+/* A cell: a hole in the board, which holds a token once played. */
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--cell-size);
+  height: var(--cell-size);
+  border-radius: 50%;
+  background: var(--color-hole);
+  box-shadow:
+    inset 0 calc(var(--cell-size) * 0.0625) calc(var(--cell-size) * 0.125) var(--hole-shade),
+    0 1px 0 var(--hole-edge);
+}
+
+.cell .token {
+  --token-size: var(--cell-size);
+  visibility: hidden;
+}
+
+.cell.red-token .token,
+.cell.yellow-token .token {
+  visibility: visible;
+}
+
+/* The cell where the token of the column aimed at would land. */
+.cell.is-landing {
+  outline: 2px dashed color-mix(in srgb, var(--player-color) 75%, transparent);
+  outline-offset: -2px;
+}
+
+/*
+ * The token just played falls from the column strip to its cell, faster for a short fall, then
+ * settles with a small bounce.
+ */
+.cell.is-dropping {
+  z-index: 1;
+}
+
+.cell.is-dropping .token {
+  --drop-distance: calc(
+    var(--board-unit) * (
+      var(--strip-full-height) / 2 + var(--strip-full-gap) + var(--board-full-inset)
+      + var(--cell-full-size) / 2 + var(--cell-full-pitch) * var(--drop-rows, 0)
+    )
+  );
+  --drop-duration: calc(
+    var(--motion-drop-base) + var(--motion-drop-per-row) * (var(--drop-rows, 0) + 1)
+  );
+  animation:
+    token-drop var(--drop-duration) var(--ease-drop),
+    token-settle var(--motion-settle) ease-out var(--drop-duration);
+}
+
+@keyframes token-drop {
+  from {
+    transform: translateY(calc(-1 * var(--drop-distance)));
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes token-settle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+/*
+ * A white ring around the tokens of the line that won shows them without relying on their color,
+ * and the other tokens fade. An outline follows the round cell and stays in the forced colors of
+ * the system. The rings appear one after the other, closing in on their tokens.
+ */
+.cell.winning-cell {
+  outline: calc(var(--cell-size) * 0.05) solid var(--color-win-ring);
+  outline-offset: calc(var(--cell-size) * 0.07);
+  animation: win-ring var(--motion-win-ring) ease-out
+    calc(var(--win-index, 0) * var(--motion-win-stagger)) both;
+}
+
+.cell.winning-cell .token {
+  --glow-ratio: 0.6;
+}
+
+[data-state="won"] .cell:not(.winning-cell) .token {
+  opacity: 0.28;
+}
+
+@keyframes win-ring {
+  from {
+    outline-color: transparent;
+    outline-offset: calc(var(--cell-size) * 0.16);
+  }
+
+  to {
+    outline-color: var(--color-win-ring);
+    outline-offset: calc(var(--cell-size) * 0.07);
+  }
+}
+
+/* How to play, under the board: the keys on a wide screen, a tap on a narrow one. */
+.play-hint {
+  grid-area: hint;
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.play-hint-keys {
+  display: none;
+}
+
+.play-hint-touch {
+  font-size: 14px;
+}
+
+[data-state="won"] .play-hint,
+[data-state="draw"] .play-hint {
+  display: none;
+}
+
+.hint-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+kbd {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-control);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Narrow screens: the header actions become icon buttons. */
+@media (max-width: 599px) {
+  .site-header {
+    padding: 16px 20px;
+  }
+
+  .brand {
+    gap: 10px;
+  }
+
+  .brand-logo {
+    width: 28px;
+    height: 28px;
+  }
+
+  .brand-name {
+    font-size: 18px;
+  }
+
+  .header-actions {
+    gap: 8px;
+  }
+
+  .header-button {
+    width: 44px;
+    padding: 0;
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-control);
+    color: var(--color-text);
+  }
+
+  .header-button .button-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  [data-state="won"] .game-status,
+  [data-state="draw"] .game-status {
+    margin-top: 24px;
+    margin-bottom: 24px;
+  }
+}
+
+/* Medium screens: the chips above the board, the keys under it, « Rejouer » under the status. */
+@media (min-width: 600px) {
+  .game {
+    --board-surroundings-height: 340px;
+    padding: 8px 32px 48px;
+    grid-template-rows: none;
+    grid-template-areas:
+      "red yellow"
+      "status status"
+      "replay replay"
+      "board board"
+      "hint hint";
+  }
+
+  [data-state="won"] .game,
+  [data-state="draw"] .game {
+    --board-surroundings-height: 400px;
+  }
+
+  #player-red {
+    justify-self: end;
+    width: min(100%, 286px);
+  }
+
+  #player-yellow {
+    justify-self: start;
+    width: min(100%, 286px);
+  }
+
+  [data-state="won"] .player-card,
+  [data-state="draw"] .player-card {
+    display: flex;
+  }
+
+  .game-status {
+    margin: 28px 0;
+    gap: 10px;
+  }
+
+  .eyebrow {
+    font-size: 13px;
+  }
+
+  .status-live {
+    gap: 12px;
+  }
+
+  .status-title {
+    gap: 14px;
+    font-size: 40px;
+  }
+
+  [data-state="won"] .status-title,
+  [data-state="draw"] .status-title {
+    gap: 16px;
+    font-size: 48px;
+  }
+
+  .status-tokens {
+    display: flex;
+  }
+
+  .status-token {
+    --token-size: 26px;
+  }
+
+  [data-state="won"] .status-token,
+  [data-state="draw"] .status-token {
+    --token-size: 32px;
+    --glow-ratio: 0.75;
+  }
+
+  .status-detail {
+    font-size: 16px;
+  }
+
+  [data-state="won"] .game-status,
+  [data-state="draw"] .game-status {
+    margin-bottom: 0;
+  }
+
+  .replay-area {
+    justify-content: center;
+    align-self: start;
+    padding: 18px 0 28px;
+  }
+
+  .replay-button {
+    width: auto;
+    min-height: 48px;
+  }
+
+  .play-hint {
+    margin-top: 28px;
+  }
+
+  .play-hint-keys {
+    display: flex;
+  }
+
+  .play-hint-touch {
+    display: none;
+  }
+}
+
+/* Wide screens: the player cards beside the board. */
+@media (min-width: 960px) {
+  .game {
+    --board-side-room: 480px;
+    --board-surroundings-height: 290px;
+    grid-template-columns: 200px auto 200px;
+    grid-template-areas:
+      "status status status"
+      "replay replay replay"
+      "red board yellow"
+      "hint hint hint";
+    column-gap: 40px;
+    justify-content: center;
+  }
+
+  [data-state="won"] .game,
+  [data-state="draw"] .game {
+    --board-surroundings-height: 360px;
+  }
+
+  .game-status {
+    margin-top: 0;
+  }
+
+  #player-red,
+  #player-yellow {
+    justify-self: stretch;
+    width: auto;
+    align-self: center;
+  }
+
+  .player-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 24px;
+    border-radius: var(--radius-xl);
+  }
+
+  .player-card.is-turn,
+  .player-card.is-winner {
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--player-color) 8%, transparent),
+      var(--shadow-card-lift);
+  }
+
+  .player-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .player-token {
+    --token-size: 44px;
+    --glow-ratio: 0.4;
+  }
+
+  .player-card.is-turn .player-pill,
+  .player-card.is-winner .player-pill {
+    display: flex;
+  }
+
+  .player-name {
+    font-family: var(--font-display);
+    font-size: 22px;
+  }
+
+  .player-tokens {
+    display: block;
+  }
+
+  .player-chip-line {
+    display: none;
+  }
+
+  .tokens-bar {
+    display: block;
+  }
+}
+
+/* No motion for those who ask for none. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

@@ -1,6 +1,6 @@
 import {
-  CELL_CLASS_NAME, COLUMN_NAVIGATION_KEYS, EMPTY_CELL, GAME_STATES, PLAYER_COLOR_NAMES, TAB_INDEX,
-  UNKNOWN_POSITION_NUMBER,
+  CELL_CLASS_NAME, COLUMN_NAVIGATION_KEYS, EMPTY_CELL, GAME_STATES, PAGE_LOCALE, PLAYER_COLOR_NAMES,
+  TAB_INDEX, UNKNOWN_POSITION_NUMBER,
 } from './constants.js';
 
 /**
@@ -199,3 +199,134 @@ export const getCellClassName = (token) => {
  * @returns {string} The key, to compare with the key of the board drawn last.
  */
 export const getBoardKey = (board) => JSON.stringify(board) ?? '';
+
+/**
+ * Counts the tokens of a player on a board.
+ * @param {object} params
+ * @param {Array<Array<string|number>>} params.board - The board, top row first.
+ * @param {string} params.player - The id of the player, such as `red`.
+ * @returns {number} The number of cells that hold the player's token, `0` for a board that is no
+ *   list of rows or for a value that is no known player.
+ */
+export const countPlayerTokens = ({ board, player }) => {
+  const canCount = Array.isArray(board) && getPlayerColorName(player) !== null;
+  if (!canCount) return 0;
+
+  return board.flat().filter((token) => token === player).length;
+};
+
+/**
+ * Counts the tokens of both players on a board: the moves played so far.
+ * @param {Array<Array<string|number>>} board - The board, top row first.
+ * @returns {number} The number of cells that hold the token of a known player, `0` for a board
+ *   that is no list of rows.
+ */
+export const countPlayedTokens = (board) => {
+  if (!Array.isArray(board)) return 0;
+
+  return board.flat().filter((token) => getPlayerColorName(token) !== null).length;
+};
+
+/**
+ * Finds how many tokens each player starts with: together they fill the board.
+ * @param {Array<Array<string|number>>} board - The board, top row first.
+ * @returns {number} Half the cells of the board, rounded down, `0` for a board the page cannot
+ *   draw.
+ */
+export const getTokensPerPlayer = (board) => {
+  if (!isDrawableBoard(board)) return 0;
+
+  return Math.floor((board.length * board[0].length) / 2);
+};
+
+/**
+ * Finds how many tokens a player has left.
+ * @param {object} params
+ * @param {Array<Array<string|number>>} params.board - The board, top row first.
+ * @param {string} params.player - The id of the player, such as `red`.
+ * @returns {number} The tokens the player started with, less those on the board, never below 0.
+ */
+export const getTokensLeft = ({ board, player }) => Math.max(
+  0,
+  getTokensPerPlayer(board) - countPlayerTokens({ board, player }),
+);
+
+/**
+ * Finds the row where a token dropped in a column lands: the lowest free cell of the column.
+ * @param {object} params
+ * @param {Array<Array<string|number>>} params.board - The board, top row first.
+ * @param {number} params.columnIndex - The index of the column, from 0 for the left one.
+ * @returns {number|null} The index of the row, from 0 for the top one, or `null` when the column
+ *   is full or not on the board.
+ * @example getLandingRowIndex({ board: [[0, 0], ['red', 0]], columnIndex: 0 }) // 0
+ */
+export const getLandingRowIndex = ({ board, columnIndex }) => {
+  if (isColumnFull({ board, columnIndex })) return null;
+
+  const rowIndex = board.findLastIndex((row) => row[columnIndex] === EMPTY_CELL);
+  return rowIndex === -1 ? null : rowIndex;
+};
+
+/** Picks the plural form of a count as the page language writes it, such as `one` for 0 and 1. */
+const PLURAL_RULES = new Intl.PluralRules(PAGE_LOCALE);
+
+/**
+ * Picks the text of a count in its plural form.
+ * @param {object} params
+ * @param {{ one: string, other: string }} params.texts - The text of each plural category.
+ * @param {number} params.count - The count.
+ * @returns {string} The text of the category of the count, or the `other` one when the language
+ *   has a category the texts do not give, such as `many`.
+ * @example getPluralText({ texts: { one: 'jeton', other: 'jetons' }, count: 0 }) // 'jeton'
+ */
+export const getPluralText = ({ texts, count }) => {
+  const category = PLURAL_RULES.select(count);
+  return hasOwnKey({ table: texts, key: category }) ? texts[category] : texts.other;
+};
+
+/**
+ * Finds the cell of the token that one move added to a board, so that the page lets it fall.
+ * @param {object} params
+ * @param {Array<Array<string|number>>} [params.previousBoard] - The board before, top row first.
+ * @param {Array<Array<string|number>>} params.board - The board after.
+ * @returns {{ rowIndex: number, columnIndex: number } | null} The cell that held no token and
+ *   now holds one, or `null` when no cell or more than one did, or when the two boards do not
+ *   have the same size, as for a new game.
+ */
+export const getDroppedCell = ({ previousBoard, board }) => {
+  const isSameSize = isDrawableBoard(previousBoard) && isBoardSize({
+    board, rowCount: previousBoard.length, columnCount: previousBoard[0].length,
+  });
+  if (!isSameSize) return null;
+
+  const droppedCells = board.flatMap((row, rowIndex) => row.flatMap((token, columnIndex) => {
+    const wasEmpty = getPlayerColorName(previousBoard[rowIndex][columnIndex]) === null;
+    const isFilled = getPlayerColorName(token) !== null;
+    return wasEmpty && isFilled ? [{ rowIndex, columnIndex }] : [];
+  }));
+  return droppedCells.length === 1 ? droppedCells[0] : null;
+};
+
+/**
+ * Finds the players that the status of a game names: the one whose turn it is, the winner, or
+ * both players of a draw.
+ * @param {object} [game] - The game status, with its `state`, `players`, `lastPlayerWhoPlayed`
+ *   and `winner`.
+ * @returns {string[]} The ids of the players, without any value that is no known player, empty
+ *   for a game the page cannot describe.
+ * @example getStatusPlayers({ state: 'won', winner: 'yellow' }) // ['yellow']
+ */
+export const getStatusPlayers = (game) => {
+  const isKnownPlayer = (player) => getPlayerColorName(player) !== null;
+
+  switch (game?.state) {
+    case GAME_STATES.playing:
+      return [getNextPlayer(game)].filter(isKnownPlayer);
+    case GAME_STATES.won:
+      return [game.winner].filter(isKnownPlayer);
+    case GAME_STATES.draw:
+      return Array.isArray(game.players) ? game.players.filter(isKnownPlayer) : [];
+    default:
+      return [];
+  }
+};

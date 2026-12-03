@@ -6,7 +6,7 @@ Cloudflare Worker.
 - Play it: <https://connect-four.issoufi.fr>
 - API docs: <https://connect-four.issoufi.fr/api/v1/>
 
-![A game in progress: whose turn it is and the Nouvelle partie button above the row of columns to play, then red tokens marked with a dot and yellow tokens marked with a ring on the blue board](docs/screenshot.png)
+![A game in progress: the move number and whose turn it is above the row of columns to play, the yellow token over the column under the mouse, red tokens marked with a dot and yellow tokens marked with a ring on the dark board, and on each side the card of a player with the tokens left](docs/screenshot.png)
 
 ## How to play
 
@@ -15,14 +15,21 @@ circles above the board to drop a token of the current player in that column: it
 lowest free cell. The first player who aligns four tokens, in a row, a column or a diagonal,
 wins. When the 42 cells are full with no alignment, the game is a draw.
 
-Above the board, the page says whose turn it is, then who won or that the game is a draw. It
-shows why a move cannot be played, such as a full column, whose circle is grayed out, or a game
-that is over. Each visitor plays their own game: the Nouvelle partie button, or reloading the
-page, starts a new one.
+Above the board, the page numbers the move and says whose turn it is, then who won, with the
+line of four tokens, or that the game is a draw. A card for each player shows the tokens left and
+whose turn it is. A banner shows why a move cannot be played, such as a full column, whose
+circle is grayed out, or a game that is over, and offers the next step: a new game, or sending
+the request again when the server could not be reached. Each visitor plays their own game: the
+Nouvelle partie button, the Rejouer button once the game is over, or reloading the page, starts
+a new one.
+
+With a mouse or the keyboard, the token of the player to play shows over the column aimed at,
+and a dashed ring marks the cell where it would land. The tokens fall into their cell, and the
+four winning tokens light up one after the other, unless the system asks for reduced motion.
 
 The page can also be played on a phone, with the keyboard alone and with a screen reader:
 
-- It fits a phone screen of 375 px wide.
+- It fits a phone screen of 360 px wide, and a laptop screen keeps the whole board in view.
 - Keyboard: Tab reaches the columns, the left and right arrows, Home and End move between them,
   and Enter or Space drops a token.
 - Screen readers announce each column and each cell of the board, such as "Ligne 3, colonne 2 :
@@ -91,8 +98,9 @@ English, which may change. The OpenAPI document lists and describes each code.
 The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), described by
 `wrangler.jsonc`:
 
-- Cloudflare serves the files of `public/` (the page, its scripts, its favicon and the API docs)
-  before the Worker runs. `public/.assetsignore` keeps the tests of the page helpers out of it.
+- Cloudflare serves the files of `public/` (the page, its scripts, its stylesheets and fonts, its
+  favicon and the API docs) before the Worker runs. `public/.assetsignore` keeps the tests of the
+  page helpers out of it.
 - `public/_headers` adds security headers to these files. Its Content-Security-Policy only allows
   the site itself and forbids other sites to frame the pages, and `/api/v1/` has its own to load
   Swagger UI from jsDelivr. Its Strict-Transport-Security keeps browsers on HTTPS for a year, for
@@ -103,11 +111,18 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   `Cross-Origin-Opener-Policy`, and its HTML `404` page
   (`routes/notFoundPage.js`, styled by `public/not-found.css`) the same Content-Security-Policy
   and Referrer-Policy as the files.
-- The page loads `public/main.js` as an ES module, which runs the game. It draws the board and the
-  column buttons with `public/board.js`, moves the focus between the columns with
-  `public/keyboard.js`, and calls the API through `public/api.js`. These modules import their
-  rules from `public/utils.js` and the winning cells from `public/winning-cells.js`, and write
-  their texts with `public/texts.js` from the copy of `public/constants.js`.
+- The page loads `public/main.js` as an ES module, which runs the game. It draws the board, the
+  column buttons and the token aimed at with `public/board.js`, the status with
+  `public/status.js`, the player cards with `public/players.js` and the messages with
+  `public/banner.js`. It follows the column under the mouse or the keyboard focus with
+  `public/aim.js`, moves the focus between the columns with `public/keyboard.js`, and calls the
+  API through `public/api.js`. These modules import their rules from `public/utils.js` and the
+  winning cells from `public/winning-cells.js`, write their texts with `public/texts.js` from the
+  copy of `public/constants.js`, and change a text with `public/dom.js`.
+- `public/tokens.css` holds the design tokens (fonts, colors, radii, shadows, board geometry and
+  motion) and `public/style.css` lays out the page from them, as described by the screens of
+  [docs/design/](docs/design/README.md). The fonts are served from `public/fonts/`, under the SIL
+  Open Font License.
 - `index.js` runs the Express app of `routes/` on the Worker, with the `nodejs_compat` flag.
 - Each game lives in its own [Durable Object](https://developers.cloudflare.com/durable-objects/)
   (`worker/Game.js`), which saves its moves and plays them again in the engine of `app/` when it
@@ -184,8 +199,9 @@ deployed to least recently.
   Durable Objects;
 - the helpers of the page (`public/utils.test.js`, `public/texts.test.js`) and its calls to the
   API (`public/api.test.js`), with a fake `fetch`;
-- the board and keyboard modules of the page (`public/board.test.js`, `public/keyboard.test.js`),
-  in a jsdom document;
+- the modules of the page that draw it or follow its controls (`public/board.test.js`,
+  `public/status.test.js`, `public/players.test.js`, `public/banner.test.js`, `public/aim.test.js`,
+  `public/keyboard.test.js`, `public/dom.test.js`), in a jsdom document;
 - the page script (`public/main.test.js`), run on the elements of `index.html` in a
   [jsdom](https://github.com/jsdom/jsdom) document with a fake `fetch`;
 - the whole Worker (`index.test.js`), run in the local Workers runtime by `createTestHarness` of

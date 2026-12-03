@@ -1,7 +1,33 @@
-/* The 404 page that the Worker answers to a browser, on top of `style.css`. */
+/* The 404 page that the Worker answers to a browser, on top of `tokens.css` and `style.css`. */
+body > header {
+  width: 100%;
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: 24px 32px;
+}
+
+body > header h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
 #not-found {
-  padding: 0 16px;
+  padding: 48px 16px;
   text-align: center;
+}
+
+#not-found h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 40px;
+  letter-spacing: -0.02em;
+}
+
+#not-found p {
+  color: var(--color-text-secondary);
 }
 
 #not-found ul {

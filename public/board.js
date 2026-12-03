@@ -1,21 +1,26 @@
 import {
-  COLUMN_PICKER_CLASS_NAME, CURRENT_PLAYER_CLASS_PREFIX, PICKER_TOKEN_CLASS_NAME, ROW_CLASS_NAME,
-  SELECTORS, VISUALLY_HIDDEN_CLASS_NAME, WINNING_CELL_CLASS_NAME,
+  AIM_CLASS_NAMES, COLUMN_PICKER_CLASS_NAME, CURRENT_PLAYER_CLASS_PREFIX,
+  DROPPING_CELL_CLASS_NAME, PICKER_TOKEN_CLASS_NAME, PLAYER_COLOR_NAMES, ROW_CLASS_NAME,
+  SELECTORS, STYLE_PROPERTIES, TOKEN_CLASS_NAME, VISUALLY_HIDDEN_CLASS_NAME,
+  WINNING_CELL_CLASS_NAME,
 } from './constants.js';
 import { getFocusedColumnIndex } from './keyboard.js';
 import { getCellLabel, getColumnLabel } from './texts.js';
 import {
-  getBoardKey, getCellClassName, getColumnTabIndex, getNextPlayer, isBoardSize, isColumnFull,
-  isGameOver,
+  getBoardKey, getCellClassName, getColumnTabIndex, getDroppedCell, getLandingRowIndex,
+  getNextPlayer, isBoardSize, isColumnFull, isGameOver,
 } from './utils.js';
-import { isWinningCell } from './winning-cells.js';
+import { getWinningCellIndex } from './winning-cells.js';
 
 /** The key of the board drawn last, from `getBoardKey`. */
 let drawnBoardKey;
 
+/** The board drawn last, top row first, to find the token that the next board adds. */
+let drawnBoard;
+
 /**
- * Draws the rows and the cells of an empty board, once per board size. Each cell holds a hidden
- * text that a screen reader reads.
+ * Draws the rows and the cells of an empty board, once per board size. Each cell holds its token,
+ * hidden while the cell is empty, and a hidden text that a screen reader reads.
  * @param {object} params
  * @param {HTMLElement} params.boardElem - The element of the board.
  * @param {number} params.rowCount - The number of rows.
@@ -29,12 +34,15 @@ const buildBoard = ({ boardElem, rowCount, columnCount }) => {
 
     for (let columnIndex = 0; columnIndex < columnCount; columnIndex += 1) {
       const cellElem = document.createElement('div');
+      const tokenElem = document.createElement('span');
       const labelElem = document.createElement('span');
       cellElem.setAttribute('role', 'cell');
       cellElem.dataset.row = rowIndex;
       cellElem.dataset.column = columnIndex;
+      tokenElem.className = TOKEN_CLASS_NAME;
+      tokenElem.setAttribute('aria-hidden', 'true');
       labelElem.className = VISUALLY_HIDDEN_CLASS_NAME;
-      cellElem.appendChild(labelElem);
+      cellElem.append(tokenElem, labelElem);
       rowElem.appendChild(cellElem);
     }
 
@@ -45,9 +53,22 @@ const buildBoard = ({ boardElem, rowCount, columnCount }) => {
 };
 
 /**
- * Shows the tokens of a board, and marks the ones of the line that won. The cells are updated in
- * place, and nothing changes when the board is the one drawn last, so that a screen reader keeps
- * its place in the board: the winning cells come with the move that changes the board.
+ * Finds the element of a cell of the board drawn on the page.
+ * @param {object} params
+ * @param {HTMLElement} params.boardElem - The element of the board.
+ * @param {number} params.rowIndex - The index of the row, from 0 for the top one.
+ * @param {number} params.columnIndex - The index of the column, from 0 for the left one.
+ * @returns {HTMLElement|undefined} The cell, or `undefined` when the board has no such cell.
+ */
+const getCellElem = ({ boardElem, rowIndex, columnIndex }) => (
+  boardElem.children[rowIndex]?.children[columnIndex]
+);
+
+/**
+ * Shows the tokens of a board, marks the ones of the line that won, and lets the token just played
+ * fall into its cell. The cells are updated in place, and nothing changes when the board is the
+ * one drawn last, so that a screen reader keeps its place in the board: the winning cells come
+ * with the move that changes the board.
  * @param {object} params
  * @param {Array<Array<string|number>>} params.board - The board, top row first.
  * @param {Array<{ row: number, column: number }>} params.winningCells - The cells that won, from
@@ -71,17 +92,27 @@ export const renderBoard = ({ board, winningCells }) => {
 
   board.forEach((row, rowIndex) => {
     row.forEach((token, columnIndex) => {
-      const cellElem = boardElem.children[rowIndex].children[columnIndex];
+      const cellElem = getCellElem({ boardElem, rowIndex, columnIndex });
       cellElem.className = getCellClassName(token);
-      const isWinning = isWinningCell({ winningCells, rowIndex, columnIndex });
+      const winIndex = getWinningCellIndex({ winningCells, rowIndex, columnIndex });
+      const isWinning = winIndex !== -1;
       cellElem.classList.toggle(WINNING_CELL_CLASS_NAME, isWinning);
-      cellElem.firstElementChild.textContent = getCellLabel({
+      cellElem.style.setProperty(STYLE_PROPERTIES.winIndex, Math.max(winIndex, 0));
+      cellElem.querySelector(SELECTORS.cellLabel).textContent = getCellLabel({
         rowIndex, columnIndex, token, isWinning,
       });
     });
   });
 
+  const droppedCell = isDrawnAtSize ? getDroppedCell({ previousBoard: drawnBoard, board }) : null;
+  if (droppedCell) {
+    const cellElem = getCellElem({ boardElem, ...droppedCell });
+    cellElem.style.setProperty(STYLE_PROPERTIES.dropRows, droppedCell.rowIndex);
+    cellElem.classList.add(DROPPING_CELL_CLASS_NAME);
+  }
+
   drawnBoardKey = boardKey;
+  drawnBoard = board;
 };
 
 /**
@@ -113,7 +144,7 @@ const buildColumnPickers = ({ panelElem, columnCount }) => {
 
 /**
  * Updates the column pickers in place: a full column, or every column once the game is over, is
- * marked disabled, and the hover color shows the player whose turn it is.
+ * marked disabled, and the play area takes the colors of the player whose turn it is.
  * @param {object} game - The game status.
  */
 export const renderControlPanel = (game) => {
@@ -126,7 +157,11 @@ export const renderControlPanel = (game) => {
   const isOver = isGameOver(game);
   const nextPlayer = getNextPlayer(game);
   const canPlay = !isOver && nextPlayer !== null;
-  panelElem.className = canPlay ? `${CURRENT_PLAYER_CLASS_PREFIX}${nextPlayer}` : '';
+  const playAreaElem = document.querySelector(SELECTORS.playArea);
+  Object.keys(PLAYER_COLOR_NAMES).forEach((player) => {
+    const isCurrentPlayer = canPlay && player === nextPlayer;
+    playAreaElem?.classList.toggle(`${CURRENT_PLAYER_CLASS_PREFIX}${player}`, isCurrentPlayer);
+  });
   panelElem.setAttribute('aria-disabled', String(!canPlay));
 
   Array.from(panelElem.children).forEach((pickerElem, columnIndex) => {
@@ -135,4 +170,37 @@ export const renderControlPanel = (game) => {
     const isPickerDisabled = !canPlay || isFull;
     pickerElem.setAttribute('aria-disabled', String(isPickerDisabled));
   });
+};
+
+/**
+ * Shows where the next token goes when a player aims at a column, with the mouse or the keyboard:
+ * the token of the player to play over the column, a light band behind it, and a dashed ring in
+ * the cell where the token would land. Nothing shows once the game is over, for a full column, or
+ * without a column.
+ * @param {object} params
+ * @param {object} [params.game] - The game status shown on the page.
+ * @param {number|null} params.columnIndex - The index of the column aimed at, or `null`.
+ */
+export const renderAim = ({ game, columnIndex }) => {
+  const boardElem = document.querySelector(SELECTORS.board);
+  const pickerElems = Array.from(document.querySelector(SELECTORS.controlPanel).children);
+  const canPlay = !isGameOver(game) && getNextPlayer(game) !== null;
+  const landingRowIndex = canPlay ? getLandingRowIndex({ board: game.board, columnIndex }) : null;
+  const hasAim = landingRowIndex !== null;
+
+  pickerElems.forEach((pickerElem, index) => {
+    const isAimed = hasAim && index === columnIndex;
+    pickerElem.classList.toggle(AIM_CLASS_NAMES.picker, isAimed);
+  });
+  boardElem.querySelectorAll(`.${AIM_CLASS_NAMES.landingCell}`).forEach((cellElem) => {
+    cellElem.classList.remove(AIM_CLASS_NAMES.landingCell);
+  });
+  boardElem.classList.toggle(AIM_CLASS_NAMES.board, hasAim);
+  if (!hasAim) {
+    return;
+  }
+
+  boardElem.style.setProperty(STYLE_PROPERTIES.aimColumn, columnIndex);
+  getCellElem({ boardElem, rowIndex: landingRowIndex, columnIndex })
+    ?.classList.add(AIM_CLASS_NAMES.landingCell);
 };

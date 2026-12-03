@@ -33,13 +33,32 @@ export const COLUMN_NAVIGATION_KEYS = {
 
 /** The selectors of the elements of the page that the script updates or listens to. */
 export const SELECTORS = {
+  playArea: '#play-area',
   board: '#board',
   controlPanel: '#control-panel',
+  moveNumber: '#move-number',
+  statusTokens: '#status-tokens',
   status: '#game-status',
+  detail: '#game-detail',
   message: '#game-message',
+  alert: '#game-alert',
   newGameButton: '#new-game',
+  replayButton: '#replay',
   columnPicker: '[data-column]',
+  playerCard: '[data-player]',
+  playerName: '.player-name',
+  playerTokens: '.player-tokens',
+  playerChipLine: '.player-chip-line',
+  playerPill: '.player-pill-text',
+  tokensBarFill: '.tokens-bar-fill',
+  cellToken: '.token',
+  cellLabel: '.visually-hidden',
+  bannerText: '.banner-text',
+  bannerAction: '[data-action]',
 };
+
+/** The attribute of the main element that gives the state of the game to the stylesheet. */
+export const GAME_STATE_ATTRIBUTE = 'data-state';
 
 /** The route of the API that starts a game, and the prefix of the routes of each game. */
 export const GAME_ROUTE = '/game';
@@ -48,7 +67,10 @@ export const GAME_ROUTE = '/game';
 export const ROW_CLASS_NAME = 'row';
 
 /** The class names of a cell of the board, before the class of its token. */
-export const CELL_CLASS_NAME = 'column token';
+export const CELL_CLASS_NAME = 'cell';
+
+/** The class name of the token drawn in a cell of the board, hidden while the cell is empty. */
+export const TOKEN_CLASS_NAME = 'token';
 
 /** The class name of the button of a column of the control panel, which drops a token. */
 export const COLUMN_PICKER_CLASS_NAME = 'column-button';
@@ -62,23 +84,121 @@ export const WINNING_CELL_CLASS_NAME = 'winning-cell';
 /** The class name of a text that screen readers read and that the page does not show. */
 export const VISUALLY_HIDDEN_CLASS_NAME = 'visually-hidden';
 
-/** The prefix of the class of the control panel that gives the color of the player to play. */
+/** The prefix of the class of the play area that gives the color of the player to play. */
 export const CURRENT_PLAYER_CLASS_PREFIX = 'current-player-is-';
 
-/** The text that says whose turn it is: `{color}` is the name of the player's color. */
-export const TURN_TEXT = 'Au tour de {color}.';
+/**
+ * The class names that show where the next token goes: the button of the column aimed at, the
+ * board while a column is aimed at, and the cell where the token would land.
+ */
+export const AIM_CLASS_NAMES = {
+  picker: 'is-aimed',
+  board: 'has-aim',
+  landingCell: 'is-landing',
+};
 
-/** The text that says who won: `{color}` is the capitalized name of the winner's color. */
-export const WIN_TEXT = '{color} a gagné.';
+/** The class name of the cell whose token falls from the column strip. */
+export const DROPPING_CELL_CLASS_NAME = 'is-dropping';
+
+/** The class names of a player card: the player to play, and the winner. */
+export const PLAYER_CARD_CLASS_NAMES = {
+  turn: 'is-turn',
+  winner: 'is-winner',
+};
 
 /**
- * The text that says who won and with which tokens: `{color}` is the capitalized name of the
- * winner's color, and `{cells}` the list of the cells of `WINNING_CELL_NAME`.
+ * The custom properties that the script sets for the stylesheet: the column aimed at, the rows
+ * that a dropped token falls, the place of a winning token in its line, and the share of tokens
+ * that a player has left.
  */
-export const WIN_WITH_CELLS_TEXT = '{color} a gagné : {cells}.';
+export const STYLE_PROPERTIES = {
+  aimColumn: '--aim-column',
+  dropRows: '--drop-rows',
+  winIndex: '--win-index',
+  tokensLeftRatio: '--tokens-left-ratio',
+};
 
-/** The name of a winning cell in `WIN_WITH_CELLS_TEXT`: `{row}` and `{column}` count from 1. */
+/** The text that says whose turn it is: `{color}` is the name of the player's color. */
+export const TURN_TEXT = 'Au tour de {color}';
+
+/** The text that says who won: `{color}` is the capitalized name of the winner's color. */
+export const WIN_TEXT = '{color} a gagné';
+
+/**
+ * The text under `WIN_TEXT` that describes the line that won: `{count}` is the number of tokens
+ * of `ALIGNED_COUNT_NAMES`, `{direction}` a name of `LINE_DIRECTION_NAMES`, and `{start}` and
+ * `{end}` the cells of `WINNING_CELL_NAME` at its two ends.
+ */
+export const WIN_LINE_TEXT = '{count} jetons alignés {direction}, de la {start} à la {end}.';
+
+/**
+ * The text under `WIN_TEXT` when the winning tokens make more than one line: `{cells}` lists the
+ * cells of `WINNING_CELL_NAME`.
+ */
+export const WIN_CELLS_TEXT = 'Jetons gagnants\u00a0: {cells}.';
+
+/** The name of a winning cell in `WIN_LINE_TEXT`: `{row}` and `{column}` count from 1. */
 export const WINNING_CELL_NAME = 'ligne {row} colonne {column}';
+
+/** The name of each direction of a winning line, in `WIN_LINE_TEXT`. */
+export const LINE_DIRECTION_NAMES = {
+  horizontal: 'à l’horizontale',
+  vertical: 'à la verticale',
+  diagonal: 'en diagonale',
+};
+
+/**
+ * The number of tokens of a winning line, written out to start `WIN_LINE_TEXT`: a move can line
+ * up four tokens, or up to seven across a row. Other counts are written in digits.
+ */
+export const ALIGNED_COUNT_NAMES = {
+  4: 'Quatre',
+  5: 'Cinq',
+  6: 'Six',
+  7: 'Sept',
+};
+
+/** The text above the status while a game is played: `{number}` counts the moves from 1. */
+export const MOVE_NUMBER_TEXT = 'Coup n°\u00a0{number}';
+
+/**
+ * The text above the status once a game is over, by the plural category of `{count}`, the number
+ * of moves played.
+ */
+export const GAME_OVER_TEXTS = {
+  one: 'Partie terminée · {count} coup',
+  other: 'Partie terminée · {count} coups',
+};
+
+/** The tokens that a player has left, on a player card, by the plural category of `{count}`. */
+export const TOKENS_LEFT_TEXTS = {
+  one: '{count} jeton restant',
+  other: '{count} jetons restants',
+};
+
+/** The tokens that a player has left, on a player chip of a narrow screen. */
+export const SHORT_TOKENS_LEFT_TEXTS = {
+  one: '{count} jeton',
+  other: '{count} jetons',
+};
+
+/** The pill of the card of the player to play. */
+export const TURN_PILL_TEXT = 'À toi';
+
+/** The pill of the card of the winner. */
+export const WINNER_PILL_TEXT = 'Gagnant';
+
+/** The line of a player chip that has a pill: `{pill}`, then `{tokens}` from the short texts. */
+export const CHIP_LINE_TEXT = '{pill} · {tokens}';
+
+/** The name of a player card, read by screen readers: `{color}` names the player's color. */
+export const PLAYER_CARD_LABEL = 'Joueur {color}';
+
+/** The name of the card of the player to play. */
+export const PLAYER_CARD_TURN_LABEL = 'Joueur {color}, à son tour';
+
+/** The name of the card of the winner. */
+export const PLAYER_CARD_WINNER_LABEL = 'Joueur {color}, gagnant';
 
 /** The language of the page, which joins the lists of its texts, such as `a, b et c`. */
 export const PAGE_LOCALE = 'fr';
@@ -93,10 +213,10 @@ export const FULL_COLUMN_LABEL = 'Colonne {number} pleine';
  * The text that a screen reader reads for a cell of the board: `{row}` and `{column}` count from
  * 1, from the top and from the left, and `{content}` names the color of the token or `vide`.
  */
-export const CELL_LABEL = 'Ligne {row}, colonne {column} : {content}';
+export const CELL_LABEL = 'Ligne {row}, colonne {column}\u00a0: {content}';
 
 /** The text that a screen reader reads for a token of the line that won, as in `CELL_LABEL`. */
-export const WINNING_CELL_LABEL = 'Ligne {row}, colonne {column} : {content}, jeton gagnant';
+export const WINNING_CELL_LABEL = 'Ligne {row}, colonne {column}\u00a0: {content}, jeton gagnant';
 
 /** The name of what an empty cell holds, in `CELL_LABEL`. */
 export const EMPTY_CELL_NAME = 'vide';
@@ -105,55 +225,58 @@ export const EMPTY_CELL_NAME = 'vide';
 export const FULL_COLUMN_MESSAGE = 'La colonne {number} est pleine.';
 
 /** The text shown when a game is a draw. */
-export const DRAW_TEXT = 'Match nul : le plateau est plein.';
+export const DRAW_TEXT = 'Match nul';
+
+/** The text under `DRAW_TEXT`. */
+export const DRAW_DETAIL_TEXT = 'Le plateau est plein, personne n’a aligné quatre jetons.';
 
 /** The message shown when a player picks a column once the game is over. */
-export const GAME_OVER_MESSAGE = 'La partie est terminée : lancez une nouvelle partie.';
+export const GAME_OVER_MESSAGE = 'La partie est terminée\u00a0: lancez une nouvelle partie.';
 
 /** The message shown when the server refuses a move without a code that the page knows. */
-export const MOVE_REFUSED_MESSAGE = 'Coup refusé par le serveur : rechargez la page.';
+export const MOVE_REFUSED_MESSAGE = 'Coup refusé par le serveur\u00a0: rechargez la page.';
 
 /** The message shown when the game no longer exists on the server. */
-export const GAME_NOT_FOUND_MESSAGE = 'Cette partie n’existe plus : lancez une nouvelle partie.';
+export const GAME_NOT_FOUND_MESSAGE = 'Cette partie n’existe plus\u00a0: lancez une nouvelle partie.';
 
 /** The message shown when this address started too many games. */
-export const TOO_MANY_STARTS_MESSAGE = 'Trop de parties lancées depuis cette adresse : réessayez dans une minute.';
+export const TOO_MANY_STARTS_MESSAGE = 'Trop de parties lancées depuis cette adresse\u00a0: réessayez dans une minute.';
 
 /** The message shown when the server fails, or answers what the page cannot read. */
-export const SERVER_ERROR_MESSAGE = 'Erreur du serveur : réessayez.';
+export const SERVER_ERROR_MESSAGE = 'Erreur du serveur\u00a0: réessayez.';
 
 /** The message shown when the server cannot be reached. */
-export const CONNECTION_ERROR_MESSAGE = 'Connexion au serveur impossible : réessayez.';
+export const CONNECTION_ERROR_MESSAGE = 'Connexion au serveur impossible\u00a0: réessayez.';
 
 /** The message shown when the server finds a column full that the page still shows free. */
-export const SERVER_FULL_COLUMN_MESSAGE = 'Cette colonne est pleine : rechargez la page.';
+export const SERVER_FULL_COLUMN_MESSAGE = 'Cette colonne est pleine\u00a0: rechargez la page.';
 
 /** The message shown when the server says that the other player plays next. */
-export const NOT_YOUR_TURN_MESSAGE = 'Ce n’est pas le tour de ce joueur : rechargez la page.';
+export const NOT_YOUR_TURN_MESSAGE = 'Ce n’est pas le tour de ce joueur\u00a0: rechargez la page.';
 
 /** The message shown when the player of the move has no token left. */
-export const NO_TOKEN_LEFT_MESSAGE = 'Ce joueur n’a plus de jeton : lancez une nouvelle partie.';
+export const NO_TOKEN_LEFT_MESSAGE = 'Ce joueur n’a plus de jeton\u00a0: lancez une nouvelle partie.';
 
 /** The message shown when the server cannot read the move that the page sent. */
-export const INVALID_MOVE_MESSAGE = 'Coup illisible pour le serveur : rechargez la page.';
+export const INVALID_MOVE_MESSAGE = 'Coup illisible pour le serveur\u00a0: rechargez la page.';
 
 /** The message shown when the server knows neither of the two colors of the move. */
-export const INVALID_PLAYER_MESSAGE = 'Joueur inconnu du serveur : rechargez la page.';
+export const INVALID_PLAYER_MESSAGE = 'Joueur inconnu du serveur\u00a0: rechargez la page.';
 
 /** The message shown when the column of the move is not on the board. */
-export const INVALID_COLUMN_MESSAGE = 'Cette colonne n’existe pas : rechargez la page.';
+export const INVALID_COLUMN_MESSAGE = 'Cette colonne n’existe pas\u00a0: rechargez la page.';
 
 /** The message shown when the server cannot read the request for a reason other than its move. */
-export const INVALID_REQUEST_MESSAGE = 'Requête illisible pour le serveur : rechargez la page.';
+export const INVALID_REQUEST_MESSAGE = 'Requête illisible pour le serveur\u00a0: rechargez la page.';
 
 /** The message shown when the request is too large for the server. */
-export const BODY_TOO_LARGE_MESSAGE = 'Requête trop volumineuse pour le serveur : rechargez la page.';
+export const BODY_TOO_LARGE_MESSAGE = 'Requête trop volumineuse pour le serveur\u00a0: rechargez la page.';
 
 /** The message shown when the server does not accept the format of the request. */
-export const UNSUPPORTED_FORMAT_MESSAGE = 'Format de requête refusé par le serveur : rechargez la page.';
+export const UNSUPPORTED_FORMAT_MESSAGE = 'Format de requête refusé par le serveur\u00a0: rechargez la page.';
 
 /** The message shown when the page calls an address or a method that the API does not serve. */
-export const UNKNOWN_ROUTE_MESSAGE = 'Adresse inconnue du serveur : rechargez la page.';
+export const UNKNOWN_ROUTE_MESSAGE = 'Adresse inconnue du serveur\u00a0: rechargez la page.';
 
 /**
  * The message of each error code that the API sends in a `4xx` body: the `ERROR_CODES` of
@@ -194,4 +317,76 @@ export const ERROR_MESSAGES_BY_STATUS = {
   [HTTP_STATUSES.badRequest]: MOVE_REFUSED_MESSAGE,
   [HTTP_STATUSES.notFound]: GAME_NOT_FOUND_MESSAGE,
   [HTTP_STATUSES.tooManyRequests]: TOO_MANY_STARTS_MESSAGE,
+};
+
+/** The tones of a message banner: a refused move, a failure, or a fact to know. */
+export const MESSAGE_TONES = {
+  warning: 'warning',
+  danger: 'danger',
+  info: 'info',
+};
+
+/** The actions that the button of a message banner runs. */
+export const MESSAGE_ACTIONS = {
+  retry: 'retry',
+  newGame: 'new-game',
+};
+
+/** The label of the button of each action of a message banner. */
+export const MESSAGE_ACTION_LABELS = {
+  [MESSAGE_ACTIONS.retry]: 'Réessayer',
+  [MESSAGE_ACTIONS.newGame]: 'Nouvelle partie',
+};
+
+/**
+ * The tone and the action of the messages that are not a failure without a button: any other
+ * message of the server is a `danger` banner without a button.
+ */
+export const MESSAGE_BANNERS = {
+  [GAME_OVER_MESSAGE]: { tone: MESSAGE_TONES.info, action: MESSAGE_ACTIONS.newGame },
+  [GAME_NOT_FOUND_MESSAGE]: { tone: MESSAGE_TONES.danger, action: MESSAGE_ACTIONS.newGame },
+  [NO_TOKEN_LEFT_MESSAGE]: { tone: MESSAGE_TONES.danger, action: MESSAGE_ACTIONS.newGame },
+  [CONNECTION_ERROR_MESSAGE]: { tone: MESSAGE_TONES.danger, action: MESSAGE_ACTIONS.retry },
+  [SERVER_ERROR_MESSAGE]: { tone: MESSAGE_TONES.danger, action: MESSAGE_ACTIONS.retry },
+  [TOO_MANY_STARTS_MESSAGE]: { tone: MESSAGE_TONES.warning, action: null },
+};
+
+/** The id of the icon of each tone of a message banner, in the icons of `index.html`. */
+export const MESSAGE_ICON_IDS = {
+  [MESSAGE_TONES.warning]: '#icon-warning',
+  [MESSAGE_TONES.danger]: '#icon-danger',
+  [MESSAGE_TONES.info]: '#icon-info',
+};
+
+/** The namespace of the SVG elements that a message banner draws its icon with. */
+export const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+
+/** The directions of a winning line, as `getWinningLine` names them. */
+export const LINE_DIRECTIONS = {
+  horizontal: 'horizontal',
+  vertical: 'vertical',
+  diagonal: 'diagonal',
+};
+
+/** The `pointerType` of a finger on a touch screen, whose tap plays at once without aiming. */
+export const TOUCH_POINTER_TYPE = 'touch';
+
+/** The class names of the token drawn before the status, one per player it names. */
+export const STATUS_TOKEN_CLASS_NAME = 'token status-token';
+
+/** The suffix of the class of a token of a player, such as `red-token`. */
+export const PLAYER_TOKEN_CLASS_SUFFIX = '-token';
+
+/** The class names of a message banner and of its parts. */
+export const BANNER_CLASS_NAMES = {
+  banner: 'banner',
+  tonePrefix: 'banner-',
+  icon: 'icon',
+  text: 'banner-text',
+};
+
+/** The class names of the button of a banner, by action: a light one starts a new game. */
+export const BANNER_BUTTON_CLASS_NAMES = {
+  [MESSAGE_ACTIONS.retry]: 'button button-secondary banner-button',
+  [MESSAGE_ACTIONS.newGame]: 'button button-primary banner-button',
 };
