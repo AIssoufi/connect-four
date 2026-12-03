@@ -1,0 +1,765 @@
+// @vitest-environment jsdom
+import {
+  afterEach, beforeEach, describe, expect, it, vi,
+} from 'vitest';
+import pageHtml from './play.html?raw';
+import {
+  AIM_CLASS_NAMES, GAME_FULL_MESSAGE, MESSAGE_ACTION_LABELS, MESSAGE_ACTIONS, NOT_YOUR_TURN_MESSAGE,
+  SELECTORS, TOO_MANY_STARTS_MESSAGE,
+} from './constants.js';
+import {
+  COPY_FAILED_MESSAGE, MOVE_NOT_SENT_MESSAGE, OPPONENT_LEFT_DIALOG_DELAY_MS, STORAGE_KEYS,
+} from './online-constants.js';
+import FakeSocket from './test-utils/fake-socket.js';
+
+const CODE = 'K7M2QX';
+const RED_KEY = 'red-key';
+const YELLOW_KEY = 'yellow-key';
+const ORIGIN = 'http://localhost:3000';
+const LIVE_URL = `ws://localhost:3000/online/${CODE}/live`;
+
+/** The players once both joined and are online. */
+const BOTH_ONLINE = {
+  red: { nickname: 'Issoufi', online: true },
+  yellow: { nickname: 'Karim', online: true },
+};
+
+/** The players while the guest has not joined. */
+const HOST_ALONE = { red: { nickname: 'Issoufi', online: true }, yellow: null };
+
+/** The players once the guest left. */
+const GUEST_AWAY = { ...BOTH_ONLINE, yellow: { nickname: 'Karim', online: false } };
+
+/** An empty board of 2 rows and 3 columns. */
+const EMPTY_BOARD = [[0, 0, 0], [0, 0, 0]];
+
+/** The board once red played in the first column: yellow plays next. */
+const BOARD_AFTER_RED_MOVE = [[0, 0, 0], ['red', 0, 0]];
+
+/**
+ * Builds a `state` message of the server.
+ * @param {object} params
+ * @param {string} params.you - The seat of the socket.
+ * @param {object} [params.players] - The players.
+ * @param {Array<Array<string|number>>} [params.board] - The board, top row first.
+ * @param {string} [params.lastPlayerWhoPlayed] - The player who played last.
+ * @param {object} [params.game] - More fields of the game, such as its state.
+ * @returns {object} The message.
+ */
+const buildState = ({
+  you, players = BOTH_ONLINE, board = EMPTY_BOARD, lastPlayerWhoPlayed = 'nobody', game = {},
+}) => ({
+  type: 'state',
+  you,
+  game: {
+    players: ['red', 'yellow'],
+    lastPlayerWhoPlayed,
+    winner: 'no winner',
+    state: 'playing',
+    board,
+    winningCells: [],
+    endReason: null,
+    ...game,
+  },
+  players,
+  score: { red: 0, yellow: 0 },
+  round: 1,
+});
+
+/** The fake `fetch` of the page, which answers what each test sets. */
+const fetchApi = vi.fn();
+
+/**
+ * Builds a response of the API.
+ * @param {object} params
+ * @param {number} [params.status] - The HTTP status, 200 by default.
+ * @param {unknown} params.body - The JSON body.
+ * @returns {Pick<Response, 'ok' | 'status' | 'json'>} The response.
+ */
+const respond = ({ status = 200, body }) => ({
+  ok: status < 400,
+  status,
+  json: async () => body,
+});
+
+/** Waits until the answers of the fake API are read and the page shows them. */
+const settle = () => new Promise((resolve) => {
+  setTimeout(resolve);
+});
+
+/**
+ * Puts the elements of `play.html` in the document, without its script, at an address, then
+ * loads `play.js` as a new module and runs what it does once the page is loaded, as
+ * `main.test.js` does.
+ * @param {string} route - The path of the page, such as `/p/K7M2QX`.
+ */
+const loadPage = async (route) => {
+  window.history.replaceState(null, '', route);
+  const page = new DOMParser().parseFromString(pageHtml, 'text/html');
+  page.querySelectorAll('script').forEach((scriptElem) => scriptElem.remove());
+  document.body.innerHTML = page.body.innerHTML;
+
+  const addListener = vi.spyOn(document, 'addEventListener');
+  vi.resetModules();
+  await import('./play.js');
+  const [, onPageLoaded] = addListener.mock.calls.find(([type]) => type === 'DOMContentLoaded');
+  addListener.mockRestore();
+  onPageLoaded();
+  await settle();
+};
+
+/**
+ * Keeps a seat on the device, as a page that created or joined the game did.
+ * @param {object} params
+ * @param {string} params.seat - The color of the seat.
+ * @param {string} params.seatKey - Its key.
+ */
+const keepSeat = ({ seat, seatKey }) => {
+  localStorage.setItem(`${STORAGE_KEYS.seatPrefix}${CODE}`, JSON.stringify({ seat, seatKey }));
+};
+
+/** @returns {object|null} The seat that the device keeps for the game. */
+const readKeptSeat = () => JSON.parse(localStorage.getItem(`${STORAGE_KEYS.seatPrefix}${CODE}`));
+
+/**
+ * Loads the page of a game whose seat the device holds, and opens its live socket.
+ * @param {object} params
+ * @param {string} params.seat - The color of the seat.
+ * @param {object} [params.state] - The first `state` of the server, none by default.
+ * @returns {Promise<FakeSocket>} The live socket.
+ */
+const loadSeatedPage = async ({ seat, state }) => {
+  keepSeat({ seat, seatKey: seat === 'red' ? RED_KEY : YELLOW_KEY });
+  await loadPage(`/p/${CODE}`);
+  const socket = FakeSocket.last;
+  socket.open();
+  if (state) socket.receive(state);
+  return socket;
+};
+
+/** @returns {string} The view that the page shows. */
+const getView = () => {
+  const shownViews = Array.from(document.querySelectorAll('[data-view-name]'))
+    .filter((viewElem) => !viewElem.hidden);
+  expect(shownViews).toHaveLength(1);
+  return shownViews[0].dataset.viewName;
+};
+
+/**
+ * Reads the text of an element of the page.
+ * @param {string} selector - The selector of the element.
+ * @returns {string} Its text, without its outer spaces.
+ */
+const getText = (selector) => document.querySelector(selector).textContent.trim();
+
+/** @returns {HTMLButtonElement[]} The column buttons of the control panel. */
+const getPickers = () => Array.from(document.querySelector(SELECTORS.controlPanel).children);
+
+/**
+ * Presses a column with a pointer, then clicks it, as a mouse or a finger does.
+ * @param {object} params
+ * @param {number} params.columnIndex - The index of the column.
+ * @param {string} [params.pointerType] - `mouse` or `touch`.
+ */
+const pressColumn = ({ columnIndex, pointerType = 'mouse' }) => {
+  const pickerElem = getPickers()[columnIndex];
+  const pressEvent = new Event('pointerdown', { bubbles: true });
+  Object.defineProperty(pressEvent, 'pointerType', { value: pointerType });
+  pickerElem.dispatchEvent(pressEvent);
+  pickerElem.click();
+};
+
+/**
+ * Sends a pointer event to a column button.
+ * @param {object} params
+ * @param {string} params.type - The type of the event.
+ * @param {Element} params.target - The element under the pointer.
+ */
+const sendPointerEvent = ({ type, target }) => {
+  const event = new Event(type, { bubbles: type !== 'pointerleave' });
+  Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+  target.dispatchEvent(event);
+};
+
+/**
+ * @param {FakeSocket} socket - The live socket.
+ * @param {string} type - A type of message.
+ * @returns {object[]} The messages of that type that the page sent.
+ */
+const getSent = (socket, type) => socket.sentMessages.filter((message) => message.type === type);
+
+/** The clipboard of the page, which the tests that copy set. */
+let clipboard;
+
+beforeEach(() => {
+  localStorage.clear();
+  FakeSocket.reset();
+  fetchApi.mockReset();
+  vi.stubGlobal('fetch', fetchApi);
+  vi.stubGlobal('WebSocket', FakeSocket);
+  clipboard = { writeText: vi.fn(async () => {}) };
+  Object.defineProperty(navigator, 'clipboard', { value: clipboard, configurable: true });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('the creation of a game at /online/new', () => {
+  it('creates a game with the nickname of the device, keeps its seat and invites the opponent', async () => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Issoufi');
+    fetchApi.mockResolvedValueOnce(respond({
+      status: 201, body: { code: CODE, seat: 'red', seatKey: RED_KEY },
+    }));
+
+    await loadPage('/online/new');
+
+    const [route, init] = fetchApi.mock.calls[0];
+    expect(route).toBe('/online');
+    expect(JSON.parse(init.body)).toEqual({ nickname: 'Issoufi' });
+    expect(readKeptSeat()).toEqual({ seat: 'red', seatKey: RED_KEY });
+    expect(window.location.pathname).toBe(`/p/${CODE}`);
+    expect(getView()).toBe('loading');
+    expect(getText('#loading-text')).toBe('Connexion à la partie…');
+
+    const socket = FakeSocket.last;
+    expect(socket.url).toBe(LIVE_URL);
+    socket.open();
+    expect(socket.sentMessages).toEqual([{ type: 'hello', seatKey: RED_KEY }]);
+
+    socket.receive(buildState({ you: 'red', players: HOST_ALONE }));
+    expect(getView()).toBe('invite');
+    expect(getText('#invite-link')).toBe(`localhost:3000/p/${CODE}`);
+    expect(Array.from(document.querySelectorAll('.code-tile'), (tile) => tile.textContent))
+      .toEqual([...CODE]);
+    expect(document.querySelector('#invite-code').getAttribute('aria-label'))
+      .toBe(`Code de la partie\u00a0: ${CODE}`);
+    expect(getText('#invite-host-name')).toBe('Issoufi');
+    expect(document.querySelector('#cancel-invite').hidden).toBe(false);
+    expect(document.querySelector('#leave-game').hidden).toBe(true);
+    expect(document.querySelector('#share-link').hidden).toBe(true);
+    expect(getText('#connection-status')).toBe('En direct');
+  });
+
+  it('creates a game without a nickname when the device has none', async () => {
+    fetchApi.mockResolvedValueOnce(respond({
+      status: 201, body: { code: CODE, seat: 'red', seatKey: RED_KEY },
+    }));
+
+    await loadPage('/online/new');
+
+    expect(JSON.parse(fetchApi.mock.calls[0][1].body)).toEqual({});
+  });
+
+  it('explains a refused start, and keeps the page where it is', async () => {
+    fetchApi.mockResolvedValueOnce(respond({
+      status: 429, body: { code: 'too_many_starts', message: '...' },
+    }));
+
+    await loadPage('/online/new');
+
+    expect(getView()).toBe('loading');
+    expect(getText('#loading-message')).toBe(TOO_MANY_STARTS_MESSAGE);
+    expect(window.location.pathname).toBe('/online/new');
+    expect(FakeSocket.instances).toHaveLength(0);
+  });
+
+  it('tries again from the button of a network failure', async () => {
+    fetchApi.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    fetchApi.mockResolvedValueOnce(respond({
+      status: 201, body: { code: CODE, seat: 'red', seatKey: RED_KEY },
+    }));
+    await loadPage('/online/new');
+
+    const retryElem = document.querySelector(`#loading-alert [data-action="${MESSAGE_ACTIONS.retry}"]`);
+    expect(retryElem.textContent).toBe(MESSAGE_ACTION_LABELS[MESSAGE_ACTIONS.retry]);
+    retryElem.click();
+    await settle();
+
+    expect(fetchApi).toHaveBeenCalledTimes(2);
+    expect(FakeSocket.instances).toHaveLength(1);
+  });
+
+  it('forgets the seat of a game that the host cancels', async () => {
+    const socket = await loadSeatedPage({
+      seat: 'red', state: buildState({ you: 'red', players: HOST_ALONE }),
+    });
+    const cancelElem = document.querySelector('#cancel-invite');
+    cancelElem.addEventListener('click', (event) => event.preventDefault());
+
+    cancelElem.click();
+
+    expect(cancelElem.getAttribute('href')).toBe('/');
+    expect(readKeptSeat()).toBeNull();
+    expect(socket.closeCode).toBe(1000);
+  });
+
+  it('copies the link, says so for a moment, then shows the label again', async () => {
+    await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red', players: HOST_ALONE }) });
+    vi.useFakeTimers();
+
+    document.querySelector('#copy-link').click();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(clipboard.writeText).toHaveBeenCalledWith(`${ORIGIN}/p/${CODE}`);
+    expect(getText('#copy-link')).toBe('Lien copié');
+    expect(getText('#copy-status')).toBe('Lien copié');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(getText('#copy-link')).toBe('Copier le lien');
+    expect(getText('#copy-status')).toBe('');
+  });
+
+  it('explains that the browser refused to copy the link', async () => {
+    clipboard.writeText.mockRejectedValueOnce(new DOMException('Denied', 'NotAllowedError'));
+    await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red', players: HOST_ALONE }) });
+
+    document.querySelector('#copy-link').click();
+    await settle();
+
+    expect(getText('#invite-message')).toBe(COPY_FAILED_MESSAGE);
+    expect(getText('#copy-link')).toBe('Copier le lien');
+  });
+
+  it('shares the link where the browser has a share sheet', async () => {
+    const share = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red', players: HOST_ALONE }) });
+
+    const shareElem = document.querySelector('#share-link');
+    expect(shareElem.hidden).toBe(false);
+    shareElem.click();
+    await settle();
+
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: `${ORIGIN}/p/${CODE}` }));
+    expect(clipboard.writeText).not.toHaveBeenCalled();
+    delete navigator.share;
+  });
+
+  it('shows the game once the guest joins', async () => {
+    const socket = await loadSeatedPage({
+      seat: 'red', state: buildState({ you: 'red', players: HOST_ALONE }),
+    });
+
+    socket.receive(buildState({ you: 'red' }));
+
+    expect(getView()).toBe('game');
+    expect(getText(SELECTORS.status)).toBe('À toi de jouer');
+  });
+});
+
+describe('a visitor of the link of a game', () => {
+  it('sees the invitation of the host, with the nickname of the device, and joins', async () => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
+    fetchApi.mockResolvedValueOnce(respond({
+      body: { code: CODE, state: 'playing', players: HOST_ALONE },
+    }));
+    await loadPage(`/p/${CODE.toLowerCase()}`);
+
+    expect(fetchApi).toHaveBeenCalledWith(`/online/${CODE}`, undefined);
+    expect(getView()).toBe('join');
+    expect(getText('#join-title')).toBe('Issoufi t’invite à une partie');
+    expect(getText('#join-detail')).toBe('Tu joueras les jetons jaunes. Issoufi commence avec les rouges.');
+    expect(getText('#join-host-name')).toBe('Issoufi');
+    expect(getText('#join-host-presence')).toBe('En ligne');
+    expect(document.querySelector('#nickname').value).toBe('Karim');
+
+    fetchApi.mockResolvedValueOnce(respond({ body: { seat: 'yellow', seatKey: YELLOW_KEY } }));
+    document.querySelector('#nickname').value = '  Karim B ';
+    document.querySelector('#join-button').click();
+    await settle();
+
+    const [route, init] = fetchApi.mock.calls[1];
+    expect(route).toBe(`/online/${CODE}/join`);
+    expect(JSON.parse(init.body)).toEqual({ nickname: 'Karim B' });
+    expect(readKeptSeat()).toEqual({ seat: 'yellow', seatKey: YELLOW_KEY });
+    expect(localStorage.getItem(STORAGE_KEYS.nickname)).toBe('Karim B');
+    FakeSocket.last.open();
+    expect(FakeSocket.last.sentMessages).toEqual([{ type: 'hello', seatKey: YELLOW_KEY }]);
+
+    FakeSocket.last.receive(buildState({ you: 'yellow' }));
+    expect(getView()).toBe('game');
+    expect(getText(SELECTORS.status)).toBe('Issoufi réfléchit');
+  });
+
+  it('invites without a name when the host gave none, and shows them offline', async () => {
+    fetchApi.mockResolvedValueOnce(respond({
+      body: { code: CODE, state: 'playing', players: { red: { nickname: null, online: false }, yellow: null } },
+    }));
+
+    await loadPage(`/p/${CODE}`);
+
+    expect(getText('#join-title')).toBe('On t’invite à une partie');
+    expect(getText('#join-host-presence')).toBe('Hors ligne');
+    expect(document.querySelector('#nickname').value).toBe('');
+  });
+
+  it.each([
+    ['a game whose yellow seat is taken', { state: 'playing', players: BOTH_ONLINE }],
+    ['a game that is over', { state: 'won', players: HOST_ALONE }],
+  ])('sees that %s is no longer available', async (_case, body) => {
+    fetchApi.mockResolvedValueOnce(respond({ body: { code: CODE, ...body } }));
+
+    await loadPage(`/p/${CODE}`);
+
+    expect(getView()).toBe('unavailable');
+  });
+
+  it('sees that a code without a game is no longer available', async () => {
+    fetchApi.mockResolvedValueOnce(respond({
+      status: 404, body: { code: 'game_not_found', message: '...' },
+    }));
+
+    await loadPage(`/p/${CODE}`);
+
+    expect(getView()).toBe('unavailable');
+  });
+
+  it.each([
+    ['a value that is no code', '/p/not-a-code'],
+    ['no code', '/play'],
+  ])('sees at once that %s holds no game', async (_case, route) => {
+    await loadPage(route);
+
+    expect(getView()).toBe('unavailable');
+    expect(fetchApi).not.toHaveBeenCalled();
+  });
+
+  it('sees that the game is no longer available when another guest joined first', async () => {
+    fetchApi.mockResolvedValueOnce(respond({
+      body: { code: CODE, state: 'playing', players: HOST_ALONE },
+    }));
+    fetchApi.mockResolvedValueOnce(respond({
+      status: 409, body: { code: 'game_full', message: '...' },
+    }));
+    await loadPage(`/p/${CODE}`);
+
+    document.querySelector('#join-button').click();
+    await settle();
+
+    expect(getView()).toBe('unavailable');
+    expect(readKeptSeat()).toBeNull();
+    expect(getText('#join-alert')).not.toBe(GAME_FULL_MESSAGE);
+  });
+
+  it('explains a refused nickname next to the field', async () => {
+    fetchApi.mockResolvedValueOnce(respond({
+      body: { code: CODE, state: 'playing', players: HOST_ALONE },
+    }));
+    fetchApi.mockResolvedValueOnce(respond({
+      status: 400, body: { code: 'invalid_nickname', message: '...' },
+    }));
+    await loadPage(`/p/${CODE}`);
+
+    document.querySelector('#join-button').click();
+    await settle();
+
+    expect(getView()).toBe('join');
+    expect(getText('#join-alert')).toContain('Pseudo refusé');
+  });
+
+  it('sends one join at a time', async () => {
+    fetchApi.mockResolvedValueOnce(respond({
+      body: { code: CODE, state: 'playing', players: HOST_ALONE },
+    }));
+    await loadPage(`/p/${CODE}`);
+    fetchApi.mockReturnValueOnce(new Promise(() => {}));
+
+    document.querySelector('#join-button').click();
+    document.querySelector('#join-button').click();
+
+    expect(fetchApi).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the game of a seat', () => {
+  it('opens the live socket of the seat that the device keeps, without reading the game', async () => {
+    const socket = await loadSeatedPage({ seat: 'yellow' });
+
+    expect(fetchApi).not.toHaveBeenCalled();
+    expect(socket.url).toBe(LIVE_URL);
+    expect(socket.sentMessages).toEqual([{ type: 'hello', seatKey: YELLOW_KEY }]);
+    expect(getView()).toBe('loading');
+  });
+
+  it('names the players, marks the player of the page, and shows that both are online', async () => {
+    await loadSeatedPage({
+      seat: 'yellow', state: buildState({ you: 'yellow', board: BOARD_AFTER_RED_MOVE, lastPlayerWhoPlayed: 'red' }),
+    });
+
+    expect(getView()).toBe('game');
+    expect(getText(SELECTORS.status)).toBe('À toi de jouer');
+    expect(document.querySelector('#player-yellow').getAttribute('aria-label'))
+      .toBe('Karim, toi, jaune, à ton tour');
+    expect(document.querySelector('#player-yellow .player-you').hidden).toBe(false);
+    expect(document.querySelector('#player-red').getAttribute('aria-label'))
+      .toBe('Issoufi, rouge, en ligne');
+    expect(document.querySelector('#leave-game').hidden).toBe(false);
+    expect(getText('#connection-status')).toBe('Connecté en direct avec Issoufi');
+    expect(getText('#connection-pill')).toBe('En direct');
+  });
+
+  it('plays a column on the turn of the player, once until the next state', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+
+    pressColumn({ columnIndex: 1 });
+    pressColumn({ columnIndex: 2 });
+
+    expect(getSent(socket, 'play')).toEqual([{ type: 'play', column: 2 }]);
+
+    socket.receive(buildState({
+      you: 'red', board: [[0, 0, 0], [0, 'red', 0]], lastPlayerWhoPlayed: 'red',
+    }));
+    expect(getText(SELECTORS.status)).toBe('Karim réfléchit');
+    expect(getPickers().map((pickerElem) => pickerElem.getAttribute('aria-disabled')))
+      .toEqual(['true', 'true', 'true']);
+  });
+
+  it('plays nothing on the turn of the opponent', async () => {
+    const socket = await loadSeatedPage({ seat: 'yellow', state: buildState({ you: 'yellow' }) });
+
+    pressColumn({ columnIndex: 0 });
+
+    expect(getSent(socket, 'play')).toEqual([]);
+  });
+
+  it('aims with a first tap on a touch screen, and plays with a second tap on the column', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+
+    pressColumn({ columnIndex: 2, pointerType: 'touch' });
+
+    expect(getSent(socket, 'play')).toEqual([]);
+    expect(getSent(socket, 'aim')).toEqual([{ type: 'aim', column: 3 }]);
+    expect(getText('#touch-hint')).toBe('Touche encore la colonne 3 pour lâcher ton jeton.');
+    expect(getPickers()[2].classList.contains(AIM_CLASS_NAMES.picker)).toBe(true);
+
+    pressColumn({ columnIndex: 2, pointerType: 'touch' });
+
+    expect(getSent(socket, 'play')).toEqual([{ type: 'play', column: 3 }]);
+    expect(getText('#touch-hint')).toBe('');
+  });
+
+  it('moves the touch aim to another column tapped first', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+
+    pressColumn({ columnIndex: 0, pointerType: 'touch' });
+    pressColumn({ columnIndex: 1, pointerType: 'touch' });
+
+    expect(getSent(socket, 'play')).toEqual([]);
+    expect(getText('#touch-hint')).toBe('Touche encore la colonne 2 pour lâcher ton jeton.');
+  });
+
+  it('sends the column under the mouse to the opponent on the turn of the player', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+
+    sendPointerEvent({ type: 'pointerover', target: getPickers()[1] });
+    sendPointerEvent({ type: 'pointerleave', target: document.querySelector(SELECTORS.controlPanel) });
+
+    expect(getSent(socket, 'aim')).toEqual([{ type: 'aim', column: 2 }]);
+    await new Promise((resolve) => { setTimeout(resolve, 120); });
+    expect(getSent(socket, 'aim')).toEqual([
+      { type: 'aim', column: 2 }, { type: 'aim', column: null },
+    ]);
+  });
+
+  it('shows where the opponent aims on their turn, and forgets it after their move', async () => {
+    const socket = await loadSeatedPage({ seat: 'yellow', state: buildState({ you: 'yellow' }) });
+
+    socket.receive({ type: 'aim', seat: 'red', column: 3 });
+
+    expect(getText('#opponent-aim')).toBe('Issoufi vise la colonne 3');
+    expect(document.querySelector('#opponent-aim').hidden).toBe(false);
+    expect(getPickers()[2].classList.contains(AIM_CLASS_NAMES.picker)).toBe(true);
+
+    socket.receive(buildState({
+      you: 'yellow', board: [[0, 0, 0], [0, 0, 'red']], lastPlayerWhoPlayed: 'red',
+    }));
+
+    expect(document.querySelector('#opponent-aim').hidden).toBe(true);
+    expect(getPickers()[2].classList.contains(AIM_CLASS_NAMES.picker)).toBe(false);
+  });
+
+  it('forgets where the opponent aimed once they leave, and after they come back', async () => {
+    const socket = await loadSeatedPage({ seat: 'yellow', state: buildState({ you: 'yellow' }) });
+    socket.receive({ type: 'aim', seat: 'red', column: 3 });
+
+    socket.receive(buildState({
+      you: 'yellow', players: { ...BOTH_ONLINE, red: { nickname: 'Issoufi', online: false } },
+    }));
+
+    expect(document.querySelector('#opponent-aim').hidden).toBe(true);
+    expect(getPickers()[2].classList.contains(AIM_CLASS_NAMES.picker)).toBe(false);
+
+    socket.receive(buildState({ you: 'yellow' }));
+
+    expect(document.querySelector('#opponent-aim').hidden).toBe(true);
+    expect(getPickers()[2].classList.contains(AIM_CLASS_NAMES.picker)).toBe(false);
+  });
+
+  it('ignores an aim that is not the one of the opponent', async () => {
+    const socket = await loadSeatedPage({ seat: 'yellow', state: buildState({ you: 'yellow' }) });
+
+    socket.receive({ type: 'aim', seat: 'yellow', column: 3 });
+
+    expect(document.querySelector('#opponent-aim').hidden).toBe(true);
+  });
+
+  it('explains a move that the server refused', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+
+    socket.receive({ type: 'error', code: 'not_your_turn' });
+
+    expect(getText(SELECTORS.alert)).toBe(NOT_YOUR_TURN_MESSAGE);
+  });
+
+  it('names the winner', async () => {
+    await loadSeatedPage({
+      seat: 'yellow',
+      state: buildState({
+        you: 'yellow',
+        board: [['red', 0, 0], ['red', 'yellow', 0]],
+        lastPlayerWhoPlayed: 'red',
+        game: { state: 'won', winner: 'red', winningCells: [{ row: 0, column: 0 }, { row: 1, column: 0 }] },
+      }),
+    });
+
+    expect(getText(SELECTORS.status)).toBe('Issoufi a gagné');
+    expect(document.body.dataset.state).toBe('won');
+  });
+
+  it('ignores a state that it cannot show', async () => {
+    const socket = await loadSeatedPage({ seat: 'red' });
+
+    socket.receive({ type: 'state', you: 'red', game: { state: 'playing', board: [] } });
+
+    expect(getView()).toBe('loading');
+  });
+});
+
+describe('the connection of the seat', () => {
+  it('says that it reconnects, and locks the board until it is live again', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    vi.useFakeTimers();
+
+    socket.drop(1006);
+
+    expect(getText('#connection-status')).toBe('Reconnexion…');
+    expect(document.querySelector('#connection-pill').classList.contains('is-warning')).toBe(true);
+    expect(getPickers().every((pickerElem) => pickerElem.getAttribute('aria-disabled') === 'true'))
+      .toBe(true);
+
+    pressColumn({ columnIndex: 0 });
+    expect(getText(SELECTORS.message)).toBe(MOVE_NOT_SENT_MESSAGE);
+
+    vi.advanceTimersByTime(1000);
+    FakeSocket.last.open();
+    FakeSocket.last.receive(buildState({ you: 'red' }));
+
+    expect(getText('#connection-status')).toBe('Connecté en direct avec Karim');
+    expect(getPickers()[0].getAttribute('aria-disabled')).toBe('false');
+  });
+
+  it('explains a move that cannot be sent while the socket reopens', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    socket.readyState = 3;
+
+    pressColumn({ columnIndex: 0 });
+
+    expect(getText(SELECTORS.message)).toBe(MOVE_NOT_SENT_MESSAGE);
+  });
+
+  it('shows that the game is gone, and forgets its seat, once the server deleted it', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+
+    socket.drop(4004);
+
+    expect(getView()).toBe('unavailable');
+    expect(readKeptSeat()).toBeNull();
+  });
+
+  it('forgets a seat whose key the server refuses, and reads the game as a visitor', async () => {
+    fetchApi.mockResolvedValueOnce(respond({
+      body: { code: CODE, state: 'playing', players: HOST_ALONE },
+    }));
+    const socket = await loadSeatedPage({ seat: 'yellow' });
+
+    socket.drop(4001);
+    await settle();
+
+    expect(readKeptSeat()).toBeNull();
+    expect(fetchApi).toHaveBeenCalledWith(`/online/${CODE}`, undefined);
+    expect(getView()).toBe('join');
+  });
+});
+
+describe('an opponent who leaves', () => {
+  it('opens a dialog once the opponent stays away, and closes it once they come back', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    vi.useFakeTimers();
+
+    socket.receive(buildState({ you: 'red', players: GUEST_AWAY }));
+
+    expect(getText(SELECTORS.status)).toBe('À toi de jouer');
+    expect(getText('#connection-pill')).toBe('Connexion interrompue');
+    expect(document.querySelector('#player-yellow').classList.contains('is-offline')).toBe(true);
+    const dialogElem = document.querySelector('#opponent-dialog');
+    vi.advanceTimersByTime(OPPONENT_LEFT_DIALOG_DELAY_MS - 1);
+    expect(dialogElem.hasAttribute('open')).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(dialogElem.hasAttribute('open')).toBe(true);
+    expect(getText('#opponent-dialog-title')).toBe('Karim s’est déconnecté');
+
+    socket.receive(buildState({ you: 'red' }));
+
+    expect(dialogElem.hasAttribute('open')).toBe(false);
+  });
+
+  it('opens no dialog for an opponent who comes back within the delay', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    vi.useFakeTimers();
+
+    socket.receive(buildState({ you: 'red', players: GUEST_AWAY }));
+    vi.advanceTimersByTime(1000);
+    socket.receive(buildState({ you: 'red' }));
+    vi.advanceTimersByTime(OPPONENT_LEFT_DIALOG_DELAY_MS);
+
+    expect(document.querySelector('#opponent-dialog').hasAttribute('open')).toBe(false);
+  });
+
+  it('waits for an opponent who left on their turn', async () => {
+    const socket = await loadSeatedPage({
+      seat: 'red', state: buildState({ you: 'red', board: BOARD_AFTER_RED_MOVE, lastPlayerWhoPlayed: 'red' }),
+    });
+
+    socket.receive(buildState({
+      you: 'red', players: GUEST_AWAY, board: BOARD_AFTER_RED_MOVE, lastPlayerWhoPlayed: 'red',
+    }));
+
+    expect(getText(SELECTORS.status)).toBe('En attente de Karim');
+  });
+
+  it('copies the link again from the dialog', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    vi.useFakeTimers();
+    socket.receive(buildState({ you: 'red', players: GUEST_AWAY }));
+    vi.advanceTimersByTime(OPPONENT_LEFT_DIALOG_DELAY_MS);
+
+    document.querySelector('#resend-link').click();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(clipboard.writeText).toHaveBeenCalledWith(`${ORIGIN}/p/${CODE}`);
+    expect(getText('#resend-link')).toBe('Lien copié');
+  });
+
+  it('opens no dialog once the game is over', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    vi.useFakeTimers();
+
+    socket.receive(buildState({
+      you: 'red', players: GUEST_AWAY, game: { state: 'draw' },
+    }));
+    vi.advanceTimersByTime(OPPONENT_LEFT_DIALOG_DELAY_MS);
+
+    expect(document.querySelector('#opponent-dialog').hasAttribute('open')).toBe(false);
+  });
+});

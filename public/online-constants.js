@@ -1,0 +1,271 @@
+/*
+ * The constants of the page of online games, play.html: its routes, its live socket, its timings,
+ * its storage, its structure and its French copy. public/constants.js holds those that the local
+ * game shares with it, so that the local game loads none of these.
+ */
+import { PLAYER_CARD_CLASS_NAMES } from './constants.js';
+
+/** The route of the online games of the API, which `public/api/v1/openapi.yaml` describes. */
+export const ONLINE_ROUTE = '/online';
+
+/** The end of the route of the live socket of an online game, after the route of the game. */
+export const LIVE_ROUTE_SUFFIX = '/live';
+
+/** The end of the route that gives the guest the yellow seat, after the route of the game. */
+export const JOIN_ROUTE_SUFFIX = '/join';
+
+/** The page that creates an online game, then invites the opponent to it. */
+export const NEW_ONLINE_GAME_PATH = '/online/new';
+
+/** The start of the path of the page of an online game, which the code of the game ends. */
+export const PLAY_PATH_PREFIX = '/p/';
+
+/** The home page, where « Annuler » and « Quitter la partie » lead. */
+export const HOME_PATH = '/';
+
+/**
+ * A code of an online game once upper-cased: 6 characters of the alphabet of
+ * `worker/onlineConstants.js`, which leaves out `0`, `O`, `1`, `I` and `L`.
+ */
+export const ONLINE_CODE_PATTERN = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/;
+
+/** The seats of an online game: the host plays red, the guest yellow. */
+export const SEATS = {
+  host: 'red',
+  guest: 'yellow',
+};
+
+/** The types of the messages of the live socket, which `docs/online-protocol.md` describes. */
+export const LIVE_MESSAGE_TYPES = {
+  hello: 'hello',
+  aim: 'aim',
+  play: 'play',
+  state: 'state',
+  error: 'error',
+};
+
+/** The ping of the live socket, written exactly so: the server answers it without waking up. */
+export const LIVE_PING = '{"type":"ping"}';
+
+/** How often the page pings the live socket, so that no network box closes it while idle. */
+export const LIVE_PING_INTERVAL_MS = 20000;
+
+/** The waits before each new try to open the live socket once it closed: the last one repeats. */
+export const LIVE_RECONNECT_DELAYS_MS = [1000, 2000, 4000, 8000];
+
+/**
+ * The close codes after which the live socket does not open again: the key of the seat is
+ * wrong, or the game was deleted.
+ */
+export const LIVE_FINAL_CLOSE_CODES = {
+  seatKeyInvalid: 4001,
+  gameNotFound: 4004,
+};
+
+/** The close code of the live socket when the page closes it itself. */
+export const NORMAL_CLOSE_CODE = 1000;
+
+/** The `readyState` of a WebSocket that can send messages. */
+export const SOCKET_OPEN_STATE = 1;
+
+/** The states of the live connection that the page shows. */
+export const LIVE_STATUSES = {
+  connecting: 'connecting',
+  live: 'live',
+  reconnecting: 'reconnecting',
+  closed: 'closed',
+};
+
+/** The shortest time between two aims that the page sends to the opponent. */
+export const AIM_SEND_INTERVAL_MS = 100;
+
+/**
+ * How long the opponent stays offline before a dialog says so: longer than the first two tries
+ * of their page to open its socket again (1 then 2 seconds), so a short drop shows nothing.
+ */
+export const OPPONENT_LEFT_DIALOG_DELAY_MS = 4000;
+
+/** How long a button that copied the link says so. */
+export const COPY_CONFIRMATION_MS = 2000;
+
+/** The keys of `localStorage`: the seat that this device holds in each game, and its nickname. */
+export const STORAGE_KEYS = {
+  seatPrefix: 'connect-four:seat:',
+  nickname: 'connect-four:nickname',
+};
+
+/** The longest nickname that the server takes, in characters. */
+export const NICKNAME_MAX_LENGTH = 20;
+
+/** The characters that the server takes out of a nickname: tabs, line breaks and the like. */
+export const NICKNAME_CONTROL_CHARACTERS = /\p{Cc}/gu;
+
+/** The name of the `DOMException` of a share sheet that the player closed. */
+export const ABORT_ERROR_NAME = 'AbortError';
+
+/** The views of the page of an online game, which the `data-view` attribute of the body names. */
+export const ONLINE_VIEWS = {
+  loading: 'loading',
+  join: 'join',
+  invite: 'invite',
+  game: 'game',
+  unavailable: 'unavailable',
+};
+
+/** The attribute of the body that names the view of the page of an online game. */
+export const ONLINE_VIEW_ATTRIBUTE = 'data-view';
+
+/** The selectors of the elements of the page of an online game, besides those of the board. */
+export const ONLINE_SELECTORS = {
+  views: '[data-view-name]',
+  loadingText: '#loading-text',
+  joinForm: '#join-form',
+  joinTitle: '#join-title',
+  joinDetail: '#join-detail',
+  joinHostName: '#join-host-name',
+  joinHostPresence: '#join-host-presence',
+  nicknameInput: '#nickname',
+  joinButton: '#join-button',
+  inviteLink: '#invite-link',
+  copyLinkButton: '#copy-link',
+  copyLinkLabel: '#copy-link .button-label',
+  shareButton: '#share-link',
+  inviteCode: '#invite-code',
+  inviteHostName: '#invite-host-name',
+  cancelLink: '#cancel-invite',
+  leaveLink: '#leave-game',
+  connectionPill: '#connection-pill',
+  connectionChip: '#connection-chip',
+  connectionText: '.connection-text',
+  connectionStatus: '#connection-status',
+  copyStatus: '#copy-status',
+  opponentAim: '#opponent-aim',
+  touchHint: '#touch-hint',
+  opponentDialog: '#opponent-dialog',
+  opponentDialogTitle: '#opponent-dialog-title',
+  resendLinkButton: '#resend-link',
+  resendLinkLabel: '#resend-link .button-label',
+};
+
+/** The message regions of the views of the online page, besides the game, which has its own. */
+export const ONLINE_MESSAGE_SLOTS = {
+  loading: { status: '#loading-message', alert: '#loading-alert' },
+  join: { status: '#join-message', alert: '#join-alert' },
+  invite: { status: '#invite-message', alert: '#invite-alert' },
+};
+
+/** The error codes of the online API after which the game cannot be joined. */
+export const ONLINE_ERROR_CODES = {
+  gameNotFound: 'game_not_found',
+  gameFull: 'game_full',
+};
+
+/** The class names of the online page that the script sets. */
+export const ONLINE_CLASS_NAMES = {
+  offline: PLAYER_CARD_CLASS_NAMES.offline,
+  warning: 'is-warning',
+  codeTile: 'code-tile',
+};
+
+/** The text of the page while it creates an online game. */
+export const CREATING_GAME_TEXT = 'Création de la partie…';
+
+/** The text of the page while it opens the live socket. */
+export const CONNECTING_TEXT = 'Connexion à la partie…';
+
+/** The connection pill of the header while the live socket is open. */
+export const LIVE_PILL_TEXT = 'En direct';
+
+/** The connection chip under the board while the live socket is open. */
+export const LIVE_WITH_TEXT = 'Connecté en direct avec {name}';
+
+/** The connection pill and chip while the page opens the live socket again. */
+export const RECONNECTING_TEXT = 'Reconnexion…';
+
+/** The connection pill of the header while the opponent is offline. */
+export const OPPONENT_OFFLINE_PILL_TEXT = 'Connexion interrompue';
+
+/** The connection chip under the board while the opponent is offline. */
+export const OPPONENT_OFFLINE_CHIP_TEXT = '{name} est hors ligne';
+
+/** The status of an online game whose next move is the player's. */
+export const YOUR_TURN_TEXT = 'À toi de jouer';
+
+/** The status of an online game whose next move is the opponent's. */
+export const OPPONENT_THINKING_TEXT = '{name} réfléchit';
+
+/** The status of an online game whose next move is the opponent's, while they are offline. */
+export const WAITING_FOR_PLAYER_TEXT = 'En attente de {name}';
+
+/** The status of an online game that the player won. */
+export const YOU_WON_TEXT = 'Tu as gagné';
+
+/** The status of an online game that the opponent won. */
+export const PLAYER_WON_TEXT = '{name} a gagné';
+
+/** The pill under the status while the opponent aims at a column. */
+export const OPPONENT_AIM_TEXT = '{name} vise la colonne {number}';
+
+/** The hint under the board once a tap aimed at a column, which a second tap plays. */
+export const TOUCH_AIM_HINT = 'Touche encore la colonne {number} pour lâcher ton jeton.';
+
+/** The hint under the board of a touch screen before any tap. */
+export const ONLINE_TOUCH_HINT = 'Touche une colonne pour viser, puis touche-la encore pour jouer.';
+
+/** Whether a player has a live socket open, as their card says. */
+export const PRESENCE_TEXTS = {
+  online: 'En ligne',
+  offline: 'Hors ligne',
+};
+
+/** The pill of the card of the opponent when they play next. */
+export const THEIR_TURN_PILL_TEXT = 'Son tour';
+
+/** The tokens left on the card of the player. */
+export const YOUR_TOKENS_TEXT = 'Toi · {tokens}';
+
+/** The parts of the name of a player card of an online game, which a screen reader reads. */
+export const ONLINE_CARD_LABEL_PARTS = {
+  you: 'toi',
+  yourTurn: 'à ton tour',
+  theirTurn: 'à son tour',
+  winner: 'gagnant',
+  online: 'en ligne',
+  offline: 'hors ligne',
+};
+
+/** What joins the parts of the name of a player card. */
+export const LABEL_PART_SEPARATOR = ', ';
+
+/** The name of the tiles of the code, which a screen reader reads at once. */
+export const INVITE_CODE_LABEL = 'Code de la partie\u00a0: {code}';
+
+/** The label of « Copier le lien » once it copied the link. */
+export const LINK_COPIED_TEXT = 'Lien copié';
+
+/** The message shown when the browser refuses to copy the link. */
+export const COPY_FAILED_MESSAGE = 'Copie impossible\u00a0: sélectionne le lien pour le copier.';
+
+/** The title and the text that « Partager » gives the share sheet, with the link. */
+export const SHARE_TEXTS = {
+  title: 'Puissance 4',
+  text: 'Viens jouer à Puissance 4 avec moi.',
+};
+
+/** The title of the invitation, by the nickname of the host. */
+export const INVITED_BY_TEXT = '{name} t’invite à une partie';
+
+/** The title of the invitation of a host without a nickname. */
+export const INVITED_TEXT = 'On t’invite à une partie';
+
+/** The text of the invitation, by the nickname of the host. */
+export const JOIN_DETAIL_BY_TEXT = 'Tu joueras les jetons jaunes. {name} commence avec les rouges.';
+
+/** The text of the invitation of a host without a nickname. */
+export const JOIN_DETAIL_TEXT = 'Tu joueras les jetons jaunes. Ton adversaire commence avec les rouges.';
+
+/** The title of the dialog shown while the opponent is offline. */
+export const OPPONENT_LEFT_TITLE = '{name} s’est déconnecté';
+
+/** The message shown when a move cannot reach the server while the page reconnects. */
+export const MOVE_NOT_SENT_MESSAGE = 'Connexion perdue\u00a0: rejoue ce coup une fois reconnecté.';

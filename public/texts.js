@@ -40,7 +40,7 @@ export const fillText = ({ template, values }) => template.replace(
  * @param {string} colorName - The name of a color, such as `rouge`.
  * @returns {string} The name, capitalized.
  */
-const capitalize = (colorName) => `${colorName[0].toUpperCase()}${colorName.slice(1)}`;
+export const capitalize = (colorName) => `${colorName[0].toUpperCase()}${colorName.slice(1)}`;
 
 /**
  * Names a cell of the board as the texts under the status write it.

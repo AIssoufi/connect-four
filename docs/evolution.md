@@ -223,3 +223,27 @@ How it was measured: `pnpm test`, `wrangler deploy --dry-run` and `pnpm audit`, 
 `pnpm install --frozen-lockfile` on Node.js 26.14.0, as the decision details.
 
 Decision: [0012. Play online through one Durable Object per code](decisions/0012-play-online-through-one-durable-object-per-code.md)
+
+## 2026: the page of online games
+
+The online games had their server, but no page played them. One page, `play.html`, now does,
+served by the Worker at `/online/new`, where the host creates the game and gets the link and the
+code to send, and at `/p/{code}`, where the guest joins. Both then play from their own device:
+each move shows on both screens at once, the player who waits sees where the other one aims, and
+a page whose connection drops opens it again and gets its seat back
+([#158](https://github.com/AIssoufi/connect-four/issues/158)).
+
+| Figure | Before (`f5aa04e`) | After |
+| --- | --- | --- |
+| Pages | 1 | 2 |
+| Weight of the online page | none | 372,099 bytes in 32 files, 226,681 gzipped |
+| Weight of the local page | 279,994 bytes in 24 files, 200,913 gzipped | 282,875 bytes in 24 files, 201,766 gzipped |
+| Tests | 1093, in 35 files | 1326, in 42 files |
+| Uploaded bundle | 1241.20 KiB, 313.55 KiB gzipped | 1242.28 KiB, 313.83 KiB gzipped |
+| Vulnerabilities of `pnpm audit` | 0 | 0 |
+
+How it was measured: `pnpm test`, `wrangler deploy --dry-run` and `pnpm audit`, after
+`pnpm install --frozen-lockfile` on Node.js 26.14.0; the weight of a page sums the files it
+loads, fonts included, as the decision details.
+
+Decision: [0013. Serve the online page from one file at two paths](decisions/0013-serve-the-online-page-from-one-file-at-two-paths.md)

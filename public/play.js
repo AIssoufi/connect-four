@@ -1,0 +1,612 @@
+import {
+  GAME_MESSAGE_SLOTS, GAME_STATES, MESSAGE_ACTIONS, MESSAGE_TONES, SELECTORS, TOUCH_POINTER_TYPE,
+} from './constants.js';
+import {
+  ABORT_ERROR_NAME, CONNECTING_TEXT, COPY_CONFIRMATION_MS, COPY_FAILED_MESSAGE, CREATING_GAME_TEXT,
+  LINK_COPIED_TEXT, LIVE_FINAL_CLOSE_CODES, LIVE_MESSAGE_TYPES, LIVE_STATUSES,
+  MOVE_NOT_SENT_MESSAGE, NEW_ONLINE_GAME_PATH, ONLINE_ERROR_CODES, ONLINE_MESSAGE_SLOTS,
+  ONLINE_SELECTORS, ONLINE_VIEWS, OPPONENT_LEFT_DIALOG_DELAY_MS, PLAY_PATH_PREFIX, SEATS,
+  SHARE_TEXTS,
+} from './online-constants.js';
+import {
+  getAimedColumnIndex, onAimFocusIn, onAimFocusOut, onAimPointerLeave, onAimPointerOver,
+} from './aim.js';
+import { getErrorMessage } from './api.js';
+import { renderMessage } from './banner.js';
+import { renderAim, renderBoard, renderControlPanel } from './board.js';
+import { setText } from './dom.js';
+import { onControlPanelFocusIn, onControlPanelKeyDown } from './keyboard.js';
+import { createAimSender, createLiveClient, isStateMessage } from './live-client.js';
+import {
+  createOnlineGame, getLiveUrl, joinOnlineGame, normalizeCode, readOnlineGame,
+} from './online-api.js';
+import {
+  getInviteLink, getOnlineStatusText, getOpponentAimText, getOpponentLeftTitle, getOpponentSeat,
+  getTouchAimHint, isSeatOnline,
+} from './online-texts.js';
+import {
+  closeOpponentDialog, openOpponentDialog, renderConnection, renderInviteView, renderJoinView,
+  renderOpponentAim, renderTouchHint, showLoading, showView,
+} from './online-views.js';
+import { renderOnlinePlayerCards } from './online-players.js';
+import {
+  cleanNickname, forgetSeat, readNickname, readSeat, saveNickname, saveSeat,
+} from './seat-store.js';
+import { renderStatus } from './status.js';
+import { getMoveRefusal } from './texts.js';
+import {
+  getBoardKey, getNextPlayer, getPositionNumber, isGameOver,
+} from './utils.js';
+import { getWinningCells } from './winning-cells.js';
+
+/** The code of the game of the page, upper-cased, `null` until the page knows it. */
+let code = null;
+
+/** The live connection of the seat of the page, `null` without a seat. */
+let liveClient = null;
+
+/** Sends the aim of the player to the opponent, with the live connection. */
+let aimSender = null;
+
+/** The state of the live connection, one of `LIVE_STATUSES`. */
+let liveStatus = LIVE_STATUSES.connecting;
+
+/** The last `state` message of the server, `null` until the first one. */
+let lastState = null;
+
+/** The column where the opponent aims, from 0, `null` while they aim at none. */
+let opponentAimIndex = null;
+
+/** The column that a first tap aimed at on a touch screen, which a second tap plays. */
+let touchAimIndex = null;
+
+/** The kind of pointer that pressed a column last, `''` for a key press. */
+let lastPointerType = '';
+
+/** Whether a move was sent and its `state` has not come back yet. */
+let isMovePending = false;
+
+/** Whether the join request waits for its answer. */
+let isJoining = false;
+
+/** The timer that opens the dialog of an opponent who stays away. */
+let opponentLeftTimer = null;
+
+/** The timer that puts back the label of a button that copied the link. */
+let copyTimer = null;
+
+/** What « Réessayer » runs again: the request that failed last. */
+let retryAction = null;
+
+/** @returns {string|undefined} The seat of the page, once the server gave it. */
+const getYou = () => lastState?.you;
+
+/** @returns {object|undefined} The game of the last `state`. */
+const getGame = () => lastState?.game;
+
+/** @returns {boolean} Whether the live socket is open and its seat proven. */
+const isLive = () => liveStatus === LIVE_STATUSES.live;
+
+/** @returns {boolean} Whether the player of the page plays the next move. */
+const isOwnTurn = () => {
+  const game = getGame();
+  return !isGameOver(game) && getNextPlayer(game) === getYou();
+};
+
+/** @returns {boolean} Whether the opponent plays the next move. */
+const isOpponentTurn = () => {
+  const game = getGame();
+  return !isGameOver(game) && getNextPlayer(game) === getOpponentSeat(getYou());
+};
+
+/**
+ * Tells whether a state shows a guest who took the yellow seat.
+ * @param {object|null} state - A `state` message.
+ * @returns {boolean} `true` once the guest joined.
+ */
+const hasGuest = (state) => Boolean(state?.players?.[SEATS.guest]);
+
+/**
+ * Tells whether a state shows the opponent away while the game goes on.
+ * @param {object|null} state - A `state` message.
+ * @returns {boolean} `true` when the opponent joined, the game is not over, and they have no live
+ *   socket open.
+ */
+const isOpponentAway = (state) => {
+  const opponentSeat = getOpponentSeat(state?.you);
+  const hasOpponent = Boolean(state?.players?.[opponentSeat]);
+  return hasOpponent
+    && !isGameOver(state.game)
+    && !isSeatOnline({ players: state.players, seat: opponentSeat });
+};
+
+/** @returns {string} The link of the game, which the host sends. */
+const getLink = () => getInviteLink({ origin: window.location.origin, code });
+
+/** @returns {number|null} The column whose aim the board shows: the player's or the opponent's. */
+const getShownAimIndex = () => {
+  if (isOwnTurn()) return getAimedColumnIndex() ?? touchAimIndex;
+  if (isOpponentTurn()) return opponentAimIndex;
+  return null;
+};
+
+/** Shows where the next token goes, and sends the aim of the player to the opponent. */
+const showAim = () => {
+  const game = getGame();
+  if (!game) return;
+
+  const columnIndex = getShownAimIndex();
+  renderAim({ game, columnIndex });
+  if (isOwnTurn()) {
+    aimSender?.aim(Number.isInteger(columnIndex) ? getPositionNumber(columnIndex) : null);
+  }
+};
+
+/** Shows the pill of the column where the opponent aims, on their turn. */
+const showOpponentAim = () => {
+  const text = isOpponentTurn()
+    ? getOpponentAimText({
+      players: lastState.players, seat: getOpponentSeat(getYou()), columnIndex: opponentAimIndex,
+    })
+    : '';
+  renderOpponentAim({ text, seat: getOpponentSeat(getYou()) });
+};
+
+/** Shows the hint of a touch screen: tap the column aimed at again to play it. */
+const showTouchHint = () => {
+  const hasTouchAim = isOwnTurn() && Number.isInteger(touchAimIndex);
+  renderTouchHint(hasTouchAim ? getTouchAimHint(touchAimIndex) : '');
+};
+
+/** Shows the state of the live connection. */
+const showConnection = () => {
+  renderConnection({ status: liveStatus, you: getYou(), players: lastState?.players });
+};
+
+/**
+ * Shows the game of the last `state`: the board, whose columns take a move only on the turn of
+ * the player and while the socket is live, the status, the player cards and the aims.
+ */
+const renderGame = () => {
+  const { game, you, players } = lastState;
+  renderBoard({ board: game.board, winningCells: getWinningCells(game) });
+  renderControlPanel({ game, seat: isLive() ? you : null });
+  renderStatus({ game, statusText: getOnlineStatusText({ game, you, players }) });
+  renderOnlinePlayerCards({ game, you, players });
+  showAim();
+  showOpponentAim();
+  showTouchHint();
+};
+
+/** Shows the invitation of the host, while no guest joined. */
+const renderInvite = () => {
+  renderInviteView({
+    code,
+    link: getLink(),
+    players: lastState.players,
+    canShare: typeof navigator.share === 'function',
+  });
+};
+
+/** Forgets the timer of the dialog of an absent opponent, and closes the dialog. */
+const dismissOpponentDialog = () => {
+  clearTimeout(opponentLeftTimer);
+  opponentLeftTimer = null;
+  closeOpponentDialog();
+};
+
+/**
+ * Opens the dialog of an opponent who left once they stay away for a few seconds, and closes it
+ * once they come back.
+ * @param {object|null} previousState - The `state` before the last one.
+ */
+const watchOpponent = (previousState) => {
+  if (!isOpponentAway(lastState)) {
+    dismissOpponentDialog();
+    return;
+  }
+
+  const wasAway = isOpponentAway(previousState);
+  if (wasAway || opponentLeftTimer !== null) return;
+
+  opponentLeftTimer = setTimeout(() => {
+    opponentLeftTimer = null;
+    openOpponentDialog(getOpponentLeftTitle({
+      players: lastState.players, seat: getOpponentSeat(getYou()),
+    }));
+  }, OPPONENT_LEFT_DIALOG_DELAY_MS);
+};
+
+/**
+ * Shows a new state of the game: the invitation while the guest has not joined, the game
+ * otherwise. A new move clears the aims, and an opponent who leaves no longer aims anywhere.
+ * @param {object} message - The `state` message.
+ */
+const onState = (message) => {
+  const previousState = lastState;
+  const hasMoved = getBoardKey(previousState?.game.board) !== getBoardKey(message.game.board);
+  lastState = message;
+  isMovePending = false;
+  if (hasMoved || isOpponentAway(message)) opponentAimIndex = null;
+  if (hasMoved) {
+    touchAimIndex = null;
+    aimSender?.reset();
+  }
+
+  if (hasGuest(message)) {
+    renderMessage({ text: '' });
+    renderGame();
+    showView(ONLINE_VIEWS.game);
+  } else {
+    renderInvite();
+    showView(ONLINE_VIEWS.invite);
+  }
+  watchOpponent(previousState);
+  showConnection();
+};
+
+/**
+ * Shows where the opponent aims.
+ * @param {object} message - The `aim` message, with the seat of the opponent and the column,
+ *   numbered from 1, or `null`.
+ */
+const onAimMessage = (message) => {
+  if (message.seat !== getOpponentSeat(getYou())) return;
+
+  opponentAimIndex = Number.isInteger(message.column) ? message.column - 1 : null;
+  showAim();
+  showOpponentAim();
+};
+
+/**
+ * Takes a message of the server.
+ * @param {object} message - The message, from `parseServerMessage`.
+ */
+const onLiveMessage = (message) => {
+  switch (message.type) {
+    case LIVE_MESSAGE_TYPES.state:
+      if (isStateMessage(message)) onState(message);
+      break;
+    case LIVE_MESSAGE_TYPES.aim:
+      onAimMessage(message);
+      break;
+    case LIVE_MESSAGE_TYPES.error:
+      isMovePending = false;
+      renderMessage({ text: getErrorMessage({ body: message }) });
+      break;
+    default:
+      break;
+  }
+};
+
+/**
+ * Reads the game of the page for a visitor without a seat: the invitation while the yellow seat
+ * is free, the screen of a game that is no longer there otherwise.
+ */
+const visitGame = async () => {
+  showLoading(CONNECTING_TEXT);
+  renderMessage({ text: '', slots: ONLINE_MESSAGE_SLOTS.loading });
+  const result = await readOnlineGame({ code });
+  if (result.errorCode === ONLINE_ERROR_CODES.gameNotFound) {
+    showView(ONLINE_VIEWS.unavailable);
+    return;
+  }
+  if (result.error) {
+    retryAction = visitGame;
+    renderMessage({ text: result.error, slots: ONLINE_MESSAGE_SLOTS.loading });
+    return;
+  }
+
+  const { players, state } = result.data;
+  const isOpen = state === GAME_STATES.playing && !players[SEATS.guest];
+  if (!isOpen) {
+    showView(ONLINE_VIEWS.unavailable);
+    return;
+  }
+  renderJoinView({ players, nickname: readNickname() });
+  showView(ONLINE_VIEWS.join);
+};
+
+/**
+ * Ends the live connection that the server closed for good: a wrong key makes the page a visitor
+ * again, and a deleted game shows that it is no longer there.
+ * @param {number} closeCode - The close code of the server.
+ */
+const onFinalClose = (closeCode) => {
+  liveClient = null;
+  aimSender = null;
+  lastState = null;
+  dismissOpponentDialog();
+  forgetSeat({ code });
+  if (closeCode === LIVE_FINAL_CLOSE_CODES.seatKeyInvalid) {
+    visitGame();
+    return;
+  }
+  showView(ONLINE_VIEWS.unavailable);
+};
+
+/**
+ * Shows the new state of the live connection, and locks the board while it is not live.
+ * @param {object} change - The change, from the live client.
+ * @param {string} change.status - The state of `LIVE_STATUSES`.
+ * @param {number} [change.closeCode] - The close code, for `closed`.
+ */
+const onLiveStatusChange = ({ status, closeCode }) => {
+  liveStatus = status;
+  if (status === LIVE_STATUSES.closed) {
+    onFinalClose(closeCode);
+    return;
+  }
+
+  showConnection();
+  if (hasGuest(lastState)) renderGame();
+};
+
+/**
+ * Opens the live connection of a seat of the game of the page.
+ * @param {object} seat - The seat.
+ * @param {string} seat.seatKey - Its key.
+ */
+const connect = ({ seatKey }) => {
+  lastState = null;
+  liveStatus = LIVE_STATUSES.connecting;
+  showLoading(CONNECTING_TEXT);
+  liveClient = createLiveClient({
+    url: getLiveUrl({ code, location: window.location }),
+    seatKey,
+    onMessage: onLiveMessage,
+    onStatusChange: onLiveStatusChange,
+  });
+  aimSender = createAimSender({ send: (message) => liveClient?.send(message) });
+};
+
+/**
+ * Creates a game whose red seat the page takes, then shows its invitation at its own address, so
+ * that a reload comes back to it.
+ */
+const createGame = async () => {
+  showLoading(CREATING_GAME_TEXT);
+  renderMessage({ text: '', slots: ONLINE_MESSAGE_SLOTS.loading });
+  const result = await createOnlineGame({ nickname: readNickname() });
+  if (result.error) {
+    retryAction = createGame;
+    renderMessage({ text: result.error, slots: ONLINE_MESSAGE_SLOTS.loading });
+    return;
+  }
+
+  const { seat, seatKey } = result.data;
+  code = normalizeCode(result.data.code);
+  saveSeat({ code, seat, seatKey });
+  window.history.replaceState(null, '', `${PLAY_PATH_PREFIX}${code}`);
+  connect({ seatKey });
+};
+
+/** Takes the yellow seat with the nickname of the field, then opens its live connection. */
+const joinGame = async () => {
+  if (isJoining) return;
+
+  isJoining = true;
+  const nickname = cleanNickname(document.querySelector(ONLINE_SELECTORS.nicknameInput)?.value);
+  renderMessage({ text: '', slots: ONLINE_MESSAGE_SLOTS.join });
+  const result = await joinOnlineGame({ code, nickname });
+  isJoining = false;
+
+  const isGone = [ONLINE_ERROR_CODES.gameFull, ONLINE_ERROR_CODES.gameNotFound]
+    .includes(result.errorCode);
+  if (isGone) {
+    showView(ONLINE_VIEWS.unavailable);
+    return;
+  }
+  if (result.error) {
+    retryAction = joinGame;
+    renderMessage({ text: result.error, slots: ONLINE_MESSAGE_SLOTS.join });
+    return;
+  }
+
+  saveNickname({ nickname });
+  saveSeat({ code, ...result.data });
+  connect(result.data);
+};
+
+/**
+ * Joins the game from the form of the invitation, without reloading the page.
+ * @param {SubmitEvent} event - The submit of the form.
+ */
+const onJoinSubmit = (event) => {
+  event.preventDefault();
+  joinGame();
+};
+
+/**
+ * Says on a button that it copied the link, for a moment, and to screen readers.
+ * @param {string} labelSelector - The selector of the label of the button.
+ */
+const confirmCopy = (labelSelector) => {
+  const labelElem = document.querySelector(labelSelector);
+  if (!labelElem) return;
+
+  labelElem.dataset.label ??= labelElem.textContent;
+  labelElem.textContent = LINK_COPIED_TEXT;
+  setText({ selector: ONLINE_SELECTORS.copyStatus, text: LINK_COPIED_TEXT });
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => {
+    labelElem.textContent = labelElem.dataset.label;
+    setText({ selector: ONLINE_SELECTORS.copyStatus, text: '' });
+  }, COPY_CONFIRMATION_MS);
+};
+
+/**
+ * Copies the link of the game, or explains that the browser refused.
+ * @param {object} params
+ * @param {string} params.labelSelector - The label of the button that copies.
+ * @param {{ status: string, alert: string }} [params.slots] - Where to explain a refusal: the
+ *   regions of the game by default.
+ */
+const copyLink = async ({ labelSelector, slots }) => {
+  try {
+    await navigator.clipboard.writeText(getLink());
+  } catch {
+    renderMessage({ text: COPY_FAILED_MESSAGE, fallbackTone: MESSAGE_TONES.warning, slots });
+    return;
+  }
+  confirmCopy(labelSelector);
+};
+
+/** Copies the link from the invitation. */
+const onCopyLinkClick = () => copyLink({
+  labelSelector: ONLINE_SELECTORS.copyLinkLabel, slots: ONLINE_MESSAGE_SLOTS.invite,
+});
+
+/** Copies the link from the dialog of an opponent who left. */
+const onResendLinkClick = () => copyLink({ labelSelector: ONLINE_SELECTORS.resendLinkLabel });
+
+/** Opens the share sheet of the browser with the link, or copies it when sharing fails. */
+const onShareClick = async () => {
+  try {
+    await navigator.share({ ...SHARE_TEXTS, url: getLink() });
+  } catch (error) {
+    if (error?.name !== ABORT_ERROR_NAME) onCopyLinkClick();
+  }
+};
+
+/**
+ * Remembers what pressed a column: a finger aims first, and plays with a second tap.
+ * @param {PointerEvent} event - The press on the control panel.
+ */
+const onControlPanelPointerDown = (event) => {
+  lastPointerType = event.pointerType ?? '';
+};
+
+/**
+ * Moves between the columns with the keyboard, whose Enter plays at once.
+ * @param {KeyboardEvent} event - The key press on the control panel.
+ */
+const onPanelKeyDown = (event) => {
+  lastPointerType = '';
+  onControlPanelKeyDown(event);
+};
+
+/**
+ * Plays the column picked on the turn of the player. On a touch screen, the first tap aims at the
+ * column and shows where the token goes, and a second tap on it plays.
+ * @param {MouseEvent} event - The click, listened on the control panel.
+ */
+const onControlPanelClick = (event) => {
+  const pickerElem = event.target.closest(SELECTORS.columnPicker);
+  const isTouchTap = lastPointerType === TOUCH_POINTER_TYPE;
+  lastPointerType = '';
+  const canTryMove = pickerElem && hasGuest(lastState) && !isMovePending;
+  if (!canTryMove) return;
+
+  const columnIndex = Number(pickerElem.dataset.column);
+  const refusal = getMoveRefusal({ game: getGame(), columnIndex });
+  if (refusal) {
+    renderMessage({ text: refusal, fallbackTone: MESSAGE_TONES.warning });
+    return;
+  }
+  if (!isOwnTurn()) return;
+
+  const isFirstTap = isTouchTap && touchAimIndex !== columnIndex;
+  if (isFirstTap) {
+    touchAimIndex = columnIndex;
+    showAim();
+    showTouchHint();
+    return;
+  }
+
+  const isSent = liveClient?.send({
+    type: LIVE_MESSAGE_TYPES.play, column: getPositionNumber(columnIndex),
+  });
+  if (!isSent) {
+    renderMessage({ text: MOVE_NOT_SENT_MESSAGE, fallbackTone: MESSAGE_TONES.warning });
+    return;
+  }
+  isMovePending = true;
+  touchAimIndex = null;
+  showTouchHint();
+};
+
+/**
+ * Runs a listener of the aim, then shows the column aimed at, which it may have changed.
+ * @param {(event: Event) => void} listener - The listener of the aim.
+ * @returns {(event: Event) => void} The listener to add to the control panel.
+ */
+const thenShowAim = (listener) => (event) => {
+  listener(event);
+  showAim();
+};
+
+/**
+ * Runs the action of the button of a message banner: send the failed request again, or start a
+ * new online game.
+ * @param {MouseEvent} event - The click, listened on the regions of the banners.
+ */
+const onBannerClick = (event) => {
+  const actionElem = event.target.closest(SELECTORS.bannerAction);
+  switch (actionElem?.dataset.action) {
+    case MESSAGE_ACTIONS.retry:
+      retryAction?.();
+      break;
+    case MESSAGE_ACTIONS.newGame:
+      window.location.assign(NEW_ONLINE_GAME_PATH);
+      break;
+    default:
+      break;
+  }
+};
+
+/** Forgets the seat of the game that the host cancels, before the link leaves the page. */
+const onCancelClick = () => {
+  liveClient?.stop();
+  forgetSeat({ code });
+};
+
+/**
+ * Starts the page from its address: `/online/new` creates a game, and `/p/{code}` opens the
+ * game of the code, with the seat that this device holds in it, or as a visitor.
+ */
+const startPage = () => {
+  const { pathname } = window.location;
+  if (pathname === NEW_ONLINE_GAME_PATH) {
+    createGame();
+    return;
+  }
+
+  const isPlayPath = pathname.startsWith(PLAY_PATH_PREFIX);
+  code = isPlayPath ? normalizeCode(pathname.slice(PLAY_PATH_PREFIX.length)) : null;
+  if (code === null) {
+    showView(ONLINE_VIEWS.unavailable);
+    return;
+  }
+
+  const seat = readSeat({ code });
+  if (seat) {
+    connect(seat);
+    return;
+  }
+  visitGame();
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  const panelElem = document.querySelector(SELECTORS.controlPanel);
+  panelElem.addEventListener('pointerdown', onControlPanelPointerDown);
+  panelElem.addEventListener('click', onControlPanelClick);
+  panelElem.addEventListener('focusin', onControlPanelFocusIn);
+  panelElem.addEventListener('keydown', onPanelKeyDown);
+  panelElem.addEventListener('pointerover', thenShowAim(onAimPointerOver));
+  panelElem.addEventListener('pointerleave', thenShowAim(onAimPointerLeave));
+  panelElem.addEventListener('focusin', thenShowAim(onAimFocusIn));
+  panelElem.addEventListener('focusout', thenShowAim(onAimFocusOut));
+  document.querySelector(ONLINE_SELECTORS.joinForm).addEventListener('submit', onJoinSubmit);
+  document.querySelector(ONLINE_SELECTORS.copyLinkButton).addEventListener('click', onCopyLinkClick);
+  document.querySelector(ONLINE_SELECTORS.shareButton).addEventListener('click', onShareClick);
+  document.querySelector(ONLINE_SELECTORS.resendLinkButton)
+    .addEventListener('click', onResendLinkClick);
+  document.querySelector(ONLINE_SELECTORS.cancelLink).addEventListener('click', onCancelClick);
+  [GAME_MESSAGE_SLOTS, ...Object.values(ONLINE_MESSAGE_SLOTS)].forEach((slots) => {
+    Object.values(slots).forEach((selector) => {
+      document.querySelector(selector).addEventListener('click', onBannerClick);
+    });
+  });
+  startPage();
+});

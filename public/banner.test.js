@@ -97,4 +97,25 @@ describe('renderMessage', () => {
     expect(getStatusSlot().children).toHaveLength(0);
     expect(getAlertSlot().children).toHaveLength(0);
   });
+
+  it('shows the message in the regions it is given, and leaves those of the game', () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div id="join-message" role="status"></div><div id="join-alert" role="alert"></div>',
+    );
+
+    renderMessage({
+      text: CONNECTION_ERROR_MESSAGE,
+      slots: { status: '#join-message', alert: '#join-alert' },
+    });
+
+    expect(document.querySelector('#join-alert').textContent).toContain(CONNECTION_ERROR_MESSAGE);
+    expect(getAlertSlot().children).toHaveLength(0);
+  });
+
+  it('does not fail on a page without its regions', () => {
+    document.body.innerHTML = '';
+
+    expect(() => renderMessage({ text: CONNECTION_ERROR_MESSAGE })).not.toThrow();
+  });
 });

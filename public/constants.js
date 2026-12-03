@@ -50,6 +50,8 @@ export const SELECTORS = {
   playerTokens: '.player-tokens',
   playerChipLine: '.player-chip-line',
   playerPill: '.player-pill-text',
+  playerYou: '.player-you',
+  playerPresence: '.player-presence',
   tokensBarFill: '.tokens-bar-fill',
   cellToken: '.token',
   cellLabel: '.visually-hidden',
@@ -100,10 +102,11 @@ export const AIM_CLASS_NAMES = {
 /** The class name of the cell whose token falls from the column strip. */
 export const DROPPING_CELL_CLASS_NAME = 'is-dropping';
 
-/** The class names of a player card: the player to play, and the winner. */
+/** The class names of a player card: the player to play, the winner, and an online player away. */
 export const PLAYER_CARD_CLASS_NAMES = {
   turn: 'is-turn',
   winner: 'is-winner',
+  offline: 'is-offline',
 };
 
 /**
@@ -287,9 +290,16 @@ export const INVALID_NICKNAME_MESSAGE = 'Pseudo refusé\u00a0: choisissez-en un 
 /** The message shown when the live connection of an online game cannot open. */
 export const UPGRADE_REQUIRED_MESSAGE = 'Connexion en direct impossible\u00a0: rechargez la page.';
 
+/** The message shown when a move of the host reaches the server before the guest joins. */
+export const WAITING_FOR_OPPONENT_MESSAGE = 'Ton adversaire n’est pas encore arrivé.';
+
+/** The message shown when the server cannot read a message of the live connection. */
+export const INVALID_LIVE_MESSAGE_MESSAGE = 'Message refusé par le serveur\u00a0: rechargez la page.';
+
 /**
- * The message of each error code that the API sends in a `4xx` body: the `ERROR_CODES` of
- * `app/constants.js`, which `public/api/v1/openapi.yaml` describes.
+ * The message of each error code that the API sends in a `4xx` body, or the live socket in an
+ * `error` message: the `ERROR_CODES` of `app/constants.js`, which `public/api/v1/openapi.yaml`
+ * describes, and the `LIVE_ERROR_CODES` of `worker/onlineConstants.js`.
  */
 export const ERROR_MESSAGES_BY_CODE = {
   invalid_player: INVALID_PLAYER_MESSAGE,
@@ -312,6 +322,8 @@ export const ERROR_MESSAGES_BY_CODE = {
   game_full: GAME_FULL_MESSAGE,
   invalid_nickname: INVALID_NICKNAME_MESSAGE,
   upgrade_required: UPGRADE_REQUIRED_MESSAGE,
+  waiting_for_opponent: WAITING_FOR_OPPONENT_MESSAGE,
+  invalid_message: INVALID_LIVE_MESSAGE_MESSAGE,
 };
 
 /** The HTTP statuses of the API that the page explains, from `routes/constants/http.js`. */
@@ -389,6 +401,9 @@ export const STATUS_TOKEN_CLASS_NAME = 'token status-token';
 /** The suffix of the class of a token of a player, such as `red-token`. */
 export const PLAYER_TOKEN_CLASS_SUFFIX = '-token';
 
+/** The suffix of the class that gives an element the colors of a player, such as `red-player`. */
+export const PLAYER_CLASS_SUFFIX = '-player';
+
 /** The class names of a message banner and of its parts. */
 export const BANNER_CLASS_NAMES = {
   banner: 'banner',
@@ -401,4 +416,10 @@ export const BANNER_CLASS_NAMES = {
 export const BANNER_BUTTON_CLASS_NAMES = {
   [MESSAGE_ACTIONS.retry]: 'button button-secondary banner-button',
   [MESSAGE_ACTIONS.newGame]: 'button button-primary banner-button',
+};
+
+/** The regions of the messages of the game: the status of the page, and its alerts. */
+export const GAME_MESSAGE_SLOTS = {
+  status: SELECTORS.message,
+  alert: SELECTORS.alert,
 };

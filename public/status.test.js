@@ -45,7 +45,7 @@ beforeEach(() => {
 
 describe('renderStatus', () => {
   it('numbers the next move and names the player to play, with their token', () => {
-    renderStatus(PLAYING_GAME);
+    renderStatus({ game: PLAYING_GAME });
 
     expect(document.body.getAttribute('data-state')).toBe('playing');
     expect(getText(SELECTORS.moveNumber)).toBe('Coup n°\u00a02');
@@ -55,7 +55,7 @@ describe('renderStatus', () => {
   });
 
   it('names the winner and the line that won', () => {
-    renderStatus(WON_GAME);
+    renderStatus({ game: WON_GAME });
 
     expect(document.body.getAttribute('data-state')).toBe('won');
     expect(getText(SELECTORS.moveNumber)).toBe('Partie terminée · 3 coups');
@@ -65,7 +65,9 @@ describe('renderStatus', () => {
   });
 
   it('draws the tokens of both players for a draw, and says why', () => {
-    renderStatus({ ...PLAYING_GAME, state: 'draw', board: [['red', 'yellow'], ['yellow', 'red']] });
+    renderStatus({
+      game: { ...PLAYING_GAME, state: 'draw', board: [['red', 'yellow'], ['yellow', 'red']] },
+    });
 
     expect(getText(SELECTORS.detail)).toBe(DRAW_DETAIL_TEXT);
     expect(getStatusTokenClassNames()).toEqual([
@@ -73,11 +75,19 @@ describe('renderStatus', () => {
     ]);
   });
 
+  it('shows the status it is given instead of the color of the player', () => {
+    renderStatus({ game: PLAYING_GAME, statusText: 'Karim réfléchit' });
+
+    expect(getText(SELECTORS.status)).toBe('Karim réfléchit');
+    expect(getText(SELECTORS.moveNumber)).toBe('Coup n°\u00a02');
+    expect(getStatusTokenClassNames()).toEqual(['token status-token yellow-token']);
+  });
+
   it('keeps the tokens drawn while they name the same players', () => {
-    renderStatus(PLAYING_GAME);
+    renderStatus({ game: PLAYING_GAME });
     const tokenElem = document.querySelector(SELECTORS.statusTokens).firstElementChild;
 
-    renderStatus({ ...PLAYING_GAME, board: [['yellow', 0], ['red', 'red']] });
+    renderStatus({ game: { ...PLAYING_GAME, board: [['yellow', 0], ['red', 'red']] } });
 
     expect(document.querySelector(SELECTORS.statusTokens).firstElementChild).toBe(tokenElem);
   });
@@ -86,9 +96,9 @@ describe('renderStatus', () => {
     ['an unknown state', { ...PLAYING_GAME, state: 'paused' }],
     ['no game', undefined],
   ])('shows nothing for %s', (_case, game) => {
-    renderStatus(PLAYING_GAME);
+    renderStatus({ game: PLAYING_GAME });
 
-    renderStatus(game);
+    renderStatus({ game });
 
     expect(document.body.hasAttribute('data-state')).toBe(false);
     expect(getText(SELECTORS.moveNumber)).toBe('');
@@ -97,7 +107,7 @@ describe('renderStatus', () => {
   });
 
   it('draws no token for a winner it does not know', () => {
-    renderStatus({ ...WON_GAME, winner: 'green' });
+    renderStatus({ game: { ...WON_GAME, winner: 'green' } });
 
     expect(getText(SELECTORS.status)).toBe('');
     expect(getText(SELECTORS.detail)).toBe('');
@@ -107,6 +117,6 @@ describe('renderStatus', () => {
   it('does not fail on a page without the status', () => {
     document.body.innerHTML = '';
 
-    expect(() => renderStatus(PLAYING_GAME)).not.toThrow();
+    expect(() => renderStatus({ game: PLAYING_GAME })).not.toThrow();
   });
 });

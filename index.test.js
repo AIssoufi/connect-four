@@ -32,7 +32,8 @@ const OPENER_POLICY = 'same-origin';
 const SHARED_HEADERS = [NOSNIFF, HSTS, PERMISSIONS_POLICY, OPENER_POLICY];
 /** The directives that `default-src` does not cover, which both policies end with. */
 const NO_FALLBACK_DIRECTIVES = "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
-const SITE_ONLY_POLICY = `default-src 'self'; ${NO_FALLBACK_DIRECTIVES}`;
+/** The policy of the pages, which writes out that the live socket opens on this host alone. */
+const SITE_ONLY_POLICY = `default-src 'self'; connect-src 'self'; ${NO_FALLBACK_DIRECTIVES}`;
 const API_DOCS_POLICY = "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; "
   + `style-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; ${NO_FALLBACK_DIRECTIVES}`;
 /** The npm package of Swagger UI that the API docs page loads from jsDelivr. */
@@ -59,6 +60,10 @@ const PUBLIC_FILES = readdirSync(new URL('public/', import.meta.url));
 const MODULE_EXTENSION = '.js';
 /** The ending of the tests of the page modules, which `public/.assetsignore` keeps unserved. */
 const TEST_FILE_SUFFIX = '.test.js';
+/** The helpers of the tests of the page, which `public/.assetsignore` keeps unserved too. */
+const TEST_HELPER_ROUTE = '/test-utils/fake-socket.js';
+/** The paths of the page of online games, which the Worker answers with `public/play.html`. */
+const PLAY_PAGE_ROUTES = ['/online/new', '/p/K7M2QX'];
 /** The stylesheets of the 404 page, which the assets of `public/` must serve. */
 const NOT_FOUND_PAGE_STYLESHEETS = ['/tokens.css', '/style.css', '/not-found.css'];
 /** The API docs page, without and with its trailing slash: links resolve against either one. */
@@ -320,7 +325,7 @@ describe('the Worker', () => {
   });
 
   it('serves the modules of the page, but not their tests', async () => {
-    const routes = [...PAGE_MODULE_ROUTES, ...PAGE_TEST_ROUTES];
+    const routes = [...PAGE_MODULE_ROUTES, ...PAGE_TEST_ROUTES, TEST_HELPER_ROUTE];
     const statuses = await Promise.all(routes.map(async (route) => {
       const response = await harness.fetch(route);
 
@@ -329,13 +334,39 @@ describe('the Worker', () => {
     }));
 
     // Guards against an empty folder read, which would make the check below pass vacuously.
-    expect(PAGE_MODULE_ROUTES).toContain('/main.js');
+    expect(PAGE_MODULE_ROUTES).toEqual(expect.arrayContaining(['/main.js', '/play.js']));
     expect(PAGE_TEST_ROUTES).toEqual(expect.arrayContaining(['/utils.test.js', '/board.test.js']));
     // Keyed by route, so that a failure names the file that the Worker serves wrongly.
     expect(Object.fromEntries(statuses)).toEqual(Object.fromEntries([
       ...PAGE_MODULE_ROUTES.map((route) => [route, OK_STATUS]),
       ...PAGE_TEST_ROUTES.map((route) => [route, NOT_FOUND_STATUS]),
+      [TEST_HELPER_ROUTE, NOT_FOUND_STATUS],
     ]));
+  });
+
+  it('serves the page of online games at /online/new and /p/{code}, with the headers of the files', async () => {
+    const responses = await Promise.all(PLAY_PAGE_ROUTES.map((route) => harness.fetch(route)));
+    const pages = await Promise.all(responses.map((response) => response.text()));
+
+    responses.forEach((response) => {
+      expect(response.status).toBe(OK_STATUS);
+      expect(response.headers.get('Content-Type')).toBe('text/html; charset=utf-8');
+      expect(SECURITY_HEADER_NAMES.map((name) => response.headers.get(name)))
+        .toEqual([...SHARED_HEADERS, REFERRER_POLICY, SITE_ONLY_POLICY]);
+    });
+    pages.forEach((page) => {
+      expect(page).toContain('<script type="module" src="/play.js"></script>');
+    });
+  });
+
+  it('answers HEAD for the page of a game, and leaves the other methods to the API', async () => {
+    const head = await harness.fetch('/p/K7M2QX', { method: 'HEAD' });
+    const post = await harness.fetch('/online/new', { method: 'POST' });
+
+    expect(head.status).toBe(OK_STATUS);
+    expect(post.status).not.toBe(OK_STATUS);
+    expect(post.headers.get('Content-Type')).toContain('application/json');
+    await post.body.cancel();
   });
 
   it('serves the docs of the API at /api/v1', async () => {

@@ -237,7 +237,7 @@ describe('renderAim', () => {
    */
   const aim = ({ game, columnIndex }) => {
     boardModule.renderBoard({ board: game.board, winningCells: game.winningCells });
-    boardModule.renderControlPanel(game);
+    boardModule.renderControlPanel({ game });
     boardModule.renderAim({ game, columnIndex });
   };
 
@@ -290,7 +290,7 @@ describe('renderAim', () => {
 
 describe('renderControlPanel', () => {
   it('draws one column button per column, the first one in the Tab order', () => {
-    boardModule.renderControlPanel(NEW_GAME);
+    boardModule.renderControlPanel({ game: NEW_GAME });
 
     expect(getPickerAttributes('class')).toEqual(
       COLUMN_INDEXES.map(() => COLUMN_PICKER_CLASS_NAME),
@@ -309,7 +309,7 @@ describe('renderControlPanel', () => {
   });
 
   it('marks a full column disabled and keeps the others playable', () => {
-    boardModule.renderControlPanel(GAME_WITH_FULL_COLUMN);
+    boardModule.renderControlPanel({ game: GAME_WITH_FULL_COLUMN });
 
     expect(getPickerAttributes('aria-disabled')).toEqual(['false', 'true', 'false']);
     expect(getPickerAttributes('aria-label')[1]).toBe(
@@ -318,20 +318,45 @@ describe('renderControlPanel', () => {
   });
 
   it('marks every column and the control panel disabled once the game is over', () => {
-    boardModule.renderControlPanel(WON_GAME);
+    boardModule.renderControlPanel({ game: WON_GAME });
 
     expect(getPickerAttributes('aria-disabled')).toEqual(COLUMN_INDEXES.map(() => 'true'));
     expect(getPlayArea().className).toBe('');
     expect(getPanel().getAttribute('aria-disabled')).toBe('true');
   });
 
+  it('lets the seat of an online game play on its turn, with the full columns disabled', () => {
+    boardModule.renderControlPanel({ game: GAME_WITH_FULL_COLUMN, seat: 'red' });
+
+    expect(getPickerAttributes('aria-disabled')).toEqual(['false', 'true', 'false']);
+    expect(getPanel().getAttribute('aria-disabled')).toBe('false');
+  });
+
+  it('disables every column on the turn of the opponent, in the colors of the opponent', () => {
+    boardModule.renderControlPanel({ game: NEW_GAME, seat: 'yellow' });
+
+    expect(getPickerAttributes('aria-disabled')).toEqual(COLUMN_INDEXES.map(() => 'true'));
+    expect(getPanel().getAttribute('aria-disabled')).toBe('true');
+    expect(getPlayArea().className).toBe(`${CURRENT_PLAYER_CLASS_PREFIX}red`);
+  });
+
+  it.each([
+    ['an unknown seat', 'green'],
+    ['a seat that is no string', 42],
+    ['a missing seat in an online game', null],
+  ])('disables every column for %s', (_case, seat) => {
+    boardModule.renderControlPanel({ game: NEW_GAME, seat });
+
+    expect(getPickerAttributes('aria-disabled')).toEqual(COLUMN_INDEXES.map(() => 'true'));
+  });
+
   it('keeps the column buttons and their tab stop while the column count stays', () => {
-    boardModule.renderControlPanel(NEW_GAME);
+    boardModule.renderControlPanel({ game: NEW_GAME });
     const pickerElems = getPickers();
     getPanel().addEventListener('focusin', keyboardModule.onControlPanelFocusIn);
     pickerElems[2].focus();
 
-    boardModule.renderControlPanel(GAME_WITH_FULL_COLUMN);
+    boardModule.renderControlPanel({ game: GAME_WITH_FULL_COLUMN });
 
     expect(getPickers().every((pickerElem, index) => pickerElem === pickerElems[index])).toBe(true);
     expect(getPickerAttributes('tabindex')).toEqual(
@@ -340,11 +365,11 @@ describe('renderControlPanel', () => {
   });
 
   it('puts the tab stop back on the first column when the focused column is gone', () => {
-    boardModule.renderControlPanel(NEW_GAME);
+    boardModule.renderControlPanel({ game: NEW_GAME });
     getPanel().addEventListener('focusin', keyboardModule.onControlPanelFocusIn);
     getPickers()[2].focus();
 
-    boardModule.renderControlPanel(NARROW_GAME);
+    boardModule.renderControlPanel({ game: NARROW_GAME });
 
     expect(getPickerAttributes('tabindex')).toEqual(
       [TAB_INDEX.reachable, TAB_INDEX.skipped].map(String),

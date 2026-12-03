@@ -44,7 +44,7 @@ export const getErrorMessage = ({ status, body }) => {
  * @param {Response} response - The response of the API.
  * @returns {Promise<unknown>} The parsed body, or `undefined` when it is missing or not JSON.
  */
-const readBody = async (response) => {
+export const readBody = async (response) => {
   try {
     return await response.json();
   } catch {

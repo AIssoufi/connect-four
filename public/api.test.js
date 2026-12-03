@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ERROR_CODES } from '../app/constants.js';
+import { LIVE_ERROR_CODES } from '../worker/onlineConstants.js';
 import {
   getErrorCode, getErrorMessage, getPlayRoute, requestGame,
 } from './api.js';
@@ -32,8 +33,10 @@ const fakeFetch = ({ status, json }) => async () => ({
 });
 
 describe('ERROR_MESSAGES_BY_CODE', () => {
-  it('explains every error code of the API, and no other', () => {
-    expect(Object.keys(ERROR_MESSAGES_BY_CODE).sort()).toEqual(Object.values(ERROR_CODES).sort());
+  it('explains every error code of the API and of the live socket, and no other', () => {
+    const codes = [...Object.values(ERROR_CODES), ...Object.values(LIVE_ERROR_CODES)];
+
+    expect(Object.keys(ERROR_MESSAGES_BY_CODE).sort()).toEqual(codes.sort());
   });
 
   it('gives each code its French text', () => {
@@ -58,6 +61,8 @@ describe('ERROR_MESSAGES_BY_CODE', () => {
       game_full: 'Cette partie a déjà deux joueurs\u00a0: demandez un nouveau code.',
       invalid_nickname: 'Pseudo refusé\u00a0: choisissez-en un de 1 à 20 caractères.',
       upgrade_required: 'Connexion en direct impossible\u00a0: rechargez la page.',
+      waiting_for_opponent: 'Ton adversaire n’est pas encore arrivé.',
+      invalid_message: 'Message refusé par le serveur\u00a0: rechargez la page.',
     });
   });
 });

@@ -274,9 +274,10 @@ module.exports = [
       ],
     },
   },
-  // The page and its helpers load as ES modules, so that Vitest can import the helpers.
+  // The pages and their helpers load as ES modules, so that Vitest can import the helpers, and so
+  // do the helpers of their tests.
   {
-    files: ['public/*.js'],
+    files: ['public/*.js', 'public/test-utils/*.js'],
     languageOptions: { sourceType: 'module' },
   },
 ];
