@@ -55,6 +55,9 @@ describe('ERROR_MESSAGES_BY_CODE', () => {
       route_not_found: 'Adresse inconnue du serveur\u00a0: rechargez la page.',
       method_not_allowed: 'Adresse inconnue du serveur\u00a0: rechargez la page.',
       too_many_starts: 'Trop de parties lancées depuis cette adresse\u00a0: réessayez dans une minute.',
+      game_full: 'Cette partie a déjà deux joueurs\u00a0: demandez un nouveau code.',
+      invalid_nickname: 'Pseudo refusé\u00a0: choisissez-en un de 1 à 20 caractères.',
+      upgrade_required: 'Connexion en direct impossible\u00a0: rechargez la page.',
     });
   });
 });

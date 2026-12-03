@@ -1,4 +1,5 @@
 import StoredGame from './StoredGame';
+import StoredOnlineGame from './StoredOnlineGame';
 import { GAME_ID_LENGTH } from './constants';
 
 /**
@@ -74,6 +75,50 @@ export const createFakeGameNamespace = ({ createStorage = createMapStorage } = {
         start: async () => game.start(),
         getStatus: async () => game.getStatus(),
         play: async (move) => game.play(move),
+      };
+    },
+  };
+};
+
+/**
+ * Builds a stand-in for the `ONLINE_GAMES` Durable Object namespace, for the tests that run in
+ * Node.js: each name it is given gets its own `StoredOnlineGame`, whose methods answer promises
+ * as the RPC stubs do, and which is never deleted. Its `fetch` answers each WebSocket upgrade
+ * with 204 and keeps it in `upgrades`, since Node.js cannot open a WebSocket from a `Response`.
+ * @returns {{ idFromName: Function, get: Function, upgrades: Array<{ name: string, request:
+ *   Request }> }} The namespace.
+ */
+export const createFakeOnlineGameNamespace = () => {
+  const gamesByName = new Map();
+  const upgrades = [];
+  const keepGame = async () => {};
+
+  return {
+    upgrades,
+    idFromName(name) {
+      const isNew = !gamesByName.has(name);
+      if (isNew) {
+        gamesByName.set(name, new StoredOnlineGame({
+          storage: createMapStorage(),
+          scheduleDeletion: keepGame,
+        }));
+      }
+
+      return { toString: () => name };
+    },
+    get(id) {
+      const name = id.toString();
+      const game = gamesByName.get(name);
+
+      return {
+        create: async (params) => game.create(params),
+        getSummary: async () => game.getSummary(),
+        join: async (params) => game.join(params),
+        fetch: async (request) => {
+          upgrades.push({ name, request });
+
+          return new Response(null, { status: 204 });
+        },
       };
     },
   };

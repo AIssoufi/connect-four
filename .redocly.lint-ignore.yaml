@@ -4,3 +4,6 @@ public/api/v1/openapi.yaml:
   # Starting a game takes no input, so this route has no client error to document.
   operation-4xx-response:
     - '#/paths/~1game/post/responses'
+  # A WebSocket upgrade answers 101 Switching Protocols, never a 2xx status.
+  operation-2xx-response:
+    - '#/paths/~1online~1{code}~1live/get/responses'

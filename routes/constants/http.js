@@ -1,5 +1,8 @@
 const { ERROR_CODES } = require('../../app/constants');
 
+/** HTTP status of the answer that opens a WebSocket. */
+const SWITCHING_PROTOCOLS_STATUS = 101;
+
 /** HTTP status of an accepted request. */
 const OK_STATUS = 200;
 
@@ -15,11 +18,17 @@ const BAD_REQUEST_STATUS = 400;
 /** HTTP status of a request for a game or a route that does not exist. */
 const NOT_FOUND_STATUS = 404;
 
+/** HTTP status of a request refused because of the state of the game, such as a full one. */
+const CONFLICT_STATUS = 409;
+
 /** HTTP status of a request for a known path with a method that the path does not serve. */
 const METHOD_NOT_ALLOWED_STATUS = 405;
 
 /** HTTP status of a request refused because of the type or the encoding of its body. */
 const UNSUPPORTED_MEDIA_TYPE_STATUS = 415;
+
+/** HTTP status of a request that a WebSocket upgrade only can serve. */
+const UPGRADE_REQUIRED_STATUS = 426;
 
 /** HTTP status of a request refused because its sender made too many of them. */
 const TOO_MANY_REQUESTS_STATUS = 429;
@@ -32,6 +41,18 @@ const LAST_CLIENT_ERROR_STATUS = 499;
 
 /** Message of a request for a game id that no game has. */
 const GAME_NOT_FOUND_MESSAGE = 'No game has this id.';
+
+/** Message of a request for an online game code that no game has. */
+const ONLINE_GAME_NOT_FOUND_MESSAGE = 'No online game has this code.';
+
+/** Message of a join refused because both seats of the online game are taken. */
+const GAME_FULL_MESSAGE = 'Both seats of this game are taken.';
+
+/** Message of the live route of an online game, reached without a WebSocket upgrade. */
+const UPGRADE_REQUIRED_MESSAGE = 'This route opens a WebSocket: send Upgrade: websocket.';
+
+/** Message of a body that is JSON but not an object. */
+const NOT_AN_OBJECT_MESSAGE = 'The body must be a JSON object.';
 
 /** Message of a game start refused because its sender started too many games. */
 const TOO_MANY_STARTS_MESSAGE = 'Too many games started from this address: try again later.';
@@ -63,17 +84,24 @@ const BODY_PARSER_ERROR_CODES = new Map([
 const JSON_MEDIA_TYPE = 'application/json';
 
 module.exports = {
+  SWITCHING_PROTOCOLS_STATUS,
   OK_STATUS,
   CREATED_STATUS,
   NO_CONTENT_STATUS,
   BAD_REQUEST_STATUS,
   NOT_FOUND_STATUS,
+  CONFLICT_STATUS,
   METHOD_NOT_ALLOWED_STATUS,
   UNSUPPORTED_MEDIA_TYPE_STATUS,
+  UPGRADE_REQUIRED_STATUS,
   TOO_MANY_REQUESTS_STATUS,
   SERVER_ERROR_STATUS,
   LAST_CLIENT_ERROR_STATUS,
   GAME_NOT_FOUND_MESSAGE,
+  ONLINE_GAME_NOT_FOUND_MESSAGE,
+  GAME_FULL_MESSAGE,
+  UPGRADE_REQUIRED_MESSAGE,
+  NOT_AN_OBJECT_MESSAGE,
   TOO_MANY_STARTS_MESSAGE,
   ROUTE_NOT_FOUND_MESSAGE,
   METHOD_NOT_ALLOWED_MESSAGE,

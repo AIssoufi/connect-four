@@ -3,6 +3,7 @@ import {
 } from 'vitest';
 import {
   parseMove,
+  parseNicknameBody,
   hasNonJsonBody,
   isExposedClientError,
   isParamDecodingError,
@@ -66,6 +67,64 @@ describe('parseMove', () => {
     ['a boolean', true],
   ])('refuses %s', (_case, column) => {
     expect(parseMove({ playerId: 'red', column })).toEqual(COLUMN_ERROR);
+  });
+});
+
+describe('parseNicknameBody', () => {
+  const NICKNAME_ERROR = {
+    error: { code: 'invalid_nickname', message: 'The nickname must be text of 1 to 20 characters.' },
+  };
+
+  it.each([
+    ['no body', undefined],
+    ['an object without a nickname', {}],
+    ['a null nickname', { nickname: null }],
+    ['an undefined nickname', { nickname: undefined }],
+  ])('reads no nickname from %s', (_case, body) => {
+    expect(parseNicknameBody(body)).toEqual({ nickname: null });
+  });
+
+  it.each([
+    ['a nickname', 'Ada', 'Ada'],
+    ['spaces at both ends', '  Ada  ', 'Ada'],
+    ['spaces inside', 'Ada Lovelace', 'Ada Lovelace'],
+    ['control characters', 'A\u0000d\u001fa\u007f', 'Ada'],
+    ['a line feed at the end, then spaces', 'Ada\n  ', 'Ada'],
+    ['one character', 'A', 'A'],
+    ['20 characters', 'A'.repeat(20), 'A'.repeat(20)],
+    ['20 emojis of two UTF-16 units each', '🙂'.repeat(20), '🙂'.repeat(20)],
+    ['accents', 'Zoé', 'Zoé'],
+  ])('reads %s', (_case, nickname, cleanNickname) => {
+    expect(parseNicknameBody({ nickname })).toEqual({ nickname: cleanNickname });
+  });
+
+  it('ignores the other fields of the body', () => {
+    expect(parseNicknameBody({ nickname: 'Ada', seat: 'yellow' })).toEqual({ nickname: 'Ada' });
+  });
+
+  it.each([
+    ['an empty nickname', ''],
+    ['spaces only', '    '],
+    ['control characters only', '\n\r\t'],
+    ['21 characters', 'A'.repeat(21)],
+    ['21 characters once trimmed', ` ${'A'.repeat(21)} `],
+    ['a number', 7],
+    ['false', false],
+    ['a list', ['Ada']],
+    ['an object', { first: 'Ada' }],
+  ])('refuses %s', (_case, nickname) => {
+    expect(parseNicknameBody({ nickname })).toEqual(NICKNAME_ERROR);
+  });
+
+  it.each([
+    ['null', null],
+    ['a string', 'Ada'],
+    ['a number', 1],
+    ['a list', [{ nickname: 'Ada' }]],
+  ])('refuses a body of %s, which is not an object', (_case, body) => {
+    expect(parseNicknameBody(body)).toEqual({
+      error: { code: 'invalid_request', message: 'The body must be a JSON object.' },
+    });
   });
 });
 

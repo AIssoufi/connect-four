@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Connect Four API
-  version: 2.3.0
+  version: 2.4.0
   description: >-
     Plays games of Connect Four between a red and a yellow player, red first. Each game has its
     own id: start one with `POST /game`, then read it and play its moves with that id. A game
@@ -9,9 +9,18 @@ info:
     deleted 7 days after its start or its last move.
 
 
+    An online game lets two players play from two devices. The host creates it with
+    `POST /online` and shares its code of 6 characters; the guest joins it with
+    `POST /online/{code}/join`. Each one gets the key of their seat, then opens the WebSocket of
+    `GET /online/{code}/live`, through which the moves and the state go: its messages are
+    described in `docs/online-protocol.md` of the repository. An online game is deleted 7 days
+    after its creation, its join or its last move.
+
+
     Each path also answers `OPTIONS` with `204` and an `Allow` header that lists its methods:
-    `POST, OPTIONS` for `/game` and `/game/{gameId}/play`, `GET, HEAD, OPTIONS` for
-    `/game/{gameId}/status`. Any other method gets `405` with the same `Allow` header and the
+    `POST, OPTIONS` for `/game`, `/game/{gameId}/play`, `/online` and `/online/{code}/join`,
+    `GET, HEAD, OPTIONS` for `/game/{gameId}/status`, `/online/{code}` and
+    `/online/{code}/live`. Any other method gets `405` with the same `Allow` header and the
     body `{"code": "method_not_allowed", "message": "This route does not accept this method: see
     the Allow header."}`. A path that the API does not serve gets `404` with `{"code":
     "route_not_found", "message": "This route does not exist."}`, unless its `Accept` prefers
@@ -32,6 +41,8 @@ security: []
 tags:
   - name: game
     description: Start, read and play a game.
+  - name: online
+    description: Create, read and join a game that two players play from two devices.
 paths:
   /game:
     post:
@@ -201,6 +212,184 @@ paths:
                     message: unsupported charset "LATIN1"
         '500':
           $ref: '#/components/responses/ServerError'
+  /online:
+    post:
+      tags:
+        - online
+      operationId: createOnlineGame
+      summary: Create an online game
+      description: >-
+        Creates an empty online game with a new code, and gives its host the red seat, which
+        plays first. The host keeps the seat key to open the live socket. Each client network
+        may create or join 20 games a minute, the local games it starts included.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NicknameRequest'
+            examples:
+              withNickname:
+                summary: A host who gives a nickname
+                value:
+                  nickname: Ada
+      responses:
+        '201':
+          description: The code of the new game, and the seat of the host with its key.
+          headers:
+            Location:
+              description: The path of the summary of the new game.
+              schema:
+                type: string
+                examples:
+                  - /online/K7M2QX
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeatGrant'
+              examples:
+                host:
+                  summary: The red seat of the host
+                  value:
+                    code: K7M2QX
+                    seat: red
+                    seatKey: 3q2-7wP9bUe1xYk4mZ0aT8vN6sR5dC2fG1hJ0kL9pQo
+        '400':
+          $ref: '#/components/responses/BadNickname'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/TooManyStarts'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /online/{code}:
+    parameters:
+      - $ref: '#/components/parameters/OnlineCode'
+    get:
+      tags:
+        - online
+      operationId: getOnlineGame
+      summary: Read an online game
+      description: >-
+        Gives the state of an online game and its players, without the board: enough for the
+        guest to see whom they join, and whether the yellow seat is free.
+      responses:
+        '200':
+          description: The online game.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineGameSummary'
+              examples:
+                waitingForGuest:
+                  summary: A game whose host waits for a guest
+                  value:
+                    code: K7M2QX
+                    state: playing
+                    players:
+                      red:
+                        nickname: Ada
+                        online: true
+                      yellow: null
+        '404':
+          $ref: '#/components/responses/OnlineGameNotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /online/{code}/join:
+    parameters:
+      - $ref: '#/components/parameters/OnlineCode'
+    post:
+      tags:
+        - online
+      operationId: joinOnlineGame
+      summary: Join an online game
+      description: >-
+        Gives the yellow seat of an online game to a guest, and shows them to the host on the
+        live socket. Each client network may create or join 20 games a minute.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NicknameRequest'
+      responses:
+        '200':
+          description: The seat of the guest and its key.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - seat
+                  - seatKey
+                properties:
+                  seat:
+                    const: yellow
+                  seatKey:
+                    $ref: '#/components/schemas/SeatKey'
+        '400':
+          $ref: '#/components/responses/BadNickname'
+        '404':
+          $ref: '#/components/responses/OnlineGameNotFound'
+        '409':
+          description: A guest already took the yellow seat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientError'
+              examples:
+                gameFull:
+                  summary: A join after the guest's
+                  value:
+                    code: game_full
+                    message: Both seats of this game are taken.
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/TooManyStarts'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /online/{code}/live:
+    parameters:
+      - $ref: '#/components/parameters/OnlineCode'
+    get:
+      tags:
+        - online
+      operationId: openLiveSocket
+      summary: Open the live socket of an online game
+      description: >-
+        Opens a WebSocket, whose first message must be `{"type": "hello", "seatKey": "..."}`.
+        The server then sends the state of the game after each change, and the aim of the
+        opponent; the client sends its aim and its moves. `docs/online-protocol.md` of the
+        repository describes every message and close code.
+      parameters:
+        - name: Upgrade
+          in: header
+          required: true
+          schema:
+            const: websocket
+      responses:
+        '101':
+          description: The WebSocket is open.
+        '404':
+          $ref: '#/components/responses/OnlineGameNotFound'
+        '426':
+          description: 'The request has no `Upgrade: websocket` header.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientError'
+              examples:
+                upgradeRequired:
+                  summary: A plain GET
+                  value:
+                    code: upgrade_required
+                    message: 'This route opens a WebSocket: send Upgrade: websocket.'
 components:
   parameters:
     GameId:
@@ -211,6 +400,21 @@ components:
       schema:
         type: string
         pattern: '^[0-9a-f]{64}$'
+    OnlineCode:
+      name: code
+      in: path
+      required: true
+      description: >-
+        The code of the online game, as `POST /online` gave it. Its letters may come in lower
+        case, as a player may type them.
+      schema:
+        type: string
+        pattern: '^[2-9A-HJKMNP-Za-hjkmnp-z]{6}$'
+  headers:
+    NoStore:
+      description: Keeps the seat key out of every cache.
+      schema:
+        const: no-store
   schemas:
     PlayerId:
       description: A player.
@@ -367,15 +571,23 @@ components:
 
             - `unsupported_media_type`: the body of a move is not sent as `application/json`.
 
-            - `invalid_request`: the API could not read the request for another reason.
+            - `invalid_request`: the API could not read the request for another reason, such as
+            the body of an online route that is JSON but not an object.
 
-            - `game_not_found`: no game has this id.
+            - `game_not_found`: no game has this id, or no online game has this code.
 
             - `route_not_found`: the API serves no such path.
 
             - `method_not_allowed`: the path does not accept this method.
 
-            - `too_many_starts`: the client network started too many games in the last minute.
+            - `too_many_starts`: the client network started, created or joined too many games in
+            the last minute.
+
+            - `game_full`: a guest already took the yellow seat of the online game.
+
+            - `invalid_nickname`: the nickname is not text of 1 to 20 characters once trimmed.
+
+            - `upgrade_required`: the live route of an online game opens a WebSocket only.
           type: string
           enum:
             - invalid_move
@@ -395,9 +607,91 @@ components:
             - route_not_found
             - method_not_allowed
             - too_many_starts
+            - game_full
+            - invalid_nickname
+            - upgrade_required
         message:
           description: Why the request is refused, in English, for a person to read.
           type: string
+    NicknameRequest:
+      description: The optional body of `POST /online` and `POST /online/{code}/join`.
+      type: object
+      properties:
+        nickname:
+          description: >-
+            The name that the other player sees. Its control characters are taken out, then its
+            spaces at both ends; it must then hold 1 to 20 characters. Without it, the player has
+            none.
+          type:
+            - string
+            - 'null'
+    SeatKey:
+      description: >-
+        The key of a seat: 32 random bytes in base64url. Only its player receives it, once; the
+        server keeps its hash alone, so a lost key cannot be sent again.
+      type: string
+      pattern: '^[A-Za-z0-9_-]{43}$'
+    SeatGrant:
+      description: The code of the new online game, and the seat of its host with its key.
+      type: object
+      required:
+        - code
+        - seat
+        - seatKey
+      properties:
+        code:
+          type: string
+          pattern: '^[2-9A-HJKMNP-Z]{6}$'
+        seat:
+          const: red
+        seatKey:
+          $ref: '#/components/schemas/SeatKey'
+    OnlinePlayer:
+      description: A player of an online game.
+      type: object
+      required:
+        - nickname
+        - online
+      properties:
+        nickname:
+          description: Their nickname, `null` when they gave none.
+          type:
+            - string
+            - 'null'
+        online:
+          description: Whether they have the live socket open.
+          type: boolean
+    OnlineGameSummary:
+      description: An online game, without its board.
+      type: object
+      required:
+        - code
+        - state
+        - players
+      properties:
+        code:
+          type: string
+          pattern: '^[2-9A-HJKMNP-Z]{6}$'
+        state:
+          description: Whether the game goes on, is won or is a draw.
+          type: string
+          enum:
+            - playing
+            - won
+            - draw
+        players:
+          type: object
+          required:
+            - red
+            - yellow
+          properties:
+            red:
+              $ref: '#/components/schemas/OnlinePlayer'
+            yellow:
+              description: The guest, `null` until they join.
+              oneOf:
+                - $ref: '#/components/schemas/OnlinePlayer'
+                - type: 'null'
     Error:
       description: Why the server failed, without the details, which stay in its logs.
       type: object
@@ -422,6 +716,61 @@ components:
               value:
                 code: game_not_found
                 message: No game has this id.
+    OnlineGameNotFound:
+      description: >-
+        No online game has this code: it was never created, or it was deleted 7 days after its
+        creation, its join or its last move.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ClientError'
+          examples:
+            unknownCode:
+              summary: A code that no game has
+              value:
+                code: game_not_found
+                message: No online game has this code.
+    BadNickname:
+      description: The body is JSON but not an object, or its nickname is refused.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ClientError'
+          examples:
+            invalidNickname:
+              summary: A nickname of spaces only
+              value:
+                code: invalid_nickname
+                message: The nickname must be text of 1 to 20 characters.
+            notAnObject:
+              summary: A body that is JSON but not an object
+              value:
+                code: invalid_request
+                message: The body must be a JSON object.
+    UnsupportedMediaType:
+      description: The body is not sent as `application/json`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ClientError'
+          examples:
+            notJson:
+              summary: A body sent as text
+              value:
+                code: unsupported_media_type
+                message: 'The body must be sent with Content-Type: application/json.'
+    TooManyStarts:
+      description: This client network started, created or joined too many games in the last minute.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ClientError'
+          examples:
+            tooManyStarts:
+              summary: A creation over the limit
+              value:
+                code: too_many_starts
+                message: 'Too many games started from this address: try again later.'
     ServerError:
       description: The server failed. The details stay in the logs of the Worker.
       content:

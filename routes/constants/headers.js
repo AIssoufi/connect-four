@@ -7,6 +7,18 @@ const CLIENT_IP_HEADER = 'CF-Connecting-IP';
 /** Header that lists the methods that a path serves, sent with its 405 and `OPTIONS` answers. */
 const ALLOW_HEADER = 'Allow';
 
+/** Header with which a client asks to switch protocols, such as to a WebSocket. */
+const UPGRADE_HEADER = 'Upgrade';
+
+/** Value of `UPGRADE_HEADER` that asks for a WebSocket, in any case. */
+const WEBSOCKET_PROTOCOL = 'websocket';
+
+/** Header that tells the browser and the caches whether they may keep an answer. */
+const CACHE_CONTROL_HEADER = 'Cache-Control';
+
+/** Value of `CACHE_CONTROL_HEADER` that keeps an answer out of every cache, such as a seat key. */
+const NO_STORE = 'no-store';
+
 /** Header that tells the browser not to guess the type of an answer from its body. */
 const CONTENT_TYPE_OPTIONS_HEADER = 'X-Content-Type-Options';
 
@@ -56,6 +68,10 @@ module.exports = {
   CONTENT_LENGTH_HEADER,
   CLIENT_IP_HEADER,
   ALLOW_HEADER,
+  UPGRADE_HEADER,
+  WEBSOCKET_PROTOCOL,
+  CACHE_CONTROL_HEADER,
+  NO_STORE,
   CONTENT_TYPE_OPTIONS_HEADER,
   NO_SNIFF,
   STRICT_TRANSPORT_SECURITY_HEADER,
