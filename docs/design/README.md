@@ -121,7 +121,7 @@ served from `public/fonts/`, never from Google Fonts. The files are the Latin su
 [Fontsource](https://fontsource.org/) 5.3.0, under the SIL Open Font License (the `OFL-*.txt`
 files next to them): Inter 400, 500, 600 and 700, Space Grotesk 500 and 700, JetBrains Mono 500
 and 700. Declare them with `@font-face` and `font-display: swap`, and preload Inter 400 and
-Space Grotesk 700 from `index.html`.
+Space Grotesk 700 from each page.
 
 ## Components
 

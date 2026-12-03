@@ -405,6 +405,20 @@ describe('a visitor of the link of a game', () => {
     expect(getView()).toBe('unavailable');
   });
 
+  it('offers to create a game or to type another code once the game is unavailable', async () => {
+    fetchApi.mockResolvedValueOnce(respond({
+      status: 404, body: { code: 'game_not_found', message: '...' },
+    }));
+
+    await loadPage(`/p/${CODE}`);
+
+    const links = [...document.querySelectorAll('[data-view-name="unavailable"] .screen-actions a')];
+    expect(links.map((linkElem) => [linkElem.textContent, linkElem.getAttribute('href')])).toEqual([
+      ['Créer ma partie', '/online/new'],
+      ['Saisir un autre code', '/code'],
+    ]);
+  });
+
   it('sees that a code without a game is no longer available', async () => {
     fetchApi.mockResolvedValueOnce(respond({
       status: 404, body: { code: 'game_not_found', message: '...' },

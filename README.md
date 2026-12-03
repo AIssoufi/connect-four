@@ -10,10 +10,14 @@ Cloudflare Worker.
 
 ## How to play
 
-Two players share the same screen and take turns, red first. Click one of the seven dashed
-circles above the board to drop a token of the current player in that column: it falls to the
-lowest free cell. The first player who aligns four tokens, in a row, a column or a diagonal,
-wins. When the 42 cells are full with no alignment, the game is a draw.
+The home page offers the two ways to play: « À distance », from two devices (see
+[Play online](#play-online)), and « Sur cet écran », the game at `/local`. It also keeps on the
+device the nickname typed there, for the next online game.
+
+At `/local`, two players share the same screen and take turns, red first. Click one of the
+seven dashed circles above the board to drop a token of the current player in that column: it
+falls to the lowest free cell. The first player who aligns four tokens, in a row, a column or a
+diagonal, wins. When the 42 cells are full with no alignment, the game is a draw.
 
 Above the board, the page numbers the move and says whose turn it is, then who won, with the
 line of four tokens, or that the game is a draw. A card for each player shows the tokens left and
@@ -42,11 +46,16 @@ The page can also be played on a phone, with the keyboard alone and with a scree
 
 ## Play online
 
-Two players can also play from two devices. Opening `/online/new` creates a game and shows its
-link and its 6 character code, to send to the other player. Whoever opens the link sees who
-invites them, can give a nickname, and takes the yellow seat; the host plays red and starts. A
-third visitor finds the game unavailable. No page links to `/online/new` yet: the home page will
-([#159](https://github.com/AIssoufi/connect-four/issues/159)).
+Two players can also play from two devices. « Créer une partie » on the home page opens
+`/online/new`, which creates a game and shows its link and its 6 character code, to send to the
+other player. Whoever opens the link sees who invites them, can give a nickname, and takes the
+yellow seat; the host plays red and starts. A third visitor finds the game unavailable, with a way
+to create a game or to type another code.
+
+« J’ai un code » on the home page opens `/code`, which takes the code in six tiles: in either
+case, without the characters that no code holds (`0`, `O`, `1`, `I`, `L`), typed or pasted from
+the clipboard, or as a whole link. « Rejoindre » turns on at the sixth character and opens the
+game.
 
 - Each move shows up on both screens at once, and the player who waits sees the column that the
   other one aims at, such as "Karim vise la colonne 3".
@@ -153,8 +162,14 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   `Cross-Origin-Opener-Policy`, and its HTML `404` page
   (`routes/notFoundPage.js`, styled by `public/not-found.css`) the same Content-Security-Policy
   and Referrer-Policy as the files.
-- The page loads `public/main.js` as an ES module, which runs the game. It draws the board, the
-  column buttons and the token aimed at with `public/board.js`, the status with
+- The files of `public/` serve the pages by their names: `/` is `public/index.html`, the home
+  page, whose `public/home.js` keeps the nickname with `public/seat-store.js` and whose
+  `public/home.css` styles it; `/local` is `public/local.html`, the game on one screen; `/code`
+  is `public/code.html`, whose `public/code.js` reads the code with `public/code-entry.js`, opens
+  the game with `public/navigation.js`, and whose `public/code.css` draws its field as six tiles
+  ([decision 0014](docs/decisions/0014-type-the-code-in-one-field-drawn-as-six-tiles.md)).
+- The local game loads `public/main.js` as an ES module, which runs the game. It draws the
+  board, the column buttons and the token aimed at with `public/board.js`, the status with
   `public/status.js`, the player cards with `public/players.js` and the messages with
   `public/banner.js`. It follows the column under the mouse or the keyboard focus with
   `public/aim.js`, moves the focus between the columns with `public/keyboard.js`, and calls the
@@ -260,7 +275,9 @@ deployed to least recently.
 - the modules of the page that draw it or follow its controls (`public/board.test.js`,
   `public/status.test.js`, `public/players.test.js`, `public/banner.test.js`, `public/aim.test.js`,
   `public/keyboard.test.js`, `public/dom.test.js`), in a jsdom document;
-- the page script (`public/main.test.js`), run on the elements of `index.html` in a
+- the reading of a typed or pasted code (`public/code-entry.test.js`);
+- the page scripts (`public/main.test.js`, `public/play.test.js`, `public/home.test.js`,
+  `public/code.test.js`), each run on the elements of its page in a
   [jsdom](https://github.com/jsdom/jsdom) document with a fake `fetch`;
 - the whole Worker (`index.test.js`), run in the local Workers runtime by `createTestHarness` of
   Wrangler, with its files and its Durable Objects;
@@ -314,11 +331,12 @@ its title unless a bot opened it, with commitlint (see [Commit messages](#commit
 
 `.github/workflows/live-check.yml` runs `scripts/live-check.sh` against the live site:
 
-- it requests the page of the local game, the page of online games at `/online/new` (whose
-  script creates the game, so the request starts none), the API docs and every file of this site
-  that they load (the `src` and `href` attributes of the served pages, then the modules that each
-  script imports, read from the served files; Swagger UI on jsDelivr is left out), then
-  `/api/v1/openapi.yaml`, and fails when one of them does not answer 200;
+- it requests the home page, the local game at `/local`, the page of a code at `/code`, the page
+  of online games at `/online/new` (whose script creates the game, so the request starts none),
+  the API docs and every file of this site that they load (the `src` and `href` attributes of
+  the served pages, then the modules that each script imports, read from the served files;
+  Swagger UI on jsDelivr is left out), then `/api/v1/openapi.yaml`, and fails when one of them
+  does not answer 200;
 - every day at 06:17 UTC, the full check then starts a game, reads its status and plays a first
   move;
 - every hour at minutes 17 and 47, the files-only check (`--files-only`) starts no game: it

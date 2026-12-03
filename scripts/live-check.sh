@@ -12,7 +12,12 @@
 set -euo pipefail
 
 readonly DEFAULT_HOST='connect-four.issoufi.fr'
+# The home page, then the pages that public/local.html and public/code.html serve.
 readonly PAGE_TITLE='<title>Puissance 4</title>'
+readonly LOCAL_PAGE_PATH='local'
+readonly LOCAL_PAGE_TITLE='<title>Puissance 4 · Sur cet écran</title>'
+readonly CODE_PAGE_PATH='code'
+readonly CODE_PAGE_TITLE='<title>Puissance 4 · Rejoindre une partie</title>'
 # The page that the Worker serves at /online/new and /p/{code}.
 readonly ONLINE_PAGE_PATH='online/new'
 readonly ONLINE_PAGE_TITLE='<title>Puissance 4 · Partie à distance</title>'
@@ -127,6 +132,8 @@ check_page() {
 }
 
 check_page '' "$PAGE_TITLE"
+check_page "$LOCAL_PAGE_PATH" "$LOCAL_PAGE_TITLE"
+check_page "$CODE_PAGE_PATH" "$CODE_PAGE_TITLE"
 check_page "$ONLINE_PAGE_PATH" "$ONLINE_PAGE_TITLE"
 
 echo "GET $base_url/api/v1/ answers 200"

@@ -62,6 +62,21 @@ const MODULE_EXTENSION = '.js';
 const TEST_FILE_SUFFIX = '.test.js';
 /** The helpers of the tests of the page, which `public/.assetsignore` keeps unserved too. */
 const TEST_HELPER_ROUTE = '/test-utils/fake-socket.js';
+/**
+ * The pages that the files of `public/` serve by themselves: the path, the title and the script
+ * of each one.
+ */
+const SITE_PAGES = [
+  {
+    name: 'the home page', route: '/', title: 'Puissance 4', script: '/home.js',
+  },
+  {
+    name: 'the game on one screen', route: '/local', title: 'Puissance 4 · Sur cet écran', script: 'main.js',
+  },
+  {
+    name: 'the page that joins a game by its code', route: '/code', title: 'Puissance 4 · Rejoindre une partie', script: '/code.js',
+  },
+];
 /** The paths of the page of online games, which the Worker answers with `public/play.html`. */
 const PLAY_PAGE_ROUTES = ['/online/new', '/p/K7M2QX'];
 /** The stylesheets of the 404 page, which the assets of `public/` must serve. */
@@ -308,18 +323,27 @@ describe('the Worker', () => {
 
   afterAll(() => harness.close());
 
-  it('serves the page of the game', async () => {
-    const response = await harness.fetch('/');
+  it.each(SITE_PAGES)('serves $name at $route, with its title and its script', async ({
+    route, title, script,
+  }) => {
+    const response = await harness.fetch(route);
+    const page = await response.text();
 
     expect(response.status).toBe(OK_STATUS);
-    expect(await response.text()).toContain('<title>Puissance 4</title>');
+    expect(response.headers.get('Content-Type')).toBe('text/html; charset=utf-8');
+    expect(page).toContain(`<title>${title}</title>`);
+    expect(page).toContain(`<script type="module" src="${script}"></script>`);
   });
 
-  it('serves the favicon that the page links to', async () => {
-    const page = await harness.fetch('/');
-    const favicon = await harness.fetch('/favicon.svg');
+  it('serves the favicon that each page links to', async () => {
+    const pages = await Promise.all(SITE_PAGES.map(({ route }) => harness.fetch(route)));
+    const iconRoutes = await Promise.all(pages.map(async (page, index) => {
+      const [, iconHref] = (await page.text()).match(SVG_ICON_LINK_PATTERN) ?? [];
+      return new URL(iconHref, `http://localhost${SITE_PAGES[index].route}`).pathname;
+    }));
+    const favicon = await harness.fetch(GAME_ICON_ROUTE);
 
-    expect(await page.text()).toContain('<link rel="icon" type="image/svg+xml" href="favicon.svg">');
+    expect(iconRoutes).toEqual(SITE_PAGES.map(() => GAME_ICON_ROUTE));
     expect(favicon.status).toBe(OK_STATUS);
     expect(favicon.headers.get('Content-Type')).toContain('image/svg+xml');
   });
@@ -334,7 +358,9 @@ describe('the Worker', () => {
     }));
 
     // Guards against an empty folder read, which would make the check below pass vacuously.
-    expect(PAGE_MODULE_ROUTES).toEqual(expect.arrayContaining(['/main.js', '/play.js']));
+    expect(PAGE_MODULE_ROUTES).toEqual(expect.arrayContaining([
+      '/main.js', '/play.js', '/home.js', '/code.js',
+    ]));
     expect(PAGE_TEST_ROUTES).toEqual(expect.arrayContaining(['/utils.test.js', '/board.test.js']));
     // Keyed by route, so that a failure names the file that the Worker serves wrongly.
     expect(Object.fromEntries(statuses)).toEqual(Object.fromEntries([
@@ -546,7 +572,8 @@ describe('the Worker', () => {
 
     expect(response.status).toBe(NOT_FOUND_STATUS);
     expect(response.headers.get('Content-Type')).toBe('text/html; charset=utf-8');
-    expect(page).toContain('<a href="/">Jouer une partie</a>');
+    expect(page).toContain('<a href="/">Retourner à l\'accueil</a>');
+    expect(page).toContain('<a href="/local">Jouer sur cet écran</a>');
     NOT_FOUND_PAGE_STYLESHEETS.forEach((route) => expect(page).toContain(`href="${route}"`));
     stylesheets.forEach(({ status }) => expect(status).toBe(OK_STATUS));
   });

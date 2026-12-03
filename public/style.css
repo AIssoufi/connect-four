@@ -118,6 +118,39 @@ p {
   font-weight: 700;
 }
 
+/* A text field and its label, such as the nickname of a player. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field-optional {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.text-field {
+  height: 52px;
+  padding: 0 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.text-field::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
 /* The header: the logo and the name, then the links and the action of the screen. */
 .site-header {
   width: 100%;
@@ -230,6 +263,22 @@ p {
     solid var(--marker-border-color);
 }
 
+/*
+ * The lengths of a board, from its width: the game sets the width of its board, and so does the
+ * board that the home page shows. Each length scales with the width, from its full size.
+ */
+.game,
+.board-preview {
+  --board-unit: calc(var(--board-width) / var(--board-full-width));
+  --cell-size: calc(var(--board-unit) * var(--cell-full-size));
+  --cell-pitch: calc(var(--board-unit) * var(--cell-full-pitch));
+  --cell-gap: calc(var(--cell-pitch) - var(--cell-size));
+  --board-inset: calc(var(--board-unit) * var(--board-full-inset));
+  --band-margin: calc(var(--board-unit) * var(--column-band-full-margin));
+  --strip-height: max(44px, calc(var(--board-unit) * var(--strip-full-height)));
+  --strip-gap: calc(var(--board-unit) * var(--strip-full-gap));
+}
+
 /* The main area: a grid whose areas move with the width of the screen. */
 .game {
   /*
@@ -252,14 +301,6 @@ p {
       )
     )
   );
-  --board-unit: calc(var(--board-width) / var(--board-full-width));
-  --cell-size: calc(var(--board-unit) * var(--cell-full-size));
-  --cell-pitch: calc(var(--board-unit) * var(--cell-full-pitch));
-  --cell-gap: calc(var(--cell-pitch) - var(--cell-size));
-  --board-inset: calc(var(--board-unit) * var(--board-full-inset));
-  --band-margin: calc(var(--board-unit) * var(--column-band-full-margin));
-  --strip-height: max(44px, calc(var(--board-unit) * var(--strip-full-height)));
-  --strip-gap: calc(var(--board-unit) * var(--strip-full-gap));
 
   container-type: inline-size;
   flex: 1;

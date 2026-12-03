@@ -136,7 +136,8 @@ describe('createApp', () => {
     expect(readSecurityHeaders(response)).toEqual(SECURITY_HEADERS);
     expect(page).toContain('<html lang="fr">');
     expect(page).toContain('<title>Page introuvable - Puissance 4</title>');
-    expect(page).toContain('<a href="/">Jouer une partie</a>');
+    expect(page).toContain('<a href="/">Retourner à l\'accueil</a>');
+    expect(page).toContain('<a href="/local">Jouer sur cet écran</a>');
     expect(page).toContain('<a href="/api/v1/">Lire la documentation de l\'API</a>');
     expect(page).toContain('href="/style.css"');
     expect(page).toContain('href="/favicon.svg"');
