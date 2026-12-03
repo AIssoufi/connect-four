@@ -1,7 +1,8 @@
 # 0004. Install the dependencies with pnpm
 
 - Date: 2026-10-20
-- Status: Accepted
+- Status: Accepted; its release age is dropped by
+  [0011](0011-drop-the-release-age-of-pnpm.md)
 
 ## Context
 
