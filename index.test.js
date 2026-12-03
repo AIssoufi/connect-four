@@ -59,7 +59,7 @@ const MODULE_EXTENSION = '.js';
 /** The ending of the tests of the page modules, which `public/.assetsignore` keeps unserved. */
 const TEST_FILE_SUFFIX = '.test.js';
 /** The stylesheets of the 404 page, which the assets of `public/` must serve. */
-const NOT_FOUND_PAGE_STYLESHEETS = ['/style.css', '/not-found.css'];
+const NOT_FOUND_PAGE_STYLESHEETS = ['/tokens.css', '/style.css', '/not-found.css'];
 /** The API docs page, without and with its trailing slash: links resolve against either one. */
 const DOCS_PAGE_URLS = ['http://localhost/api/v1', 'http://localhost/api/v1/'];
 const GAME_NOT_FOUND = { status: NOT_FOUND_STATUS, body: { code: 'game_not_found', message: 'No game has this id.' } };

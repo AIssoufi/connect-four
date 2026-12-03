@@ -1,8 +1,16 @@
-import { GAME_ROUTE, SELECTORS } from './constants.js';
+import {
+  GAME_ROUTE, MESSAGE_ACTIONS, MESSAGE_TONES, SELECTORS,
+} from './constants.js';
+import {
+  getAimedColumnIndex, onAimFocusIn, onAimFocusOut, onAimPointerLeave, onAimPointerOver,
+} from './aim.js';
 import { getPlayRoute, requestGame } from './api.js';
-import { renderBoard, renderControlPanel } from './board.js';
+import { renderMessage } from './banner.js';
+import { renderAim, renderBoard, renderControlPanel } from './board.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown } from './keyboard.js';
-import { getMoveRefusal, getStatusText } from './texts.js';
+import { renderPlayerCards } from './players.js';
+import { renderStatus } from './status.js';
+import { getMoveRefusal } from './texts.js';
 import { getNextPlayer, getPositionNumber } from './utils.js';
 import { getWinningCells } from './winning-cells.js';
 
@@ -12,29 +20,26 @@ let currentGame;
 /** Whether a request to the API waits for its answer: the page sends one at a time. */
 let isRequestPending = false;
 
-/**
- * Writes a text in an element of the page, unless it already shows it, so that a live region
- * does not announce the same text again.
- * @param {object} params
- * @param {string} params.selector - The selector of the element.
- * @param {string} params.text - The text to show, empty to clear it.
- */
-const showText = ({ selector, text }) => {
-  const elem = document.querySelector(selector);
-  if (elem.textContent !== text) {
-    elem.textContent = text;
-  }
+/** The route and the options of the request sent last, which « Réessayer » sends again. */
+let lastRequest = null;
+
+/** Shows where the next token goes, in the column that the player aims at. */
+const showAim = () => {
+  renderAim({ game: currentGame, columnIndex: getAimedColumnIndex() });
 };
 
 /**
- * Shows a game status: the board, the column pickers, and whose turn it is or the result.
+ * Shows a game status: the board, the column pickers, the status, the player cards, and where
+ * the next token goes.
  * @param {object} game - The game status that the API returned.
  */
 const updateGame = (game) => {
   currentGame = game;
   renderBoard({ board: game.board, winningCells: getWinningCells(game) });
   renderControlPanel(game);
-  showText({ selector: SELECTORS.status, text: getStatusText(game) });
+  renderStatus(game);
+  renderPlayerCards(game);
+  showAim();
 };
 
 /**
@@ -50,24 +55,32 @@ const sendGameRequest = async ({ route, init }) => {
   }
 
   isRequestPending = true;
+  lastRequest = { route, init };
   const { game, error } = await requestGame({ route, init });
   isRequestPending = false;
 
   if (error) {
-    showText({ selector: SELECTORS.message, text: error });
+    renderMessage({ text: error });
     return;
   }
 
-  showText({ selector: SELECTORS.message, text: '' });
+  renderMessage({ text: '' });
   updateGame(game);
 };
 
 /**
- * Starts a new game for this page: each visitor plays their own game, and reloading the page or
- * the New game button starts another one. Only this page plays the game, so the board needs no
- * polling.
+ * Starts a new game for this page: each visitor plays their own game, and reloading the page,
+ * « Nouvelle partie » or « Rejouer » starts another one. Only this page plays the game, so the
+ * board needs no polling.
  */
 const startGame = () => sendGameRequest({ route: GAME_ROUTE, init: { method: 'POST' } });
+
+/** Sends the request that failed last again, from the button of its banner. */
+const retryLastRequest = () => {
+  if (lastRequest) {
+    sendGameRequest(lastRequest);
+  }
+};
 
 /**
  * Plays the next player in the column picked, or explains why the move cannot be played.
@@ -82,7 +95,7 @@ const onControlPanelClick = (event) => {
   const columnIndex = Number(pickerElem.dataset.column);
   const refusal = getMoveRefusal({ game: currentGame, columnIndex });
   if (refusal) {
-    showText({ selector: SELECTORS.message, text: refusal });
+    renderMessage({ text: refusal, fallbackTone: MESSAGE_TONES.warning });
     return;
   }
 
@@ -99,11 +112,47 @@ const onControlPanelClick = (event) => {
   });
 };
 
+/**
+ * Runs the action of the button of a message banner: send the failed request again, or start a
+ * new game.
+ * @param {MouseEvent} event - The click, listened on the regions of the banners.
+ */
+const onBannerClick = (event) => {
+  const actionElem = event.target.closest(SELECTORS.bannerAction);
+  switch (actionElem?.dataset.action) {
+    case MESSAGE_ACTIONS.retry:
+      retryLastRequest();
+      break;
+    case MESSAGE_ACTIONS.newGame:
+      startGame();
+      break;
+    default:
+      break;
+  }
+};
+
+/**
+ * Runs a listener, then shows the column that the player aims at, which it may have changed.
+ * @param {(event: Event) => void} listener - The listener of the aim.
+ * @returns {(event: Event) => void} The listener to add to the control panel.
+ */
+const thenShowAim = (listener) => (event) => {
+  listener(event);
+  showAim();
+};
+
 document.addEventListener('DOMContentLoaded', () => {
   const panelElem = document.querySelector(SELECTORS.controlPanel);
   panelElem.addEventListener('click', onControlPanelClick);
   panelElem.addEventListener('focusin', onControlPanelFocusIn);
   panelElem.addEventListener('keydown', onControlPanelKeyDown);
+  panelElem.addEventListener('pointerover', thenShowAim(onAimPointerOver));
+  panelElem.addEventListener('pointerleave', thenShowAim(onAimPointerLeave));
+  panelElem.addEventListener('focusin', thenShowAim(onAimFocusIn));
+  panelElem.addEventListener('focusout', thenShowAim(onAimFocusOut));
   document.querySelector(SELECTORS.newGameButton).addEventListener('click', startGame);
+  document.querySelector(SELECTORS.replayButton).addEventListener('click', startGame);
+  document.querySelector(SELECTORS.message).addEventListener('click', onBannerClick);
+  document.querySelector(SELECTORS.alert).addEventListener('click', onBannerClick);
   startGame();
 });

@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
-  getBoardKey, getCellClassName, getColumnTabIndex, getNextColumnIndex, getNextPlayer,
-  getPlayerColorName, getPositionNumber, hasOwnKey, isBoardSize, isColumnFull, isDrawableBoard,
-  isGameOver, isGameStatus,
+  countPlayedTokens, countPlayerTokens, getBoardKey, getCellClassName, getColumnTabIndex,
+  getDroppedCell, getLandingRowIndex, getNextColumnIndex, getNextPlayer, getPlayerColorName,
+  getPluralText, getPositionNumber, getStatusPlayers, getTokensLeft, getTokensPerPlayer, hasOwnKey,
+  isBoardSize, isColumnFull, isDrawableBoard, isGameOver, isGameStatus,
 } from './utils.js';
 
 const PLAYERS = ['red', 'yellow'];
@@ -187,16 +188,16 @@ describe('getPositionNumber', () => {
 
 describe('getCellClassName', () => {
   it('adds the class of the token of a player', () => {
-    expect(getCellClassName('red')).toBe('column token red-token');
-    expect(getCellClassName('yellow')).toBe('column token yellow-token');
+    expect(getCellClassName('red')).toBe('cell red-token');
+    expect(getCellClassName('yellow')).toBe('cell yellow-token');
   });
 
   it('draws an empty cell for an empty or unknown value', () => {
-    expect(getCellClassName(0)).toBe('column token');
-    expect(getCellClassName('blue')).toBe('column token');
-    expect(getCellClassName('toString')).toBe('column token');
-    expect(getCellClassName(undefined)).toBe('column token');
-    expect(getCellClassName(null)).toBe('column token');
+    expect(getCellClassName(0)).toBe('cell');
+    expect(getCellClassName('blue')).toBe('cell');
+    expect(getCellClassName('toString')).toBe('cell');
+    expect(getCellClassName(undefined)).toBe('cell');
+    expect(getCellClassName(null)).toBe('cell');
   });
 });
 
@@ -272,5 +273,184 @@ describe('getColumnTabIndex', () => {
     expect(getColumnTabIndex({ columnIndex: 0, focusedIndex: NaN })).toBe(-1);
     expect(getColumnTabIndex({ columnIndex: -1, focusedIndex: -1 })).toBe(-1);
     expect(getColumnTabIndex({ columnIndex: 1.5, focusedIndex: 1.5 })).toBe(-1);
+  });
+});
+
+/** A board of 6 rows and 7 columns, the size of a real game, with no token. */
+const EMPTY_GAME_BOARD = Array.from({ length: 6 }, () => Array(7).fill(0));
+
+describe('countPlayerTokens', () => {
+  it('counts the tokens of one player', () => {
+    expect(countPlayerTokens({ board: BOARD, player: 'red' })).toBe(2);
+    expect(countPlayerTokens({ board: BOARD, player: 'yellow' })).toBe(1);
+  });
+
+  it('counts nothing for a value that is no known player', () => {
+    expect(countPlayerTokens({ board: [[0, 'blue', 'toString']], player: 'blue' })).toBe(0);
+    expect(countPlayerTokens({ board: [[0, 0]], player: 0 })).toBe(0);
+    expect(countPlayerTokens({ board: BOARD, player: undefined })).toBe(0);
+  });
+
+  it('counts nothing on a board that is no list of rows', () => {
+    expect(countPlayerTokens({ board: undefined, player: 'red' })).toBe(0);
+    expect(countPlayerTokens({ board: 'red', player: 'red' })).toBe(0);
+  });
+});
+
+describe('countPlayedTokens', () => {
+  it('counts the tokens of both players', () => {
+    expect(countPlayedTokens(BOARD)).toBe(3);
+    expect(countPlayedTokens(EMPTY_GAME_BOARD)).toBe(0);
+  });
+
+  it('skips the values that are no known player', () => {
+    expect(countPlayedTokens([['red', 'blue', 'toString', null, 'yellow']])).toBe(2);
+  });
+
+  it('counts nothing on a board that is no list of rows', () => {
+    expect(countPlayedTokens(undefined)).toBe(0);
+    expect(countPlayedTokens(null)).toBe(0);
+    expect(countPlayedTokens({ length: 2 })).toBe(0);
+  });
+});
+
+describe('getTokensPerPlayer', () => {
+  it('gives each player half the cells', () => {
+    expect(getTokensPerPlayer(EMPTY_GAME_BOARD)).toBe(21);
+    expect(getTokensPerPlayer(BOARD)).toBe(3);
+  });
+
+  it('rounds down for an odd number of cells', () => {
+    expect(getTokensPerPlayer([[0, 0, 0]])).toBe(1);
+  });
+
+  it('gives no token on a board the page cannot draw', () => {
+    expect(getTokensPerPlayer([])).toBe(0);
+    expect(getTokensPerPlayer([[0, 0], [0]])).toBe(0);
+    expect(getTokensPerPlayer(undefined)).toBe(0);
+  });
+});
+
+describe('getTokensLeft', () => {
+  it('takes the tokens on the board from the tokens a player starts with', () => {
+    expect(getTokensLeft({ board: BOARD, player: 'red' })).toBe(1);
+    expect(getTokensLeft({ board: BOARD, player: 'yellow' })).toBe(2);
+    expect(getTokensLeft({ board: EMPTY_GAME_BOARD, player: 'red' })).toBe(21);
+  });
+
+  it('never goes below 0', () => {
+    expect(getTokensLeft({ board: [['red', 'red', 'red']], player: 'red' })).toBe(0);
+  });
+
+  it('gives no token on a board the page cannot draw', () => {
+    expect(getTokensLeft({ board: undefined, player: 'red' })).toBe(0);
+  });
+});
+
+describe('getLandingRowIndex', () => {
+  it('finds the lowest free cell of a column', () => {
+    expect(getLandingRowIndex({ board: BOARD, columnIndex: 1 })).toBe(0);
+    expect(getLandingRowIndex({ board: BOARD, columnIndex: 2 })).toBe(1);
+  });
+
+  it('finds no cell in a full column', () => {
+    expect(getLandingRowIndex({ board: BOARD, columnIndex: 0 })).toBeNull();
+  });
+
+  it.each([
+    ['out of the board', 3],
+    ['negative', -1],
+    ['not an integer', 1.5],
+    ['a string', '1'],
+    ['missing', undefined],
+    ['null', null],
+  ])('finds no cell for a column that is %s', (_case, columnIndex) => {
+    expect(getLandingRowIndex({ board: BOARD, columnIndex })).toBeNull();
+  });
+
+  it('finds no cell on a board that is no list of rows', () => {
+    expect(getLandingRowIndex({ board: undefined, columnIndex: 0 })).toBeNull();
+  });
+});
+
+describe('getPluralText', () => {
+  const TEXTS = { one: 'jeton', other: 'jetons' };
+
+  it('writes 0 and 1 in the singular, as French does', () => {
+    expect(getPluralText({ texts: TEXTS, count: 0 })).toBe('jeton');
+    expect(getPluralText({ texts: TEXTS, count: 1 })).toBe('jeton');
+  });
+
+  it('writes 2 and more in the plural', () => {
+    expect(getPluralText({ texts: TEXTS, count: 2 })).toBe('jetons');
+    expect(getPluralText({ texts: TEXTS, count: 21 })).toBe('jetons');
+  });
+
+  it('falls back on the other text for a category the texts do not give', () => {
+    expect(getPluralText({ texts: TEXTS, count: 1000000 })).toBe('jetons');
+    expect(getPluralText({ texts: { other: 'jetons' }, count: 1 })).toBe('jetons');
+  });
+});
+
+describe('getDroppedCell', () => {
+  it('finds the cell that one move filled', () => {
+    const board = [['red', 'yellow', 0], ['yellow', 'red', 0]];
+
+    expect(getDroppedCell({ previousBoard: BOARD, board }))
+      .toEqual({ rowIndex: 0, columnIndex: 1 });
+  });
+
+  it('finds no cell when the board did not change, or lost its tokens', () => {
+    expect(getDroppedCell({ previousBoard: BOARD, board: BOARD })).toBeNull();
+    expect(getDroppedCell({ previousBoard: BOARD, board: [[0, 0, 0], [0, 0, 0]] })).toBeNull();
+  });
+
+  it('finds no cell when more than one cell was filled', () => {
+    const board = [['red', 'yellow', 'red'], ['yellow', 'red', 0]];
+
+    expect(getDroppedCell({ previousBoard: BOARD, board })).toBeNull();
+  });
+
+  it('finds no cell without a board of the same size before', () => {
+    expect(getDroppedCell({ previousBoard: undefined, board: BOARD })).toBeNull();
+    expect(getDroppedCell({ previousBoard: [['red', 0]], board: BOARD })).toBeNull();
+  });
+
+  it('reads a value that is no known player as an empty cell', () => {
+    const previousBoard = [['blue', 0], [0, 0]];
+
+    expect(getDroppedCell({ previousBoard, board: [['red', 0], [0, 0]] }))
+      .toEqual({ rowIndex: 0, columnIndex: 0 });
+  });
+});
+
+describe('getStatusPlayers', () => {
+  const PLAYING_GAME = {
+    players: PLAYERS, lastPlayerWhoPlayed: 'red', winner: 'no winner', state: 'playing',
+  };
+
+  it('names the player whose turn it is', () => {
+    expect(getStatusPlayers(PLAYING_GAME)).toEqual(['yellow']);
+  });
+
+  it('names the winner', () => {
+    expect(getStatusPlayers({ ...PLAYING_GAME, state: 'won', winner: 'red' })).toEqual(['red']);
+  });
+
+  it('names both players of a draw', () => {
+    expect(getStatusPlayers({ ...PLAYING_GAME, state: 'draw' })).toEqual(['red', 'yellow']);
+  });
+
+  it('skips the values that are no known player', () => {
+    expect(getStatusPlayers({ ...PLAYING_GAME, state: 'won', winner: 'no winner' })).toEqual([]);
+    expect(getStatusPlayers({ ...PLAYING_GAME, state: 'draw', players: ['red', 'blue'] })).toEqual(['red']);
+    expect(getStatusPlayers({ ...PLAYING_GAME, players: ['blue', 'green'] })).toEqual([]);
+  });
+
+  it('names nobody for a game it cannot describe', () => {
+    expect(getStatusPlayers({ ...PLAYING_GAME, state: 'paused' })).toEqual([]);
+    expect(getStatusPlayers({ ...PLAYING_GAME, state: 'draw', players: undefined })).toEqual([]);
+    expect(getStatusPlayers(undefined)).toEqual([]);
+    expect(getStatusPlayers(null)).toEqual([]);
   });
 });

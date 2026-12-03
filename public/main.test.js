@@ -4,11 +4,15 @@ import {
 } from 'vitest';
 import pageHtml from './index.html?raw';
 import {
-  CELL_CLASS_NAME, CONNECTION_ERROR_MESSAGE, ERROR_MESSAGES_BY_CODE, GAME_ROUTE, SELECTORS,
-  TAB_INDEX, WINNING_CELL_CLASS_NAME,
+  AIM_CLASS_NAMES, CELL_CLASS_NAME, CONNECTION_ERROR_MESSAGE, CURRENT_PLAYER_CLASS_PREFIX,
+  DRAW_DETAIL_TEXT, DROPPING_CELL_CLASS_NAME, ERROR_MESSAGES_BY_CODE, GAME_NOT_FOUND_MESSAGE,
+  GAME_ROUTE, MESSAGE_ACTION_LABELS, PLAYER_CARD_CLASS_NAMES, SELECTORS, TAB_INDEX,
+  WINNING_CELL_CLASS_NAME,
 } from './constants.js';
 import { getPlayRoute } from './api.js';
-import { getColumnLabel, getMoveRefusal, getStatusText } from './texts.js';
+import {
+  getColumnLabel, getMoveRefusal, getStatusDetail, getStatusText,
+} from './texts.js';
 
 /** A game that just started, on a board of 2 rows and 3 columns: red plays first. */
 const NEW_GAME = {
@@ -164,6 +168,19 @@ const pressEnter = () => {
   }
 };
 
+/**
+ * Reads the message of the banner shown, in the status region or in the alert region.
+ * @returns {string} The message, empty when no banner shows.
+ */
+const getMessageText = () => document.querySelector(
+  `${SELECTORS.message} ${SELECTORS.bannerText}, ${SELECTORS.alert} ${SELECTORS.bannerText}`,
+)?.textContent ?? '';
+
+/** @returns {string[]} The classes of the play area that give the color of the player to play. */
+const getPlayAreaPlayerClasses = () => Array
+  .from(document.querySelector(SELECTORS.playArea).classList)
+  .filter((className) => className.startsWith(CURRENT_PLAYER_CLASS_PREFIX));
+
 /** Clicks the New game button. */
 const clickNewGame = () => document.querySelector(SELECTORS.newGameButton).click();
 
@@ -185,14 +202,14 @@ describe('loading the page', () => {
     expect(getPickerAttributes('tabindex')).toEqual(TAB_INDEXES_BY_FOCUSED_COLUMN[0]);
     expect(getPickerAttributes('aria-disabled')).toEqual(['false', 'false', 'false']);
     expect(getText(SELECTORS.status)).toBe(getStatusText(NEW_GAME));
-    expect(getText(SELECTORS.message)).toBe('');
+    expect(getMessageText()).toBe('');
   });
 
   it('explains why no game started when the server cannot be reached', async () => {
     fetchGame.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await loadPage();
 
-    expect(getText(SELECTORS.message)).toBe(CONNECTION_ERROR_MESSAGE);
+    expect(getMessageText()).toBe(CONNECTION_ERROR_MESSAGE);
     expect(getCellClassNames()).toEqual([]);
     expect(getPickers()).toEqual([]);
   });
@@ -266,7 +283,8 @@ describe('playing a move', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ playerId: 'red', column: 1 }),
     });
-    expect(getCellClassNames()[RED_TOKEN_CELL_INDEX]).toBe(`${CELL_CLASS_NAME} red-token`);
+    expect(getCellClassNames()[RED_TOKEN_CELL_INDEX])
+      .toBe(`${CELL_CLASS_NAME} red-token ${DROPPING_CELL_CLASS_NAME}`);
     expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
   });
 
@@ -277,7 +295,7 @@ describe('playing a move', () => {
     await settle();
 
     expect(fetchGame).toHaveBeenCalledOnce();
-    expect(getText(SELECTORS.message))
+    expect(getMessageText())
       .toBe(getMoveRefusal({ game: GAME_WITH_FULL_COLUMN, columnIndex: 1 }));
   });
 
@@ -292,7 +310,7 @@ describe('playing a move', () => {
     getPickers()[0].click();
     await settle();
 
-    expect(getText(SELECTORS.message)).toBe(ERROR_MESSAGES_BY_CODE.not_your_turn);
+    expect(getMessageText()).toBe(ERROR_MESSAGES_BY_CODE.not_your_turn);
     expect(getCellClassNames()).toEqual(EMPTY_BOARD_CLASS_NAMES);
   });
 });
@@ -307,17 +325,18 @@ describe('showing the winning cells', () => {
 
     expect(getCellClassNames()).toEqual(WON_BOARD_CLASS_NAMES);
     expect(getText(SELECTORS.status)).toBe(getStatusText(WON_GAME));
-    expect(getText(SELECTORS.status)).toContain('ligne 1 colonne 1 et ligne 2 colonne 1');
+    expect(getText(SELECTORS.detail)).toBe(getStatusDetail(WON_GAME));
+    expect(getText(SELECTORS.detail)).toContain('de la ligne 2 colonne 1 à la ligne 1 colonne 1');
   });
 
   it('tells a screen reader which tokens won, and forgets it in a new game', async () => {
     await loadPageWithGame(WON_GAME);
 
     expect(getCellLabels()).toEqual([
-      'Ligne 1, colonne 1 : rouge, jeton gagnant', 'Ligne 1, colonne 2 : jaune',
-      'Ligne 1, colonne 3 : vide',
-      'Ligne 2, colonne 1 : rouge, jeton gagnant', 'Ligne 2, colonne 2 : jaune',
-      'Ligne 2, colonne 3 : vide',
+      'Ligne 1, colonne 1\u00a0: rouge, jeton gagnant', 'Ligne 1, colonne 2\u00a0: jaune',
+      'Ligne 1, colonne 3\u00a0: vide',
+      'Ligne 2, colonne 1\u00a0: rouge, jeton gagnant', 'Ligne 2, colonne 2\u00a0: jaune',
+      'Ligne 2, colonne 3\u00a0: vide',
     ]);
 
     fetchGame.mockResolvedValueOnce(gameResponse(NEW_GAME));
@@ -325,8 +344,8 @@ describe('showing the winning cells', () => {
     await settle();
 
     expect(getCellLabels()).toEqual([
-      'Ligne 1, colonne 1 : vide', 'Ligne 1, colonne 2 : vide', 'Ligne 1, colonne 3 : vide',
-      'Ligne 2, colonne 1 : vide', 'Ligne 2, colonne 2 : vide', 'Ligne 2, colonne 3 : vide',
+      'Ligne 1, colonne 1\u00a0: vide', 'Ligne 1, colonne 2\u00a0: vide', 'Ligne 1, colonne 3\u00a0: vide',
+      'Ligne 2, colonne 1\u00a0: vide', 'Ligne 2, colonne 2\u00a0: vide', 'Ligne 2, colonne 3\u00a0: vide',
     ]);
   });
 
@@ -336,7 +355,7 @@ describe('showing the winning cells', () => {
     });
 
     expect(document.querySelectorAll(`.${WINNING_CELL_CLASS_NAME}`)).toHaveLength(0);
-    expect(getText(SELECTORS.status)).toBe('Rouge a gagné.');
+    expect(getText(SELECTORS.status)).toBe('Rouge a gagné');
   });
 
   it('marks no cell while nobody won', async () => {
@@ -363,7 +382,7 @@ describe('disabling the columns', () => {
 
     expect(getPickerAttributes('aria-disabled')).toEqual(['true', 'true', 'true']);
     expect(panelElem.getAttribute('aria-disabled')).toBe('true');
-    expect(panelElem.className).toBe('');
+    expect(getPlayAreaPlayerClasses()).toEqual([]);
     expect(getText(SELECTORS.status)).toBe(getStatusText(WON_GAME));
   });
 });
@@ -394,12 +413,12 @@ describe('sending one request at a time', () => {
     getPickers()[0].click();
     await settle();
 
-    expect(getText(SELECTORS.message)).toBe(CONNECTION_ERROR_MESSAGE);
+    expect(getMessageText()).toBe(CONNECTION_ERROR_MESSAGE);
     fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
     getPickers()[0].click();
     await settle();
     expect(fetchGame).toHaveBeenCalledTimes(3);
-    expect(getText(SELECTORS.message)).toBe('');
+    expect(getMessageText()).toBe('');
   });
 });
 
@@ -407,7 +426,7 @@ describe('starting a new game', () => {
   it('empties the board, enables the columns and clears the message', async () => {
     await loadPageWithGame(WON_GAME);
     getPickers()[2].click();
-    expect(getText(SELECTORS.message)).not.toBe('');
+    expect(getMessageText()).not.toBe('');
     fetchGame.mockResolvedValueOnce(gameResponse(NEW_GAME));
 
     clickNewGame();
@@ -417,6 +436,271 @@ describe('starting a new game', () => {
     expect(getCellClassNames()).toEqual(EMPTY_BOARD_CLASS_NAMES);
     expect(getPickerAttributes('aria-disabled')).toEqual(['false', 'false', 'false']);
     expect(getText(SELECTORS.status)).toBe(getStatusText(NEW_GAME));
-    expect(getText(SELECTORS.message)).toBe('');
+    expect(getMessageText()).toBe('');
+  });
+});
+
+/** A game that ended in a draw, on a full board of 2 rows and 3 columns. */
+const DRAWN_GAME = {
+  ...NEW_GAME,
+  lastPlayerWhoPlayed: 'yellow',
+  state: 'draw',
+  board: [['red', 'yellow', 'red'], ['yellow', 'red', 'yellow']],
+};
+
+/**
+ * Reads a player card.
+ * @param {string} player - The id of the player, such as `red`.
+ * @returns {{ label: string|null, classes: string[], name: string, tokens: string,
+ *   chipLine: string, pill: string, ratio: string }} The name of the card, its state classes,
+ *   its texts and the share of tokens left of its bar.
+ */
+const readPlayerCard = (player) => {
+  const cardElem = document.querySelector(`[data-player="${player}"]`);
+  const readText = (selector) => cardElem.querySelector(selector).textContent;
+  return {
+    label: cardElem.getAttribute('aria-label'),
+    classes: Object.values(PLAYER_CARD_CLASS_NAMES)
+      .filter((className) => cardElem.classList.contains(className)),
+    name: readText(SELECTORS.playerName),
+    tokens: readText(SELECTORS.playerTokens),
+    chipLine: readText(SELECTORS.playerChipLine),
+    pill: readText(SELECTORS.playerPill),
+    ratio: cardElem.querySelector(SELECTORS.tokensBarFill).style.getPropertyValue('--tokens-left-ratio'),
+  };
+};
+
+/**
+ * Sends a pointer event to a column button, as a mouse, a pen or a finger does.
+ * @param {object} params
+ * @param {string} params.type - The type of the event, such as `pointerover`.
+ * @param {Element} params.target - The element under the pointer.
+ * @param {string} [params.pointerType] - `mouse`, `pen` or `touch`.
+ */
+const sendPointerEvent = ({ type, target, pointerType = 'mouse' }) => {
+  const event = new Event(type, { bubbles: type !== 'pointerleave' });
+  Object.defineProperty(event, 'pointerType', { value: pointerType });
+  target.dispatchEvent(event);
+};
+
+/** @returns {number[]} The columns whose button shows the token to play. */
+const getAimedColumns = () => getPickers()
+  .filter((pickerElem) => pickerElem.classList.contains(AIM_CLASS_NAMES.picker))
+  .map((pickerElem) => Number(pickerElem.dataset.column));
+
+describe('showing the status', () => {
+  it('numbers the move, and draws the token of the player to play', async () => {
+    await loadPageWithGame(GAME_AFTER_RED_MOVE);
+
+    expect(getText(SELECTORS.moveNumber)).toBe('Coup n°\u00a02');
+    expect(getText(SELECTORS.status)).toBe('Au tour de jaune');
+    expect(getText(SELECTORS.detail)).toBe('');
+    const tokenElems = document.querySelector(SELECTORS.statusTokens).children;
+    expect(Array.from(tokenElems, (tokenElem) => tokenElem.classList.contains('yellow-token')))
+      .toEqual([true]);
+    expect(document.body.getAttribute('data-state')).toBe('playing');
+  });
+
+  it('counts the moves of a draw, draws both tokens and says why', async () => {
+    await loadPageWithGame(DRAWN_GAME);
+
+    expect(getText(SELECTORS.moveNumber)).toBe('Partie terminée · 6 coups');
+    expect(getText(SELECTORS.detail)).toBe(DRAW_DETAIL_TEXT);
+    expect(document.querySelector(SELECTORS.statusTokens).children).toHaveLength(2);
+    expect(document.body.getAttribute('data-state')).toBe('draw');
+  });
+});
+
+describe('showing the player cards', () => {
+  it('shows the tokens left of each player, and who plays next', async () => {
+    await loadPageWithGame(GAME_AFTER_RED_MOVE);
+
+    expect(readPlayerCard('red')).toEqual({
+      label: 'Joueur rouge',
+      classes: [],
+      name: 'Rouge',
+      tokens: '2 jetons restants',
+      chipLine: '2 jetons',
+      pill: '',
+      ratio: String(2 / 3),
+    });
+    expect(readPlayerCard('yellow')).toEqual({
+      label: 'Joueur jaune, à son tour',
+      classes: [PLAYER_CARD_CLASS_NAMES.turn],
+      name: 'Jaune',
+      tokens: '3 jetons restants',
+      chipLine: 'À toi · 3 jetons',
+      pill: 'À toi',
+      ratio: '1',
+    });
+  });
+
+  it('shows the winner, and nobody to play', async () => {
+    await loadPageWithGame(WON_GAME);
+
+    expect(readPlayerCard('red')).toMatchObject({
+      label: 'Joueur rouge, gagnant', classes: [PLAYER_CARD_CLASS_NAMES.winner], pill: 'Gagnant',
+    });
+    expect(readPlayerCard('yellow')).toMatchObject({ label: 'Joueur jaune', classes: [] });
+  });
+});
+
+describe('showing the messages in banners', () => {
+  it('shows a refused move as a warning in the status region', async () => {
+    await loadPageWithGame(GAME_WITH_FULL_COLUMN);
+
+    getPickers()[1].click();
+
+    const bannerElem = document.querySelector(SELECTORS.message).firstElementChild;
+    expect(bannerElem.classList.contains('banner-warning')).toBe(true);
+    expect(document.querySelector(SELECTORS.message).getAttribute('role')).toBe('status');
+    expect(document.querySelector(SELECTORS.alert).children).toHaveLength(0);
+    expect(bannerElem.querySelector('button')).toBeNull();
+  });
+
+  it('keeps a banner that shows the same message, so that it is not announced again', async () => {
+    await loadPageWithGame(GAME_WITH_FULL_COLUMN);
+    getPickers()[1].click();
+    const bannerElem = document.querySelector(SELECTORS.message).firstElementChild;
+
+    getPickers()[1].click();
+
+    expect(document.querySelector(SELECTORS.message).firstElementChild).toBe(bannerElem);
+  });
+
+  it('shows a lost connection as an alert, and sends the request again from it', async () => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    getPickers()[2].click();
+    await settle();
+
+    const alertElem = document.querySelector(SELECTORS.alert);
+    expect(alertElem.getAttribute('role')).toBe('alert');
+    expect(alertElem.querySelector(SELECTORS.bannerText).textContent)
+      .toBe(CONNECTION_ERROR_MESSAGE);
+    const retryButton = alertElem.querySelector(SELECTORS.bannerAction);
+    expect(retryButton.textContent).toBe(MESSAGE_ACTION_LABELS.retry);
+
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+    retryButton.click();
+    await settle();
+
+    expect(fetchGame).toHaveBeenCalledTimes(3);
+    expect(fetchGame.mock.calls[2]).toEqual(fetchGame.mock.calls[1]);
+    expect(getMessageText()).toBe('');
+    expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
+  });
+
+  it('starts a new game from the banner of a game that no longer exists', async () => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
+    getPickers()[0].click();
+    await settle();
+    expect(getMessageText()).toBe(GAME_NOT_FOUND_MESSAGE);
+
+    fetchGame.mockResolvedValueOnce(gameResponse(NEW_GAME));
+    document.querySelector(`${SELECTORS.alert} ${SELECTORS.bannerAction}`).click();
+    await settle();
+
+    expect(fetchGame).toHaveBeenLastCalledWith(GAME_ROUTE, { method: 'POST' });
+    expect(getMessageText()).toBe('');
+  });
+
+  it('starts a new game from the banner of a move after the end', async () => {
+    await loadPageWithGame(WON_GAME);
+    getPickers()[2].click();
+    const bannerElem = document.querySelector(SELECTORS.message).firstElementChild;
+    expect(bannerElem.classList.contains('banner-info')).toBe(true);
+
+    fetchGame.mockResolvedValueOnce(gameResponse(NEW_GAME));
+    bannerElem.querySelector(SELECTORS.bannerAction).click();
+    await settle();
+
+    expect(fetchGame).toHaveBeenLastCalledWith(GAME_ROUTE, { method: 'POST' });
+    expect(getText(SELECTORS.status)).toBe(getStatusText(NEW_GAME));
+  });
+});
+
+describe('playing again', () => {
+  it('starts a new game with « Rejouer »', async () => {
+    await loadPageWithGame(WON_GAME);
+    fetchGame.mockResolvedValueOnce(gameResponse(NEW_GAME));
+
+    document.querySelector(SELECTORS.replayButton).click();
+    await settle();
+
+    expect(fetchGame).toHaveBeenLastCalledWith(GAME_ROUTE, { method: 'POST' });
+    expect(document.body.getAttribute('data-state')).toBe('playing');
+  });
+});
+
+describe('aiming at a column', () => {
+  it('shows the token to play over the column under the mouse, until it leaves', async () => {
+    await loadPageWithGame(GAME_AFTER_RED_MOVE);
+    const panelElem = document.querySelector(SELECTORS.controlPanel);
+
+    sendPointerEvent({ type: 'pointerover', target: getPickers()[0].firstElementChild });
+
+    expect(getAimedColumns()).toEqual([0]);
+    expect(getPlayAreaPlayerClasses()).toEqual([`${CURRENT_PLAYER_CLASS_PREFIX}yellow`]);
+    expect(document.querySelector(`.${AIM_CLASS_NAMES.landingCell}`).dataset)
+      .toMatchObject({ row: '0', column: '0' });
+
+    sendPointerEvent({ type: 'pointerleave', target: panelElem });
+
+    expect(getAimedColumns()).toEqual([]);
+    expect(document.querySelector(`.${AIM_CLASS_NAMES.landingCell}`)).toBeNull();
+  });
+
+  it('shows no token for a finger, whose tap plays at once', async () => {
+    await loadPageWithGame(NEW_GAME);
+
+    sendPointerEvent({ type: 'pointerover', target: getPickers()[1], pointerType: 'touch' });
+
+    expect(getAimedColumns()).toEqual([]);
+  });
+
+  it('keeps the aim on the column once the move is shown, for the next player', async () => {
+    await loadPageWithGame(NEW_GAME);
+    sendPointerEvent({ type: 'pointerover', target: getPickers()[0] });
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+
+    getPickers()[0].click();
+    await settle();
+
+    expect(getAimedColumns()).toEqual([0]);
+    expect(getPlayAreaPlayerClasses()).toEqual([`${CURRENT_PLAYER_CLASS_PREFIX}yellow`]);
+    expect(document.querySelector(`.${AIM_CLASS_NAMES.landingCell}`).dataset)
+      .toMatchObject({ row: '0', column: '0' });
+  });
+
+  it('follows the focus of the keyboard between the columns', async () => {
+    await loadPageWithGame(NEW_GAME);
+    // A browser shows the focus that a key press moves; jsdom does not, so the test does.
+    const { matches } = Element.prototype;
+    const matchesSpy = vi.spyOn(Element.prototype, 'matches').mockImplementation(
+      function matchesAsBrowser(selector) {
+        const isFocused = this === document.activeElement;
+        return selector === ':focus-visible' ? isFocused : matches.call(this, selector);
+      },
+    );
+    getPickers()[0].focus();
+
+    pressKey({ key: 'End' });
+
+    expect(getAimedColumns()).toEqual([2]);
+    getPickers()[2].blur();
+    expect(getAimedColumns()).toEqual([]);
+    matchesSpy.mockRestore();
+  });
+
+  it('shows no token for a focus that the keyboard did not move, as after a tap', async () => {
+    await loadPageWithGame(NEW_GAME);
+    const matchesSpy = vi.spyOn(Element.prototype, 'matches').mockReturnValue(false);
+
+    getPickers()[1].focus();
+
+    expect(getAimedColumns()).toEqual([]);
+    matchesSpy.mockRestore();
   });
 });

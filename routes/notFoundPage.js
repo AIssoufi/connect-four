@@ -1,7 +1,7 @@
 /**
  * The 404 page of a browser, in French like the game: what happened, with links to the game and
- * to the API docs. Static and without a script, it reuses the stylesheet and the icon of the game,
- * by absolute paths since it answers any unknown path, and `not-found.css` centers its text.
+ * to the API docs. Static and without a script, it reuses the tokens, the stylesheet and the icon
+ * of the game, by absolute paths since it answers any unknown path. `not-found.css` lays it out.
  */
 const NOT_FOUND_PAGE = `<!DOCTYPE html>
 <html lang="fr">
@@ -13,6 +13,7 @@ const NOT_FOUND_PAGE = `<!DOCTYPE html>
   <meta name="robots" content="noindex">
   <title>Page introuvable - Puissance 4</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" type="text/css" href="/tokens.css">
   <link rel="stylesheet" type="text/css" href="/style.css">
   <link rel="stylesheet" type="text/css" href="/not-found.css">
 </head>

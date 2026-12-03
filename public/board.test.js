@@ -3,8 +3,9 @@ import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import {
-  CELL_CLASS_NAME, COLUMN_PICKER_CLASS_NAME, CURRENT_PLAYER_CLASS_PREFIX, ROW_CLASS_NAME,
-  SELECTORS, TAB_INDEX, WINNING_CELL_CLASS_NAME,
+  AIM_CLASS_NAMES, CELL_CLASS_NAME, COLUMN_PICKER_CLASS_NAME, CURRENT_PLAYER_CLASS_PREFIX,
+  DROPPING_CELL_CLASS_NAME, ROW_CLASS_NAME, SELECTORS, STYLE_PROPERTIES, TAB_INDEX,
+  TOKEN_CLASS_NAME, WINNING_CELL_CLASS_NAME,
 } from './constants.js';
 import { getCellLabel, getColumnLabel } from './texts.js';
 
@@ -43,6 +44,9 @@ const NARROW_GAME = {
   board: [[0, 0], [0, 0], ['red', 0]],
 };
 
+/** The board of `NEW_GAME` once red played in the first column. */
+const BOARD_AFTER_RED_MOVE = [[0, 0, 0], ['red', 0, 0]];
+
 /** The number of columns of the boards of these tests, besides `NARROW_GAME`. */
 const COLUMN_COUNT = NEW_GAME.board[0].length;
 
@@ -66,6 +70,9 @@ const getCellLabels = () => getCells().map((cellElem) => cellElem.textContent);
 
 /** @returns {HTMLElement} The control panel. */
 const getPanel = () => document.querySelector(SELECTORS.controlPanel);
+
+/** @returns {HTMLElement} The play area, around the control panel and the board. */
+const getPlayArea = () => document.querySelector(SELECTORS.playArea);
 
 /** @returns {HTMLButtonElement[]} The column buttons of the control panel. */
 const getPickers = () => Array.from(getPanel().children);
@@ -106,7 +113,7 @@ const getExpectedCellLabels = (game) => game.board.flatMap((row, rowIndex) => ro
 ));
 
 beforeEach(async () => {
-  document.body.innerHTML = '<div id="board"></div><div id="control-panel"></div>';
+  document.body.innerHTML = '<div id="play-area"><div id="control-panel"></div><div id="board"></div></div>';
   vi.resetModules();
   keyboardModule = await import('./keyboard.js');
   boardModule = await import('./board.js');
@@ -174,6 +181,111 @@ describe('renderBoard', () => {
     expect(document.querySelector(SELECTORS.board).children).toHaveLength(3);
     expect(getCellLabels()).toEqual(getExpectedCellLabels(NARROW_GAME));
   });
+
+  it('gives each cell a token hidden from screen readers', () => {
+    boardModule.renderBoard({ board: GAME_WITH_FULL_COLUMN.board, winningCells: [] });
+
+    const tokenElems = getCells().map((cellElem) => cellElem.firstElementChild);
+    expect(tokenElems.map((tokenElem) => tokenElem.className))
+      .toEqual(getCells().map(() => TOKEN_CLASS_NAME));
+    expect(tokenElems.map((tokenElem) => tokenElem.getAttribute('aria-hidden')))
+      .toEqual(getCells().map(() => 'true'));
+  });
+
+  it('lets the token of a move fall from the column strip to its cell', () => {
+    boardModule.renderBoard({ board: NEW_GAME.board, winningCells: [] });
+
+    boardModule.renderBoard({ board: BOARD_AFTER_RED_MOVE, winningCells: [] });
+
+    const droppingCells = getCells().filter(
+      (cellElem) => cellElem.classList.contains(DROPPING_CELL_CLASS_NAME),
+    );
+    expect(droppingCells.map(({ dataset }) => [dataset.row, dataset.column])).toEqual([['1', '0']]);
+    expect(droppingCells[0].style.getPropertyValue(STYLE_PROPERTIES.dropRows)).toBe('1');
+  });
+
+  it('lets no token fall on the first board, or on a new game', () => {
+    boardModule.renderBoard({ board: GAME_WITH_FULL_COLUMN.board, winningCells: [] });
+    expect(getCellClassNames().join(' ')).not.toContain(DROPPING_CELL_CLASS_NAME);
+
+    boardModule.renderBoard({ board: NEW_GAME.board, winningCells: [] });
+    expect(getCellClassNames().join(' ')).not.toContain(DROPPING_CELL_CLASS_NAME);
+  });
+
+  it('numbers the winning cells, so that their rings appear one after the other', () => {
+    boardModule.renderBoard({ board: WON_GAME.board, winningCells: WON_GAME.winningCells });
+
+    expect(getCells().map((cellElem) => cellElem.style.getPropertyValue(STYLE_PROPERTIES.winIndex)))
+      .toEqual(['0', '0', '0', '1', '0', '0']);
+  });
+});
+
+describe('renderAim', () => {
+  /** @returns {string[]} The class names of the column buttons, left column first. */
+  const getPickerClassNames = () => getPickerAttributes('class');
+
+  /** @returns {string[][]} The row and the column of each cell where a token would land. */
+  const getLandingCells = () => getCells()
+    .filter((cellElem) => cellElem.classList.contains(AIM_CLASS_NAMES.landingCell))
+    .map(({ dataset }) => [dataset.row, dataset.column]);
+
+  /**
+   * Draws a game and aims at a column.
+   * @param {object} params
+   * @param {object} params.game - The game status.
+   * @param {number|null} params.columnIndex - The column aimed at.
+   */
+  const aim = ({ game, columnIndex }) => {
+    boardModule.renderBoard({ board: game.board, winningCells: game.winningCells });
+    boardModule.renderControlPanel(game);
+    boardModule.renderAim({ game, columnIndex });
+  };
+
+  it('shows the token over the column, the band behind it and the cell where it lands', () => {
+    aim({ game: GAME_WITH_FULL_COLUMN, columnIndex: 2 });
+
+    expect(getPickerClassNames()).toEqual([
+      COLUMN_PICKER_CLASS_NAME, COLUMN_PICKER_CLASS_NAME,
+      `${COLUMN_PICKER_CLASS_NAME} ${AIM_CLASS_NAMES.picker}`,
+    ]);
+    const boardElem = document.querySelector(SELECTORS.board);
+    expect(boardElem.classList.contains(AIM_CLASS_NAMES.board)).toBe(true);
+    expect(boardElem.style.getPropertyValue(STYLE_PROPERTIES.aimColumn)).toBe('2');
+    expect(getLandingCells()).toEqual([['1', '2']]);
+  });
+
+  it('moves the aim to another column', () => {
+    aim({ game: NEW_GAME, columnIndex: 0 });
+
+    boardModule.renderAim({ game: NEW_GAME, columnIndex: 1 });
+
+    expect(getLandingCells()).toEqual([['1', '1']]);
+    expect(getPickerClassNames()[0]).toBe(COLUMN_PICKER_CLASS_NAME);
+  });
+
+  it.each([
+    ['no column', NEW_GAME, null],
+    ['a full column', GAME_WITH_FULL_COLUMN, 1],
+    ['a column out of the board', NEW_GAME, 5],
+    ['a game that is over', WON_GAME, 2],
+  ])('shows no aim for %s', (_case, game, columnIndex) => {
+    aim({ game: NEW_GAME, columnIndex: 0 });
+
+    aim({ game, columnIndex });
+
+    expect(getPickerClassNames().join(' ')).not.toContain(AIM_CLASS_NAMES.picker);
+    expect(document.querySelector(SELECTORS.board).classList.contains(AIM_CLASS_NAMES.board))
+      .toBe(false);
+    expect(getLandingCells()).toEqual([]);
+  });
+
+  it('shows no aim before a game is shown', () => {
+    aim({ game: NEW_GAME, columnIndex: 0 });
+
+    boardModule.renderAim({ game: undefined, columnIndex: 0 });
+
+    expect(getLandingCells()).toEqual([]);
+  });
 });
 
 describe('renderControlPanel', () => {
@@ -192,7 +304,7 @@ describe('renderControlPanel', () => {
       (columnIndex) => getColumnLabel({ columnIndex, isFull: false }),
     ));
     expect(getPickerAttributes('aria-disabled')).toEqual(COLUMN_INDEXES.map(() => 'false'));
-    expect(getPanel().className).toBe(`${CURRENT_PLAYER_CLASS_PREFIX}red`);
+    expect(getPlayArea().className).toBe(`${CURRENT_PLAYER_CLASS_PREFIX}red`);
     expect(getPanel().getAttribute('aria-disabled')).toBe('false');
   });
 
@@ -209,7 +321,7 @@ describe('renderControlPanel', () => {
     boardModule.renderControlPanel(WON_GAME);
 
     expect(getPickerAttributes('aria-disabled')).toEqual(COLUMN_INDEXES.map(() => 'true'));
-    expect(getPanel().className).toBe('');
+    expect(getPlayArea().className).toBe('');
     expect(getPanel().getAttribute('aria-disabled')).toBe('true');
   });
 
@@ -237,6 +349,6 @@ describe('renderControlPanel', () => {
     expect(getPickerAttributes('tabindex')).toEqual(
       [TAB_INDEX.reachable, TAB_INDEX.skipped].map(String),
     );
-    expect(getPanel().className).toBe(`${CURRENT_PLAYER_CLASS_PREFIX}yellow`);
+    expect(getPlayArea().className).toBe(`${CURRENT_PLAYER_CLASS_PREFIX}yellow`);
   });
 });
