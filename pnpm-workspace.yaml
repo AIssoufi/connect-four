@@ -1,11 +1,3 @@
-# Only installs versions published at least 7 days ago (in minutes), so a compromised release is
-# usually found and pulled before it can reach the lockfile
-minimumReleaseAge: 10080
-# pnpm itself is pinned on purpose by the packageManager field of package.json: without this
-# exclusion, a local pnpm refuses to switch to a pinned version younger than 7 days
-minimumReleaseAgeExclude:
-  - pnpm
-  - '@pnpm/*'
 # A security fix that miniflare does not take yet: it pins an older undici exactly. Scoped to
 # miniflare, so that jsdom keeps the undici 8 it asks for. Remove it once the lockfile installs a
 # fixed version without it
