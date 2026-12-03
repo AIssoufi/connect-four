@@ -9,6 +9,7 @@ import { renderMessage } from './banner.js';
 import { renderAim, renderBoard, renderControlPanel } from './board.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown } from './keyboard.js';
 import { renderPlayerCards } from './players.js';
+import { startRules } from './rules-dialog.js';
 import { renderStatus } from './status.js';
 import { getMoveRefusal } from './texts.js';
 import { getNextPlayer, getPositionNumber } from './utils.js';
@@ -154,5 +155,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelector(SELECTORS.replayButton).addEventListener('click', startGame);
   document.querySelector(SELECTORS.message).addEventListener('click', onBannerClick);
   document.querySelector(SELECTORS.alert).addEventListener('click', onBannerClick);
+  startRules();
   startGame();
 });

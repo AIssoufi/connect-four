@@ -138,4 +138,23 @@ describe('the links of the home page', () => {
 
     expect(document.querySelector('.home-visual').getAttribute('aria-hidden')).toBe('true');
   });
+
+  it('open the rules from « Première fois ? Voir comment jouer », without leaving the page', async () => {
+    await loadPage();
+    const rulesButton = document.querySelector('.home-links [data-open-rules]');
+
+    rulesButton.click();
+
+    expect(rulesButton.tagName).toBe('BUTTON');
+    expect(rulesButton.textContent.trim()).toBe('Première fois\u00a0? Voir comment jouer');
+    expect(document.querySelector('.rules-dialog').hasAttribute('open')).toBe(true);
+  });
+
+  it('open the rules even on a page without the field of the nickname', async () => {
+    await loadPage({ html: '<button type="button" data-open-rules>Règles</button>' });
+
+    document.querySelector('[data-open-rules]').click();
+
+    expect(document.querySelector('.rules-dialog').hasAttribute('open')).toBe(true);
+  });
 });

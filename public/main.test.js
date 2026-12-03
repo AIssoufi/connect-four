@@ -213,6 +213,19 @@ describe('loading the page', () => {
     expect(getCellClassNames()).toEqual([]);
     expect(getPickers()).toEqual([]);
   });
+
+  it('opens the rules from « Règles » in the header, beside the board of the game', async () => {
+    await loadPageWithGame(NEW_GAME);
+    const rulesButton = document.querySelector('.site-header [data-open-rules]');
+
+    rulesButton.click();
+
+    expect(rulesButton.textContent.replace(/\s+/g, ' ').trim()).toBe('Règles du jeu');
+    expect(rulesButton.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(document.querySelector('.rules-dialog').hasAttribute('open')).toBe(true);
+    expect(getCellClassNames()).toEqual(EMPTY_BOARD_CLASS_NAMES);
+    expect(getPickerAttributes('tabindex')).toEqual(TAB_INDEXES_BY_FOCUSED_COLUMN[0]);
+  });
 });
 
 describe('moving between the columns with the keyboard', () => {

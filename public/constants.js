@@ -423,3 +423,135 @@ export const GAME_MESSAGE_SLOTS = {
   status: SELECTORS.message,
   alert: SELECTORS.alert,
 };
+
+/*
+ * The rules dialog (screens 14 and 15), which « Règles » in the header of the local game and
+ * « Première fois ? Voir comment jouer » on the home page open. `public/rules-dialog.js` builds it
+ * from these constants, the same on both pages.
+ */
+
+/** The attribute of the controls that open the rules dialog. */
+export const RULES_OPENER_SELECTOR = '[data-open-rules]';
+
+/** The French copy of the rules dialog. `{step}` and `{count}` number the step shown. */
+export const RULES_TEXTS = {
+  title: 'Comment jouer',
+  goal: 'Le but\u00a0: être le premier à aligner quatre jetons de sa couleur.',
+  close: 'Fermer',
+  keysIntro: 'Au clavier\u00a0:',
+  previousKey: '←',
+  nextKey: '→',
+  chooseKeys: 'choisir,',
+  playKey: 'Entrée',
+  play: 'jouer',
+  skip: 'Passer',
+  next: 'Suivant',
+  start: 'C’est parti',
+  stepCounter: 'Étape {step} sur {count}',
+  stepStatus: 'Étape {step} sur {count}\u00a0: {title}',
+};
+
+/** The tokens of the boards of the rules, written as text: `R` red, `Y` yellow, `.` empty. */
+export const BOARD_PICTURE_TOKENS = {
+  R: 'red',
+  Y: 'yellow',
+};
+
+/**
+ * The class names of a board drawn as a picture: the picture, then the column strip and the
+ * board of the game, whose classes draw it.
+ */
+export const BOARD_PICTURE_CLASS_NAMES = {
+  picture: 'board-picture',
+  strip: 'column-strip',
+  board: 'board',
+};
+
+/**
+ * The three steps of the rules, each with its board, top row first. The first step shows red
+ * aiming at the fourth column, where its token would land; its text on a phone says to touch the
+ * column. The second shows the four red tokens of a won line, the third a full board with no
+ * line, a draw.
+ */
+export const RULES_STEPS = [
+  {
+    title: 'Choisis une colonne',
+    text: 'Ton jeton tombe tout en bas, dans la première case libre.',
+    touchText: 'Touche une colonne\u00a0: ton jeton tombe tout en bas, dans la première case libre.',
+    picture: {
+      rows: ['.......', '.......', '.......', '.......', '...Y...', '..RY...'],
+      player: 'red',
+      aimColumn: 3,
+      landingCell: { row: 3, column: 3 },
+    },
+  },
+  {
+    title: 'Aligne-en quatre',
+    text: 'À l’horizontale, à la verticale ou en diagonale. Le premier qui y arrive gagne.',
+    picture: {
+      rows: ['.......', '.......', '.......', '.......', '..YY...', '.RRRRY.'],
+      winningCells: [
+        { row: 5, column: 1 },
+        { row: 5, column: 2 },
+        { row: 5, column: 3 },
+        { row: 5, column: 4 },
+      ],
+    },
+  },
+  {
+    title: 'Chacun son tour',
+    text: 'Rouge commence. Si le plateau se remplit sans alignement, c’est match nul.',
+    picture: {
+      rows: ['RRYYRRY', 'YYRRYYR', 'RRYYRRY', 'YYRRYYR', 'RRYYRRY', 'YYRRYYR'],
+    },
+  },
+];
+
+/** The class names of the parts of the rules dialog, which `public/rules.css` styles. */
+export const RULES_CLASS_NAMES = {
+  dialog: 'rules-dialog',
+  panel: 'rules-panel',
+  handle: 'rules-handle',
+  header: 'rules-header',
+  heading: 'rules-heading',
+  title: 'rules-title',
+  goal: 'rules-goal',
+  close: 'button button-secondary rules-close',
+  closeIcon: 'icon icon-small',
+  steps: 'rules-steps',
+  step: 'rules-step',
+  picture: 'rules-picture',
+  stepBody: 'rules-step-body',
+  counter: 'rules-counter',
+  stepHeading: 'rules-step-heading',
+  number: 'rules-number',
+  stepTitle: 'rules-step-title',
+  stepText: 'rules-step-text',
+  wideText: 'rules-text-wide',
+  touchText: 'rules-text-touch',
+  status: 'visually-hidden',
+  footer: 'rules-footer',
+  keys: 'rules-keys',
+  dots: 'rules-dots',
+  dot: 'rules-dot',
+  actions: 'rules-actions',
+  skip: 'button rules-skip',
+  next: 'button button-primary rules-next',
+  start: 'button button-primary rules-start',
+  current: 'is-current',
+};
+
+/** The ids of the rules dialog, which name it and describe it to screen readers. */
+export const RULES_IDS = {
+  title: 'rules-title',
+  goal: 'rules-goal',
+};
+
+/** The actions of the buttons of the rules dialog, in their `data-rules-action` attribute. */
+export const RULES_ACTIONS = {
+  close: 'close',
+  next: 'next',
+};
+
+/** The paths of the cross of « Fermer », drawn in a 24 px box. */
+export const CLOSE_ICON_PATHS = ['M6 6l12 12', 'M18 6 6 18'];

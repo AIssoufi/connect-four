@@ -138,6 +138,7 @@
   --shadow-card-active: 0 0 0 4px rgba(255, 210, 63, 0.08), 0 20px 40px rgba(0, 0, 0, 0.35);
   --shadow-card-lift: 0 20px 40px rgba(0, 0, 0, 0.35); /* the lift of --shadow-card-active, for a ring of any color */
   --shadow-dialog: 0 40px 80px rgba(0, 0, 0, 0.6);
+  --shadow-sheet: 0 -20px 60px rgba(0, 0, 0, 0.5); /* a bottom sheet, which rises from below */
 
   /*
    * The board at its full size, in pixels of the screens: a cell of 64, 78 from one cell to the
@@ -166,4 +167,6 @@
   --motion-win-ring: 300ms;
   --motion-win-stagger: 60ms;
   --motion-fast: 150ms;
+  --motion-dialog: 180ms; /* a dialog fades in and grows from 0.96 */
+  --motion-sheet: 240ms; /* a bottom sheet slides up */
 }

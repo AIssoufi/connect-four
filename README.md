@@ -31,6 +31,12 @@ With a mouse or the keyboard, the token of the player to play shows over the col
 and a dashed ring marks the cell where it would land. The tokens fall into their cell, and the
 four winning tokens light up one after the other, unless the system asks for reduced motion.
 
+« Règles » in the header of the game, or « Première fois ? Voir comment jouer » on the home page,
+opens the rules: three steps, each drawn on a small board, with the keys of the game. A phone
+shows them one at a time in a sheet at the bottom of the screen, with « Passer » and « Suivant ».
+« Fermer », Escape, « C’est parti » or a click beside the dialog closes it, and the focus goes
+back to the control that opened it.
+
 The page can also be played on a phone, with the keyboard alone and with a screen reader:
 
 - It fits a phone screen of 360 px wide, and a laptop screen keeps the whole board in view.
@@ -176,6 +182,11 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   API through `public/api.js`. These modules import their rules from `public/utils.js` and the
   winning cells from `public/winning-cells.js`, write their texts with `public/texts.js` from the
   copy of `public/constants.js`, and change a text with `public/dom.js`.
+- The local game and the home page build the rules dialog with `public/rules-dialog.js`, from
+  the copy and the steps of `public/constants.js`, the first time that a control with
+  `data-open-rules` opens it. `public/board-picture.js` draws the board of each step with the
+  classes of the board of the game, and `public/rules.css` styles the dialog
+  ([decision 0015](docs/decisions/0015-build-the-rules-dialog-from-one-module.md)).
 - The Worker answers `/online/new` and `/p/{code}` with `public/play.html`, which it fetches from
   the files through the `ASSETS` binding (`worker/playPage.js`), so the page keeps their headers.
   The page loads `public/play.js`, which creates or joins the game with `public/online-api.js`,
@@ -276,6 +287,9 @@ deployed to least recently.
   `public/status.test.js`, `public/players.test.js`, `public/banner.test.js`, `public/aim.test.js`,
   `public/keyboard.test.js`, `public/dom.test.js`), in a jsdom document;
 - the reading of a typed or pasted code (`public/code-entry.test.js`);
+- the rules dialog and the boards of its steps (`public/rules-dialog.test.js`,
+  `public/board-picture.test.js`), in a jsdom document, with and without the modal dialogs of a
+  browser;
 - the page scripts (`public/main.test.js`, `public/play.test.js`, `public/home.test.js`,
   `public/code.test.js`), each run on the elements of its page in a
   [jsdom](https://github.com/jsdom/jsdom) document with a fake `fetch`;
