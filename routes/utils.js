@@ -10,11 +10,63 @@ const {
   LAST_CLIENT_ERROR_STATUS,
   BODY_PARSER_ERROR_CODES,
   JSON_MEDIA_TYPE,
+  NOT_AN_OBJECT_MESSAGE,
 } = require('./constants/http');
 const {
   CONTENT_LENGTH_HEADER,
 } = require('./constants/headers');
 const { getClientNetworkKey } = require('./clientNetwork');
+const {
+  NICKNAME_MAX_LENGTH, NICKNAME_CONTROL_CHARACTERS,
+} = require('../worker/onlineConstants');
+
+/** Fewest characters of a nickname, once cleaned. */
+const NICKNAME_MIN_LENGTH = 1;
+
+/**
+ * Reads the nickname of the body of `POST /online` or `POST /online/{code}/join`: its control
+ * characters, such as a line feed, are taken out, then its spaces at both ends.
+ * @param {unknown} body - The parsed body, `undefined` when the request sent none.
+ * @returns {{ nickname: string | null } | { error: { code: string, message: string } }} The
+ *   nickname, `null` without a body or a `nickname`, or the code and the message that explain
+ *   what is wrong: a body that is not a JSON object, or a nickname that is not text of
+ *   `NICKNAME_MIN_LENGTH` to `NICKNAME_MAX_LENGTH` characters once cleaned.
+ * @example
+ * parseNicknameBody({ nickname: '  Ada ' }); // { nickname: 'Ada' }
+ */
+const parseNicknameBody = (body) => {
+  if (body === undefined) {
+    return { nickname: null };
+  }
+
+  const isJsonObject = typeof body === 'object' && body !== null && !Array.isArray(body);
+  if (!isJsonObject) {
+    return { error: { code: ERROR_CODES.INVALID_REQUEST, message: NOT_AN_OBJECT_MESSAGE } };
+  }
+
+  const { nickname } = body;
+  const hasNoNickname = nickname === undefined || nickname === null;
+  if (hasNoNickname) {
+    return { nickname: null };
+  }
+
+  const cleanNickname = typeof nickname === 'string'
+    ? nickname.replace(NICKNAME_CONTROL_CHARACTERS, '').trim()
+    : '';
+  // Counts the characters, not the UTF-16 units: an emoji is one character.
+  const { length } = [...cleanNickname];
+  const isValidLength = length >= NICKNAME_MIN_LENGTH && length <= NICKNAME_MAX_LENGTH;
+  if (!isValidLength) {
+    return {
+      error: {
+        code: ERROR_CODES.INVALID_NICKNAME,
+        message: `The nickname must be text of ${NICKNAME_MIN_LENGTH} to ${NICKNAME_MAX_LENGTH} characters.`,
+      },
+    };
+  }
+
+  return { nickname: cleanNickname };
+};
 
 /**
  * Reads and validates the JSON body of `POST /game/{gameId}/play`.
@@ -145,6 +197,7 @@ const isStartAllowed = async ({ limiter, clientIp }) => {
 
 module.exports = {
   parseMove,
+  parseNicknameBody,
   hasNonJsonBody,
   isExposedClientError,
   isParamDecodingError,

@@ -10,11 +10,19 @@
     "directory": "public"
   },
   "durable_objects": {
-    "bindings": [{ "name": "GAMES", "class_name": "Game" }]
+    "bindings": [
+      { "name": "GAMES", "class_name": "Game" },
+      // One instance per online game, named by its code, which both players reach.
+      { "name": "ONLINE_GAMES", "class_name": "OnlineGame" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Game"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Game"] },
+    { "tag": "v2", "new_sqlite_classes": ["OnlineGame"] }
+  ],
   // Limits the games that one client network (an IPv4 address or an IPv6 /64 prefix) starts
-  // with `POST /game`, per minute.
+  // with `POST /game`, or creates and joins with `POST /online` and `POST /online/{code}/join`, per
+  // minute.
   "ratelimits": [
     {
       "name": "GAME_START_LIMITER",
@@ -33,7 +41,10 @@
   // Each Preview gets its own Durable Object storage, so it never reads the production games.
   "previews": {
     "durable_objects": {
-      "bindings": [{ "name": "GAMES", "class_name": "Game" }]
+      "bindings": [
+        { "name": "GAMES", "class_name": "Game" },
+        { "name": "ONLINE_GAMES", "class_name": "OnlineGame" }
+      ]
     },
     // A namespace apart from production, whose counters all the Previews share.
     "ratelimits": [

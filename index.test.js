@@ -8,6 +8,7 @@ import Engine from './app/engine';
 import { DRAW_MOVES, RED_WINS_MOVES, readMoves } from './app/testMoves';
 import {
   OK_STATUS, CREATED_STATUS, BAD_REQUEST_STATUS, NOT_FOUND_STATUS, TOO_MANY_REQUESTS_STATUS,
+  UPGRADE_REQUIRED_STATUS,
 } from './routes/constants';
 import { GAME_ID_LENGTH, GAME_ID_PATTERN } from './worker/constants';
 
@@ -63,6 +64,7 @@ const NOT_FOUND_PAGE_STYLESHEETS = ['/tokens.css', '/style.css', '/not-found.css
 /** The API docs page, without and with its trailing slash: links resolve against either one. */
 const DOCS_PAGE_URLS = ['http://localhost/api/v1', 'http://localhost/api/v1/'];
 const GAME_NOT_FOUND = { status: NOT_FOUND_STATUS, body: { code: 'game_not_found', message: 'No game has this id.' } };
+const ONLINE_GAME_NOT_FOUND = { code: 'game_not_found', message: 'No online game has this code.' };
 /**
  * The `limit` of `GAME_START_LIMITER` in `wrangler.jsonc`: the starts of one client network per
  * minute. The tests that send no address share the one of the harness: keep their starts below.
@@ -186,7 +188,118 @@ describe('the Worker', () => {
 
   const getStatus = (gameId) => call({ route: `/game/${gameId}/status` });
 
-  beforeAll(() => harness.listen(), WORKER_START_TIMEOUT_MS);
+  /** The URL that the Worker listens on, for the WebSockets. */
+  let workerUrl;
+
+  /**
+   * Posts a JSON body to a route of the online games, from an address of its own.
+   * @param {object} params
+   * @param {string} params.route - The path.
+   * @param {object} [params.body] - The body, sent as JSON.
+   * @param {string} params.clientIp - The address of the visitor, apart from the start tests.
+   * @returns {Promise<{ status: number, body: object }>} The response.
+   */
+  const postOnline = ({ route, body = {}, clientIp }) => call({
+    route,
+    init: {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': clientIp },
+      body: JSON.stringify(body),
+    },
+  });
+
+  /**
+   * Opens the live socket of an online game through the Worker. Its messages wait in a queue,
+   * read one at a time, in the order they came.
+   * @param {string} code - The code of the game.
+   * @returns {Promise<object>} The client: `send`, `receive` (the next message), `close`, and
+   *   `closed`, which resolves with the code and the reason of the close.
+   */
+  const openLiveClient = async (code) => {
+    const url = new URL(`/online/${code}/live`, workerUrl);
+    url.protocol = 'ws:';
+    const socket = new WebSocket(url);
+    const queuedMessages = [];
+    const waitingReads = [];
+    socket.addEventListener('message', ({ data }) => {
+      const message = JSON.parse(data);
+      const read = waitingReads.shift();
+      if (read) {
+        read(message);
+        return;
+      }
+
+      queuedMessages.push(message);
+    });
+    const closed = new Promise((resolve) => {
+      socket.addEventListener('close', ({ code: closeCode, reason }) => {
+        resolve({ code: closeCode, reason });
+      });
+    });
+    await new Promise((resolve, reject) => {
+      socket.addEventListener('open', resolve, { once: true });
+      socket.addEventListener('error', reject, { once: true });
+    });
+
+    return {
+      send: (message) => socket.send(typeof message === 'string' ? message : JSON.stringify(message)),
+      receive: () => (queuedMessages.length > 0
+        ? Promise.resolve(queuedMessages.shift())
+        : new Promise((resolve) => { waitingReads.push(resolve); })),
+      close: () => socket.close(),
+      closed,
+    };
+  };
+
+  /**
+   * Creates an online game, joins it, then opens the live socket of both players, and reads the
+   * states that they bring.
+   * @param {string} clientIp - The address of both players.
+   * @returns {Promise<object>} The code, and the client of each seat: `red` and `yellow`.
+   */
+  const startOnlineGame = async (clientIp) => {
+    const { body: host } = await postOnline({ route: '/online', body: { nickname: 'Ada' }, clientIp });
+    const red = await openLiveClient(host.code);
+    red.send({ type: 'hello', seatKey: host.seatKey });
+    await red.receive();
+    const { body: guest } = await postOnline({
+      route: `/online/${host.code}/join`,
+      body: { nickname: 'Grace' },
+      clientIp,
+    });
+    await red.receive();
+    const yellow = await openLiveClient(host.code);
+    yellow.send({ type: 'hello', seatKey: guest.seatKey });
+    await Promise.all([red.receive(), yellow.receive()]);
+
+    return { code: host.code, red, yellow };
+  };
+
+  /**
+   * Plays moves through the live sockets, each by the client of its seat, and checks that both
+   * players get the same game after each one.
+   * @param {object} params
+   * @param {Record<string, object>} params.clients - The client of each seat.
+   * @param {string} params.moves - The moves, written as `R1 Y2`.
+   * @returns {Promise<object>} The last state that the yellow player got.
+   */
+  const playLiveMoves = ({ clients, moves }) => readMoves(moves).reduce(
+    (previous, { playerId, column }) => previous.then(async () => {
+      clients[playerId].send({ type: 'play', column });
+      const [redState, yellowState] = await Promise.all([
+        clients.red.receive(),
+        clients.yellow.receive(),
+      ]);
+      expect(redState.game).toEqual(yellowState.game);
+
+      return yellowState;
+    }),
+    Promise.resolve(),
+  );
+
+  beforeAll(async () => {
+    ({ url: workerUrl } = await harness.listen());
+  }, WORKER_START_TIMEOUT_MS);
 
   afterAll(() => harness.close());
 
@@ -405,5 +518,132 @@ describe('the Worker', () => {
     expect(page).toContain('<a href="/">Jouer une partie</a>');
     NOT_FOUND_PAGE_STYLESHEETS.forEach((route) => expect(page).toContain(`href="${route}"`));
     stylesheets.forEach(({ status }) => expect(status).toBe(OK_STATUS));
+  });
+
+  describe('online games', () => {
+    it('lets two players on two live sockets play until one wins', async () => {
+      const clientIp = '198.51.100.1';
+      const { body: host } = await postOnline({ route: '/online', body: { nickname: 'Ada' }, clientIp });
+      const red = await openLiveClient(host.code);
+      red.send({ type: 'hello', seatKey: host.seatKey });
+
+      expect(await red.receive()).toMatchObject({
+        type: 'state',
+        you: 'red',
+        players: { red: { nickname: 'Ada', online: true }, yellow: null },
+      });
+
+      const { status, body: guest } = await postOnline({
+        route: `/online/${host.code.toLowerCase()}/join`,
+        body: { nickname: 'Grace' },
+        clientIp,
+      });
+
+      expect(status).toBe(OK_STATUS);
+      expect(await red.receive()).toMatchObject({
+        players: { yellow: { nickname: 'Grace', online: false } },
+      });
+
+      const yellow = await openLiveClient(host.code);
+      yellow.send({ type: 'hello', seatKey: guest.seatKey });
+
+      expect(await yellow.receive()).toMatchObject({ you: 'yellow', game: { ...NEW_GAME_STATUS } });
+      expect(await red.receive()).toMatchObject({ players: { yellow: { online: true } } });
+
+      red.send({ type: 'aim', column: 4 });
+      yellow.send({ type: 'play', column: 1 });
+
+      expect(await yellow.receive()).toEqual({ type: 'aim', seat: 'red', column: 4 });
+      expect(await yellow.receive()).toEqual({ type: 'error', code: 'not_your_turn' });
+
+      const lastState = await playLiveMoves({ clients: { red, yellow }, moves: RED_WINS_MOVES });
+
+      expect(lastState).toMatchObject({
+        type: 'state',
+        you: 'yellow',
+        game: { state: 'won', winner: 'red', endReason: 'alignment' },
+        score: { red: 1, yellow: 0 },
+        round: 1,
+      });
+      expect((await call({ route: `/online/${host.code}` })).body.state).toBe('won');
+      red.close();
+      yellow.close();
+    });
+
+    it('keeps the seats of the live sockets while their Durable Object hibernates', async () => {
+      const { code, red, yellow } = await startOnlineGame('198.51.100.2');
+      await playLiveMoves({ clients: { red, yellow }, moves: 'R4 Y4' });
+
+      await harness.getWorker().evictDurableObject('OnlineGame', {
+        name: code,
+        webSockets: 'hibernate',
+      });
+      const lastState = await playLiveMoves({ clients: { red, yellow }, moves: 'R3' });
+
+      expect(lastState.game.lastPlayerWhoPlayed).toBe('red');
+      expect(lastState.game.tokens).toEqual({ red: 19, yellow: 20 });
+      red.close();
+      yellow.close();
+    });
+
+    it('answers the pings itself, and shows the host that the guest left', async () => {
+      const { red, yellow } = await startOnlineGame('198.51.100.3');
+
+      red.send('{"type":"ping"}');
+
+      expect(await red.receive()).toEqual({ type: 'pong' });
+
+      yellow.close();
+
+      expect(await red.receive()).toMatchObject({
+        players: { red: { online: true }, yellow: { nickname: 'Grace', online: false } },
+      });
+      red.close();
+    });
+
+    it('closes a live socket without the key of a seat, or whose first message is no hello', async () => {
+      const { body: host } = await postOnline({ route: '/online', clientIp: '198.51.100.4' });
+      const withWrongKey = await openLiveClient(host.code);
+      const withoutHello = await openLiveClient(host.code);
+
+      withWrongKey.send({ type: 'hello', seatKey: 'A'.repeat(43) });
+      withoutHello.send({ type: 'play', column: 4 });
+
+      expect(await withWrongKey.closed).toEqual({ code: 4001, reason: 'seat_key_invalid' });
+      expect(await withoutHello.closed).toEqual({ code: 4001, reason: 'hello_required' });
+    });
+
+    it('closes the live sockets of an online game once its Durable Object deleted it', async () => {
+      const { code, red, yellow } = await startOnlineGame('198.51.100.5');
+      const env = await harness.getWorker().getEnv();
+
+      // The alarm that `StoredOnlineGame` schedules runs `deleteGame()`, which RPC can call.
+      await env.ONLINE_GAMES.get(env.ONLINE_GAMES.idFromName(code)).deleteGame();
+
+      const deleted = { code: 4004, reason: 'game_not_found' };
+      expect(await red.closed).toEqual(deleted);
+      expect(await yellow.closed).toEqual(deleted);
+      expect(await call({ route: `/online/${code}` })).toEqual({
+        status: NOT_FOUND_STATUS,
+        body: ONLINE_GAME_NOT_FOUND,
+      });
+    });
+
+    it('answers 404 to an upgrade for a code that no game has, and 426 to a GET without one', async () => {
+      const { body: host } = await postOnline({ route: '/online', clientIp: '198.51.100.6' });
+
+      const upgrade = await harness.fetch('/online/ZZZZZZ/live', { headers: { Upgrade: 'websocket' } });
+      const plainGet = await call({ route: `/online/${host.code}/live` });
+
+      expect(upgrade.status).toBe(NOT_FOUND_STATUS);
+      expect(await upgrade.json()).toEqual(ONLINE_GAME_NOT_FOUND);
+      expect(plainGet).toEqual({
+        status: UPGRADE_REQUIRED_STATUS,
+        body: {
+          code: 'upgrade_required',
+          message: 'This route opens a WebSocket: send Upgrade: websocket.',
+        },
+      });
+    });
   });
 });

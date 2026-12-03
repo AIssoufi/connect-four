@@ -2,6 +2,7 @@
 const express = require('express');
 const { ERROR_CODES } = require('../app/constants');
 const createGameRouter = require('./index');
+const createOnlineGameRouter = require('./online');
 const { isExposedClientError, getClientErrorCode } = require('./utils');
 const {
   NOT_FOUND_STATUS,
@@ -31,19 +32,21 @@ const {
 const NOT_FOUND_PAGE = require('./notFoundPage');
 
 /**
- * Builds the Express app of the API: the `/game` routes, a 404 for any other path (an HTML page
- * when `Accept` prefers it, as a browser does, JSON otherwise), and an error handler that answers
- * JSON without the stack trace. Every answer sends
+ * Builds the Express app of the API: the `/game` routes, the `/online` routes, a 404 for any other
+ * path (an HTML page when `Accept` prefers it, as a browser does, JSON otherwise), and an error
+ * handler that answers JSON without the stack trace. Every answer sends
  * `X-Content-Type-Options: nosniff`, `Strict-Transport-Security: max-age=31536000`,
  * `Permissions-Policy` and `Cross-Origin-Opener-Policy: same-origin`. The Worker
  * serves the files of `public/` before any request reaches this app.
  * @param {object} params
  * @param {import('../worker/createGameStore').GameStore} params.games - The games to serve.
+ * @param {import('../worker/createOnlineGameStore').OnlineGameStore} [params.onlineGames] - The
+ *   online games to serve. Without them, `/online` is not served.
  * @param {object} [params.startLimiter] - The Rate Limiting binding that limits the games each
- *   visitor starts. Without it, starts are not limited.
+ *   visitor starts or joins. Without it, nothing is limited.
  * @returns {express.Express} The app, ready to listen.
  */
-const createApp = ({ games, startLimiter }) => {
+const createApp = ({ games, onlineGames, startLimiter }) => {
   const app = express();
   app.disable('x-powered-by');
 
@@ -57,6 +60,9 @@ const createApp = ({ games, startLimiter }) => {
   });
 
   app.use('/game', createGameRouter({ games, startLimiter }));
+  if (onlineGames) {
+    app.use('/online', createOnlineGameRouter({ onlineGames, startLimiter }));
+  }
 
   app.use((req, res) => {
     res.vary(ACCEPT_HEADER);

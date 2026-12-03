@@ -278,6 +278,15 @@ export const UNSUPPORTED_FORMAT_MESSAGE = 'Format de requête refusé par le ser
 /** The message shown when the page calls an address or a method that the API does not serve. */
 export const UNKNOWN_ROUTE_MESSAGE = 'Adresse inconnue du serveur\u00a0: rechargez la page.';
 
+/** The message shown when both seats of the online game are taken. */
+export const GAME_FULL_MESSAGE = 'Cette partie a déjà deux joueurs\u00a0: demandez un nouveau code.';
+
+/** The message shown when the server refuses the nickname. */
+export const INVALID_NICKNAME_MESSAGE = 'Pseudo refusé\u00a0: choisissez-en un de 1 à 20 caractères.';
+
+/** The message shown when the live connection of an online game cannot open. */
+export const UPGRADE_REQUIRED_MESSAGE = 'Connexion en direct impossible\u00a0: rechargez la page.';
+
 /**
  * The message of each error code that the API sends in a `4xx` body: the `ERROR_CODES` of
  * `app/constants.js`, which `public/api/v1/openapi.yaml` describes.
@@ -300,6 +309,9 @@ export const ERROR_MESSAGES_BY_CODE = {
   route_not_found: UNKNOWN_ROUTE_MESSAGE,
   method_not_allowed: UNKNOWN_ROUTE_MESSAGE,
   too_many_starts: TOO_MANY_STARTS_MESSAGE,
+  game_full: GAME_FULL_MESSAGE,
+  invalid_nickname: INVALID_NICKNAME_MESSAGE,
+  upgrade_required: UPGRADE_REQUIRED_MESSAGE,
 };
 
 /** The HTTP statuses of the API that the page explains, from `routes/constants/http.js`. */

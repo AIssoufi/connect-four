@@ -201,3 +201,25 @@ for the files the page loads; the tests come from `pnpm vitest run` and the vuln
 `pnpm audit`, after `pnpm install --frozen-lockfile` on Node.js 24.22.0.
 
 Decision: [0010. Split the page script into ES modules, without a build step](decisions/0010-split-the-page-script-into-es-modules-without-a-build-step.md)
+
+## 2026: online games between two devices
+
+Both players of a game shared one device. A host can now create an online game, share its code
+of 6 characters, and play it against a guest on another device, each one their own color: an
+`OnlineGame` Durable Object per code holds the game and the WebSockets of both players, through
+which the moves, the aim and the presence go at once
+([#157](https://github.com/AIssoufi/connect-four/issues/157)). The page plays it in a later step.
+
+| Figure | Before (`7e1d5c4`) | After |
+| --- | --- | --- |
+| Devices per game | 1 | 1, or 2 for an online game |
+| Durable Object classes | 1 | 2 |
+| Routes of the API | 3 | 6, and the live socket |
+| Tests | 866, in 28 files | 1093, in 35 files |
+| Uploaded bundle | 1205.97 KiB, 306.62 KiB gzipped | 1241.20 KiB, 313.55 KiB gzipped |
+| Vulnerabilities of `pnpm audit` | 0 | 0 |
+
+How it was measured: `pnpm test`, `wrangler deploy --dry-run` and `pnpm audit`, after
+`pnpm install --frozen-lockfile` on Node.js 26.14.0, as the decision details.
+
+Decision: [0012. Play online through one Durable Object per code](decisions/0012-play-online-through-one-durable-object-per-code.md)

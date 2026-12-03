@@ -76,6 +76,12 @@ const ERROR_CODES = Object.freeze({
   METHOD_NOT_ALLOWED: 'method_not_allowed',
   /** The client network of the visitor started too many games. */
   TOO_MANY_STARTS: 'too_many_starts',
+  /** Both seats of the online game are taken. */
+  GAME_FULL: 'game_full',
+  /** The nickname is not text of 1 to `NICKNAME_MAX_LENGTH` characters once trimmed. */
+  INVALID_NICKNAME: 'invalid_nickname',
+  /** The live route of an online game takes a WebSocket upgrade only. */
+  UPGRADE_REQUIRED: 'upgrade_required',
 });
 
 module.exports = {

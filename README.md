@@ -46,8 +46,10 @@ The page can also be played on a phone, with the keyboard alone and with a scree
   [Cloudflare Worker](https://developers.cloudflare.com/workers/) with the `nodejs_compat` flag.
 - Each game lives in its own [Durable Object](https://developers.cloudflare.com/durable-objects/),
   which deletes it 7 days after its start or its last move.
-- A rate limit lets each client network (an IPv4 address or an IPv6 /64 prefix) start 20
-  games a minute.
+- An online game, played from two devices, lives in a Durable Object of its own too, named by
+  its code, and its moves go through a WebSocket.
+- A rate limit lets each client network (an IPv4 address or an IPv6 /64 prefix) start, create or
+  join 20 games a minute.
 - The page is plain HTML, CSS and JavaScript, with no build step.
 - [Vitest](https://vitest.dev/) runs the tests, ESLint 10 and Redocly CLI lint the code and the
   OpenAPI document, and GitHub Actions runs them on every pull request.
@@ -58,7 +60,8 @@ The page can also be played on a phone, with the keyboard alone and with a scree
 ## API docs
 
 `/api/v1/` shows the docs of the API with Swagger UI, from the OpenAPI 3.1 document
-`public/api/v1/openapi.yaml`. Keep that document in step with the routes of `routes/index.js`.
+`public/api/v1/openapi.yaml`. Keep that document in step with the routes of `routes/index.js` and
+`routes/online.js`.
 
 The page loads Swagger UI from jsDelivr, at the version of the `swagger-ui-dist` devDependency of
 `package.json`, which Dependabot bumps in a pull request of its own. That pull request fails
@@ -92,6 +95,25 @@ header that lists its methods. `OPTIONS` on a route returns `204` with the same 
 
 Every `4xx` body carries a `code` from a fixed list, for a client to test, next to a `message` in
 English, which may change. The OpenAPI document lists and describes each code.
+
+## Online game API
+
+An online game lets two players play from two devices, each one their own color.
+
+- `POST /online`, with an optional `{ "nickname": "Ada" }` of 1 to 20 characters, creates a game.
+  It returns `201 { "code": "K7M2QX", "seat": "red", "seatKey": "..." }`: the code to share, and
+  the key of the red seat, which plays first.
+- `GET /online/{code}` returns the state of the game and its players, with whether each one is
+  online.
+- `POST /online/{code}/join` gives the yellow seat and its key to the guest, or returns
+  `409 { "code": "game_full", "message": "..." }` once a guest took it.
+- `GET /online/{code}/live` opens the WebSocket through which each player proves their seat with
+  its key, then plays, aims and sees the moves of the other.
+
+The code takes letters in either case. Only its player receives a seat key, once: the server
+keeps its hash alone. Creating and joining count against the limit of 20 games a minute, and a
+game is deleted 7 days after its creation, its join or its last move.
+[docs/online-protocol.md](docs/online-protocol.md) describes the messages of the WebSocket.
 
 ## Architecture
 
@@ -128,11 +150,16 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   (`worker/Game.js`), which saves its moves and plays them again in the engine of `app/` when it
   wakes up. The engine does not depend on Express or on Cloudflare. An alarm of the Durable
   Object deletes the game 7 days after its start or its last move.
+- Each online game lives in its own `OnlineGame` Durable Object (`worker/OnlineGame.js`), named
+  by its code, which keeps its seats and its moves (`worker/StoredOnlineGame.js`) and holds the
+  WebSockets of both players with the hibernation API (`worker/liveRoom.js`). `index.js` sends
+  the WebSocket upgrades to it before Express.
 - The [Rate Limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
-  `GAME_START_LIMITER` counts the games that each client network starts.
+  `GAME_START_LIMITER` counts the games that each client network starts, creates or joins.
 
 [docs/decisions/0002](docs/decisions/0002-host-on-a-cloudflare-worker-with-durable-objects.md)
-explains these choices.
+and [docs/decisions/0012](docs/decisions/0012-play-online-through-one-durable-object-per-code.md)
+explain these choices.
 
 ## Run locally
 
