@@ -375,7 +375,7 @@ export const MESSAGE_BANNERS = {
   [TOO_MANY_STARTS_MESSAGE]: { tone: MESSAGE_TONES.warning, action: null },
 };
 
-/** The id of the icon of each tone of a message banner, in the icons of `index.html`. */
+/** The id of the icon of each tone of a message banner, in the icons of `local.html`. */
 export const MESSAGE_ICON_IDS = {
   [MESSAGE_TONES.warning]: '#icon-warning',
   [MESSAGE_TONES.danger]: '#icon-danger',

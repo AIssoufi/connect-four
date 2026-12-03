@@ -2,7 +2,7 @@
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
-import pageHtml from './index.html?raw';
+import pageHtml from './local.html?raw';
 import {
   AIM_CLASS_NAMES, CELL_CLASS_NAME, CONNECTION_ERROR_MESSAGE, CURRENT_PLAYER_CLASS_PREFIX,
   DRAW_DETAIL_TEXT, DROPPING_CELL_CLASS_NAME, ERROR_MESSAGES_BY_CODE, GAME_NOT_FOUND_MESSAGE,
@@ -87,7 +87,7 @@ const settle = () => new Promise((resolve) => {
 });
 
 /**
- * Puts the elements of `index.html` in the document, without its script, then loads `main.js`
+ * Puts the elements of `local.html` in the document, without its script, then loads `main.js`
  * as a new module, with a new state, and runs what it does once the page is loaded. Its
  * `DOMContentLoaded` listener is called directly: an event would also run the listeners of the
  * modules loaded by the previous tests.

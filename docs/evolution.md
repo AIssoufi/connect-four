@@ -247,3 +247,25 @@ How it was measured: `pnpm test`, `wrangler deploy --dry-run` and `pnpm audit`, 
 loads, fonts included, as the decision details.
 
 Decision: [0013. Serve the online page from one file at two paths](decisions/0013-serve-the-online-page-from-one-file-at-two-paths.md)
+
+## 2026: the home page and the page of a code
+
+The address of the site opened the local game, and a player reached an online game only by its
+address. `/` is now a home page that offers the two ways to play and keeps a nickname on the
+device; the local game moves to `/local`, and `/code` joins a game by its code, typed in six
+tiles or pasted, whole or in a link ([#159](https://github.com/AIssoufi/connect-four/issues/159)).
+The files of `public/` serve the three pages by their names, without a line of the Worker.
+
+| Figure | Before (`eb687f3`) | After |
+| --- | --- | --- |
+| Pages | 2 | 4 |
+| Weight of the home page | none | 256,118 bytes in 17 files, 192,794 gzipped |
+| Weight of the page of a code | none | 237,978 bytes in 18 files, 188,748 gzipped |
+| Weight of the local page | 282,875 bytes in 24 files, 201,766 gzipped | 283,694 bytes in 24 files, 201,959 gzipped |
+| Tests | 1326, in 42 files | 1401, in 45 files |
+| Uploaded bundle | 1242.28 KiB, 313.83 KiB gzipped | 1242.35 KiB, 313.86 KiB gzipped |
+| Vulnerabilities of `pnpm audit` | 0 | 0 |
+
+How it was measured: as in the previous step, on Node.js 26.14.0.
+
+Decision: [0014. Type the code in one field drawn as six tiles](decisions/0014-type-the-code-in-one-field-drawn-as-six-tiles.md)

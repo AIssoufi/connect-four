@@ -1,7 +1,8 @@
 /*
- * The constants of the page of online games, play.html: its routes, its live socket, its timings,
- * its storage, its structure and its French copy. public/constants.js holds those that the local
- * game shares with it, so that the local game loads none of these.
+ * The constants of the pages of online games: play.html, with its routes, its live socket, its
+ * timings, its storage, its structure and its French copy, and code.html, which joins a game by
+ * its code. public/constants.js holds those that the local game shares with them, so that the
+ * local game loads none of these.
  */
 import { PLAYER_CARD_CLASS_NAMES } from './constants.js';
 
@@ -24,10 +25,19 @@ export const PLAY_PATH_PREFIX = '/p/';
 export const HOME_PATH = '/';
 
 /**
- * A code of an online game once upper-cased: 6 characters of the alphabet of
- * `worker/onlineConstants.js`, which leaves out `0`, `O`, `1`, `I` and `L`.
+ * The characters of a code of an online game: the alphabet of `worker/onlineConstants.js`, which
+ * leaves out `0`, `O`, `1`, `I` and `L`, since they read alike.
  */
-export const ONLINE_CODE_PATTERN = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/;
+export const ONLINE_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+
+/** The number of characters of a code of an online game. */
+export const ONLINE_CODE_LENGTH = 6;
+
+/** A code of an online game once upper-cased. */
+export const ONLINE_CODE_PATTERN = new RegExp(`^[${ONLINE_CODE_ALPHABET}]{${ONLINE_CODE_LENGTH}}$`);
+
+/** The code at the end of a link to an online game, such as `https://…/p/K7M2QX`. */
+export const LINK_CODE_PATTERN = /\/p\/([A-Za-z0-9]+)/;
 
 /** The seats of an online game: the host plays red, the guest yellow. */
 export const SEATS = {
@@ -269,3 +279,26 @@ export const OPPONENT_LEFT_TITLE = '{name} s’est déconnecté';
 
 /** The message shown when a move cannot reach the server while the page reconnects. */
 export const MOVE_NOT_SENT_MESSAGE = 'Connexion perdue\u00a0: rejoue ce coup une fois reconnecté.';
+
+/** The elements of the page that joins an online game by its code (screen 19). */
+export const CODE_PAGE_SELECTORS = {
+  form: '#code-form',
+  input: '#code-input',
+  tile: '.code-tile',
+  pasteButton: '#paste-code',
+  submitButton: '#join-code',
+  message: '#code-message',
+};
+
+/** The classes of a tile of the code: a typed character, and the tile that the next one fills. */
+export const CODE_TILE_CLASS_NAMES = {
+  filled: 'is-filled',
+  current: 'is-current',
+  caret: 'has-caret',
+};
+
+/** The message shown when the browser does not let the page read the clipboard. */
+export const PASTE_FAILED_MESSAGE = 'Impossible de lire le presse-papiers\u00a0: colle le code dans le champ.';
+
+/** The message shown when the clipboard holds no character of a code. */
+export const NO_CODE_IN_CLIPBOARD_MESSAGE = 'Le presse-papiers ne contient aucun code.';

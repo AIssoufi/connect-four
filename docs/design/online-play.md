@@ -27,9 +27,10 @@ step:
 | `/code` | `public/code.html` | 19 join by code |
 | `/p/{code}` | `public/play.html`, served by the Worker | 08 join, 09 invite, 10 to 13, 16 to 18, 20 |
 
-Workers Static Assets serves `local.html` at `/local` by itself. `/online/new` and `/p/{code}`
-have no file of their own: the Worker answers both with `play.html`, through an `ASSETS` binding
-(`"binding": "ASSETS"` in the `assets` block of `wrangler.jsonc`), as decision 0013 records.
+Workers Static Assets serves `index.html` at `/`, `local.html` at `/local` and `code.html` at
+`/code` by itself, as decision 0014 records. `/online/new` and `/p/{code}` have no file of their
+own: the Worker answers both with `play.html`, through an `ASSETS` binding (`"binding": "ASSETS"`
+in the `assets` block of `wrangler.jsonc`), as decision 0013 records.
 `play.html` reads the path: at `/online/new` it creates the game, then replaces the address with
 `/p/{code}`, so a reload finds the game instead of creating another one; at `/p/{code}` it reads
 the code.

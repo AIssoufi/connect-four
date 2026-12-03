@@ -1,7 +1,8 @@
 /**
- * The 404 page of a browser, in French like the game: what happened, with links to the game and
- * to the API docs. Static and without a script, it reuses the tokens, the stylesheet and the icon
- * of the game, by absolute paths since it answers any unknown path. `not-found.css` lays it out.
+ * The 404 page of a browser, in French like the game: what happened, with links to the home page,
+ * to the game on one screen and to the API docs. Static and without a script, it reuses the
+ * tokens, the stylesheet and the icon of the game, by absolute paths since it answers any unknown
+ * path. `not-found.css` lays it out.
  */
 const NOT_FOUND_PAGE = `<!DOCTYPE html>
 <html lang="fr">
@@ -26,7 +27,8 @@ const NOT_FOUND_PAGE = `<!DOCTYPE html>
     <h2>Page introuvable</h2>
     <p>Aucune page ne se trouve à cette adresse. Elle a peut-être été mal saisie.</p>
     <ul>
-      <li><a href="/">Jouer une partie</a></li>
+      <li><a href="/">Retourner à l'accueil</a></li>
+      <li><a href="/local">Jouer sur cet écran</a></li>
       <li><a href="/api/v1/">Lire la documentation de l'API</a></li>
     </ul>
   </main>
