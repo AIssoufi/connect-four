@@ -31,16 +31,25 @@ const renderStatusTokens = (players) => {
  * @param {object} params.game - The game status that the API returned.
  * @param {string} [params.statusText] - The status to show instead of the one of `getStatusText`,
  *   such as the name of a player of an online game.
+ * @param {string} [params.moveNumberText] - The line above the status to show instead of the one
+ *   of `getMoveNumberText`, such as for an online game that a player quit.
+ * @param {string} [params.detailText] - The line under the status to show instead of the one of
+ *   `getStatusDetail`.
  */
-export const renderStatus = ({ game, statusText = getStatusText(game) }) => {
+export const renderStatus = ({
+  game,
+  statusText = getStatusText(game),
+  moveNumberText = getMoveNumberText(game),
+  detailText = getStatusDetail(game),
+}) => {
   const isKnownState = Object.values(GAME_STATES).includes(game?.state);
   if (isKnownState) {
     document.body.setAttribute(GAME_STATE_ATTRIBUTE, game.state);
   } else {
     document.body.removeAttribute(GAME_STATE_ATTRIBUTE);
   }
-  setText({ selector: SELECTORS.moveNumber, text: getMoveNumberText(game) });
+  setText({ selector: SELECTORS.moveNumber, text: moveNumberText });
   renderStatusTokens(getStatusPlayers(game));
   setText({ selector: SELECTORS.status, text: statusText });
-  setText({ selector: SELECTORS.detail, text: getStatusDetail(game) });
+  setText({ selector: SELECTORS.detail, text: detailText });
 };

@@ -76,6 +76,11 @@
       <path d="m16 17 5-5-5-5"/>
       <path d="M21 12H9"/>
     </symbol>
+    <symbol id="icon-opponent-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/>
+      <path d="m9 16-4-4 4-4"/>
+      <path d="M5 12h10"/>
+    </symbol>
     <symbol id="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M18 6 6 18"/>
       <path d="m6 6 12 12"/>
@@ -121,10 +126,10 @@
         <svg class="icon icon-small" aria-hidden="true" focusable="false"><use href="#icon-close"/></svg>
         <span class="button-label">Annuler</span>
       </a>
-      <a id="leave-game" class="button button-secondary header-button" href="/" hidden>
+      <button id="leave-game" class="button button-secondary header-button" type="button" aria-haspopup="dialog" data-open-quit hidden>
         <svg class="icon icon-small" aria-hidden="true" focusable="false"><use href="#icon-exit"/></svg>
         <span class="button-label">Quitter la partie</span>
-      </a>
+      </button>
     </div>
   </header>
 
@@ -250,6 +255,9 @@
 
   <main id="game" class="game online-game" data-view-name="game" hidden>
     <div class="game-status">
+      <span id="forfeit-icon" class="forfeit-icon" aria-hidden="true">
+        <svg class="icon" focusable="false"><use href="#icon-opponent-left"/></svg>
+      </span>
       <p id="move-number" class="eyebrow"></p>
       <div class="status-live" aria-live="polite">
         <h1 class="status-title">
@@ -278,6 +286,7 @@
             <span class="button-label">Proposer une revanche</span>
           </button>
           <button id="cancel-rematch" class="text-button cancel-rematch" type="button" hidden>Annuler</button>
+          <a id="new-online-game" class="button button-primary end-button new-online-game" href="/online/new">Nouvelle partie à distance</a>
         </div>
         <p id="rematch-note" class="rematch-note"></p>
       </div>
@@ -354,11 +363,23 @@
       On attend son retour
     </p>
     <div class="dialog-actions">
-      <a class="button button-secondary dialog-button" href="/">Quitter la partie</a>
+      <button class="button button-secondary dialog-button" type="button" aria-haspopup="dialog" data-open-quit>Quitter la partie</button>
       <button id="resend-link" class="button button-primary dialog-button" type="button" autofocus>
         <svg class="icon icon-small" aria-hidden="true" focusable="false"><use href="#icon-copy"/></svg>
         <span class="button-label">Renvoyer le lien</span>
       </button>
+    </div>
+  </dialog>
+  <dialog id="quit-dialog" class="online-dialog quit-dialog" role="alertdialog" aria-labelledby="quit-dialog-title" aria-describedby="quit-dialog-text">
+    <span class="sheet-handle" aria-hidden="true"></span>
+    <span class="dialog-icon danger-icon" aria-hidden="true">
+      <svg class="icon" focusable="false"><use href="#icon-exit"/></svg>
+    </span>
+    <h2 id="quit-dialog-title" class="dialog-title">Quitter la partie&nbsp;?</h2>
+    <p id="quit-dialog-text" class="dialog-text"></p>
+    <div class="dialog-actions">
+      <button id="stay-in-game" class="button button-primary dialog-button" type="button" autofocus>Rester</button>
+      <a id="confirm-quit" class="button button-danger dialog-button" href="/">Quitter</a>
     </div>
   </dialog>
   <script type="module" src="/play.js"></script>

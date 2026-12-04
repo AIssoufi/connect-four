@@ -46,10 +46,11 @@ const isAimColumn = (column) => column === null || isValidColumnNumber(column);
 
 /**
  * Runs the live sockets of an online game: the `hello` that gives each socket its seat, the
- * presence of the seats, the aim of the player to play, the moves and the rematch. A socket keeps
- * in its attachment the seat of its `hello` and the round it came in, so that it keeps them while
- * the Durable Object hibernates, and its seat follows the colors that swap at each round. A seat
- * is online while one of its sockets is open. See `docs/online-protocol.md`.
+ * presence of the seats, the aim of the player to play, the moves, the rematch and the quit. A
+ * socket keeps in its attachment the seat of its `hello` and the round it came in, so that it
+ * keeps them while the Durable Object hibernates, and its seat follows the colors that swap at
+ * each round. A seat is online while one of its sockets is open, until its player quits. See
+ * `docs/online-protocol.md`.
  * @param {object} params
  * @param {() => import('./StoredOnlineGame')} params.getGame - Gives the game of the object, which
  *   changes when it is deleted.
@@ -61,15 +62,28 @@ const isAimColumn = (column) => column === null || isValidColumnNumber(column);
 const createLiveRoom = ({ getGame, getSockets }) => {
   /**
    * @param {LiveSocket} socket - A socket.
-   * @returns {string | null} Its seat in the round being played, `null` before its `hello`.
+   * @returns {string | null} The seat that its `hello` proved, in the colors of the round being
+   *   played, `null` before its `hello`.
    */
-  const getSeat = (socket) => {
+  const getProvedSeat = (socket) => {
     const attachment = socket.deserializeAttachment();
     if (!attachment?.seat) {
       return null;
     }
 
     return getGame().getCurrentSeat({ seat: attachment.seat, round: attachment.round });
+  };
+
+  /**
+   * @param {LiveSocket} socket - A socket.
+   * @returns {string | null} Its seat in the round being played, `null` before its `hello` and
+   *   once its player quit the game.
+   */
+  const getSeat = (socket) => {
+    const seat = getProvedSeat(socket);
+    const hasQuit = seat !== null && seat === getGame().getQuitter();
+
+    return hasQuit ? null : seat;
   };
 
   /**
@@ -262,12 +276,38 @@ const createLiveRoom = ({ getGame, getSockets }) => {
     getSeatedSockets().forEach((seatedSocket) => send(seatedSocket, message));
   };
 
+  /**
+   * Ends the game on the quit of a seat: every socket of that seat closes, and the other seat gets
+   * the round won by forfeit. A refusal goes to the socket alone.
+   * @param {object} params
+   * @param {LiveSocket} params.socket - The socket that quits.
+   * @param {string} params.seat - Its seat.
+   * @returns {Promise<void>} Resolves once the quit is run or refused.
+   */
+  const quit = async ({ socket, seat }) => {
+    const result = await getGame().quit({ seat });
+    if (!result) {
+      return;
+    }
+
+    if (result.refusal) {
+      sendError(socket, result.refusal.code);
+      return;
+    }
+
+    getSockets()
+      .filter((quitterSocket) => getProvedSeat(quitterSocket) === seat)
+      .forEach((quitterSocket) => close(quitterSocket, LIVE_CLOSES.SEAT_QUIT));
+    broadcastState();
+  };
+
   return {
     getOnlineSeats,
     broadcastState,
 
     /**
-     * Handles a message of a socket: its `hello` first, then `aim`, `play` and `rematch`.
+     * Handles a message of a socket: its `hello` first, then `aim`, `play`, `rematch` and
+     * `quit`.
      * @param {object} params
      * @param {LiveSocket} params.socket - The socket.
      * @param {unknown} params.message - The message, a string for a text message.
@@ -290,6 +330,9 @@ const createLiveRoom = ({ getGame, getSockets }) => {
           return;
         case LIVE_MESSAGE_TYPES.REMATCH:
           await rematch({ socket, seat, action: parsedMessage.action });
+          return;
+        case LIVE_MESSAGE_TYPES.QUIT:
+          await quit({ socket, seat });
           return;
         default:
           sendError(socket, LIVE_ERROR_CODES.INVALID_MESSAGE);

@@ -1,7 +1,7 @@
 import { PLAYER_CLASS_SUFFIX, PLAYER_COLOR_NAMES, PLAYER_TOKEN_CLASS_SUFFIX } from './constants.js';
 import {
-  ONLINE_CLASS_NAMES, ONLINE_SELECTORS, ONLINE_VIEW_ATTRIBUTE, ONLINE_VIEWS, PRESENCE_TEXTS,
-  ROUND_RESULT_ATTRIBUTE, SEATS,
+  END_REASON_ATTRIBUTE, END_REASONS, ONLINE_CLASS_NAMES, ONLINE_SELECTORS, ONLINE_VIEW_ATTRIBUTE,
+  ONLINE_VIEWS, PRESENCE_TEXTS, ROUND_RESULT_ATTRIBUTE, SEATS,
 } from './online-constants.js';
 import { setText } from './dom.js';
 import {
@@ -46,7 +46,7 @@ export const showView = (view) => {
     viewElem.toggleAttribute('hidden', !isView);
   });
   toggleShown({ selector: ONLINE_SELECTORS.cancelLink, isShown: view === ONLINE_VIEWS.invite });
-  toggleShown({ selector: ONLINE_SELECTORS.leaveLink, isShown: view === ONLINE_VIEWS.game });
+  toggleShown({ selector: ONLINE_SELECTORS.leaveButton, isShown: view === ONLINE_VIEWS.game });
 };
 
 /**
@@ -171,15 +171,21 @@ export const renderTouchHint = (text) => {
 };
 
 /**
- * Opens the dialog that says that the opponent left, as a modal one where the browser can.
- * @param {string} title - The title of the dialog, which names the opponent.
+ * @param {string} selector - The selector of a dialog.
+ * @returns {boolean} Whether the page has the dialog and it is open.
  */
-export const openOpponentDialog = (title) => {
-  const dialogElem = document.querySelector(ONLINE_SELECTORS.opponentDialog);
-  const isOpen = dialogElem?.hasAttribute('open') ?? true;
-  if (isOpen) return;
+export const isDialogOpen = (selector) => document.querySelector(selector)?.hasAttribute('open')
+  ?? false;
 
-  setText({ selector: ONLINE_SELECTORS.opponentDialogTitle, text: title });
+/**
+ * Opens a dialog as a modal one where the browser can, which keeps the focus inside and closes it
+ * on Escape, unless it is open already or the page does not have it.
+ * @param {string} selector - The selector of the dialog.
+ */
+const openDialog = (selector) => {
+  const dialogElem = document.querySelector(selector);
+  if (!dialogElem || isDialogOpen(selector)) return;
+
   if (typeof dialogElem.showModal === 'function') {
     dialogElem.showModal();
   } else {
@@ -187,17 +193,66 @@ export const openOpponentDialog = (title) => {
   }
 };
 
-/** Closes the dialog that says that the opponent left, when it is open. */
-export const closeOpponentDialog = () => {
-  const dialogElem = document.querySelector(ONLINE_SELECTORS.opponentDialog);
-  const isOpen = dialogElem?.hasAttribute('open') ?? false;
-  if (!isOpen) return;
+/**
+ * Closes a dialog, when it is open.
+ * @param {string} selector - The selector of the dialog.
+ */
+const closeDialog = (selector) => {
+  if (!isDialogOpen(selector)) return;
 
+  const dialogElem = document.querySelector(selector);
   if (typeof dialogElem.close === 'function') {
     dialogElem.close();
   } else {
     dialogElem.removeAttribute('open');
   }
+};
+
+/**
+ * Opens the dialog that says that the opponent left.
+ * @param {string} title - The title of the dialog, which names the opponent.
+ */
+export const openOpponentDialog = (title) => {
+  if (isDialogOpen(ONLINE_SELECTORS.opponentDialog)) return;
+
+  setText({ selector: ONLINE_SELECTORS.opponentDialogTitle, text: title });
+  openDialog(ONLINE_SELECTORS.opponentDialog);
+};
+
+/** Closes the dialog that says that the opponent left, when it is open. */
+export const closeOpponentDialog = () => closeDialog(ONLINE_SELECTORS.opponentDialog);
+
+/**
+ * Opens the confirmation of the quit (screen 18), a bottom sheet on a narrow screen.
+ * @param {string} text - Its text, which names the opponent.
+ */
+export const openQuitDialog = (text) => {
+  setText({ selector: ONLINE_SELECTORS.quitDialogText, text });
+  openDialog(ONLINE_SELECTORS.quitDialog);
+};
+
+/** Closes the confirmation of the quit, when it is open. */
+export const closeQuitDialog = () => closeDialog(ONLINE_SELECTORS.quitDialog);
+
+/**
+ * Names why the round ended on the body, which the stylesheet reads, such as to show the end of
+ * a game that a player quit, under an icon in the color of the winner.
+ * @param {object} [game] - The game of the `state` message, whose `endReason` is one of
+ *   `END_REASONS`; any other value, such as `null` while the round goes on, takes the
+ *   attribute away.
+ */
+export const renderEndReason = (game) => {
+  const endReason = game?.endReason;
+  const isKnownReason = Object.values(END_REASONS).includes(endReason);
+  if (isKnownReason) {
+    document.body.setAttribute(END_REASON_ATTRIBUTE, endReason);
+  } else {
+    document.body.removeAttribute(END_REASON_ATTRIBUTE);
+  }
+  setPlayerClass({
+    elem: document.querySelector(ONLINE_SELECTORS.forfeitIcon),
+    seat: game?.winner,
+  });
 };
 
 /**

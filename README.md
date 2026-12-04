@@ -76,6 +76,10 @@ game.
   « Proposer une revanche » sends the offer, which « Annuler » takes back; the other player
   reads it with « Accepter » and « Non merci ». The next round plays on the same code, colors
   swapped, so the player who played yellow plays red and starts, and the score stays.
+- « Quitter la partie » in the header asks first, in a dialog or a bottom sheet on a phone.
+  « Quitter » leads home, and the other player wins the round by forfeit, which the score
+  counts: their page says so, and offers « Nouvelle partie à distance ». The game then takes no
+  more moves, and the key of the player who quit no longer opens it.
 - « Règles » in the header opens the rules, as in the local game.
 - The keyboard and screen readers play as in the local game, and screen readers announce each
   step of the rematch.
@@ -200,9 +204,9 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   WebSocket with `public/live-client.js`, and draws its views with `public/online-views.js`, its
   player cards with `public/online-players.js` and its texts with `public/online-texts.js`. It
   reuses the board, the status, the cards, the messages and the rules dialog of the local game,
-  and `public/online.css` styles its views, the end of a round and the rematch included. Its
-  constants and its copy live in `public/online-constants.js`, apart from `public/constants.js`,
-  so the local game loads none of its modules.
+  and `public/online.css` styles its views, the end of a round, the rematch and the quit
+  included. Its constants and its copy live in `public/online-constants.js`, apart from
+  `public/constants.js`, so the local game loads none of its modules.
 - `public/tokens.css` holds the design tokens (fonts, colors, radii, shadows, board geometry and
   motion) and `public/style.css` lays out the page from them, as described by the screens of
   [docs/design/](docs/design/README.md). The fonts are served from `public/fonts/`, under the SIL
@@ -216,15 +220,17 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   by its code, which keeps its seats, its moves, its rounds and its score
   (`worker/StoredOnlineGame.js`) and holds the WebSockets of both players with the hibernation
   API (`worker/liveRoom.js`). A rematch swaps its seats, and each socket reads its seat of the
-  current round from the round it opened in. `index.js` sends the WebSocket upgrades to it before
+  current round from the round it opened in. A quit gives the round to the other seat by forfeit,
+  and drops the key of the seat that quit. `index.js` sends the WebSocket upgrades to it before
   Express.
 - The [Rate Limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
   `GAME_START_LIMITER` counts the games that each client network starts, creates or joins.
 
 [docs/decisions/0002](docs/decisions/0002-host-on-a-cloudflare-worker-with-durable-objects.md),
 [docs/decisions/0012](docs/decisions/0012-play-online-through-one-durable-object-per-code.md),
-[docs/decisions/0013](docs/decisions/0013-serve-the-online-page-from-one-file-at-two-paths.md)
-and [docs/decisions/0016](docs/decisions/0016-swap-the-seats-for-a-rematch-on-the-same-code.md)
+[docs/decisions/0013](docs/decisions/0013-serve-the-online-page-from-one-file-at-two-paths.md),
+[docs/decisions/0016](docs/decisions/0016-swap-the-seats-for-a-rematch-on-the-same-code.md)
+and [docs/decisions/0017](docs/decisions/0017-end-an-online-game-that-a-player-quits-by-forfeit.md)
 explain these choices.
 
 ## Run locally
@@ -304,7 +310,7 @@ deployed to least recently.
   [jsdom](https://github.com/jsdom/jsdom) document with a fake `fetch`;
 - the whole Worker (`index.test.js`), run in the local Workers runtime by `createTestHarness` of
   Wrangler, with its files and its Durable Objects: two WebSocket clients play an online game to
-  a win, then a rematch;
+  a win, then a rematch, and one of them quits a game that the other wins by forfeit;
 - the commit message checks, which call Git.
 
 They need Node.js 22.22.2+, 24.15+ or 26+ (the `engines` field of `package.json`): the versions

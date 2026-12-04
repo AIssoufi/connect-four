@@ -677,6 +677,29 @@ describe('the Worker', () => {
       yellow.close();
     });
 
+    it('ends an online game when a player quits, which the other one wins by forfeit', async () => {
+      const { code, red, yellow } = await startOnlineGame('198.51.100.8');
+      await playLiveMoves({ clients: { red, yellow }, moves: 'R4 Y4' });
+
+      red.send({ type: 'quit' });
+
+      expect(await red.closed).toEqual({ code: 4001, reason: 'seat_quit' });
+      expect(await yellow.receive()).toMatchObject({
+        type: 'state',
+        you: 'yellow',
+        game: {
+          state: 'won', winner: 'yellow', endReason: 'forfeit', winningCells: [],
+        },
+        players: { red: { nickname: 'Ada', online: false }, yellow: { online: true } },
+        score: { red: 0, yellow: 1 },
+      });
+
+      const summary = await harness.fetch(`/online/${code}`);
+
+      expect(await summary.json()).toMatchObject({ state: 'won' });
+      yellow.close();
+    });
+
     it('answers the pings itself, and shows the host that the guest left', async () => {
       const { red, yellow } = await startOnlineGame('198.51.100.3');
 

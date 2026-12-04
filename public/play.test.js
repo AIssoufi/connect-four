@@ -9,7 +9,7 @@ import {
 } from './constants.js';
 import {
   COPY_FAILED_MESSAGE, MOVE_NOT_SENT_MESSAGE, OPPONENT_LEFT_DIALOG_DELAY_MS,
-  REMATCH_NOT_SENT_MESSAGE, STORAGE_KEYS,
+  QUIT_NOT_SENT_MESSAGE, REMATCH_NOT_SENT_MESSAGE, STORAGE_KEYS,
 } from './online-constants.js';
 import FakeSocket from './test-utils/fake-socket.js';
 
@@ -1049,5 +1049,225 @@ describe('the end of a round', () => {
     document.querySelector('#decline-rematch').click();
 
     expect(getSent(socket, 'rematch').map(({ action }) => action)).toEqual(['accept', 'decline']);
+  });
+});
+
+describe('quitting a game', () => {
+  /** The game of a round that the opponent of red quit: red wins by forfeit. */
+  const RED_WINS_BY_FORFEIT = {
+    state: 'won', winner: 'red', winningCells: [], endReason: 'forfeit',
+  };
+
+  /**
+   * Opens the confirmation of the quit from « Quitter la partie » in the header.
+   * @returns {HTMLElement} The confirmation.
+   */
+  const openQuitDialog = () => {
+    document.querySelector('#leave-game').click();
+    return document.querySelector('#quit-dialog');
+  };
+
+  /**
+   * Clicks « Quitter », whose link the test keeps from leaving the page, once the page handled the
+   * click.
+   * @returns {boolean} Whether the page kept the link from leaving it.
+   */
+  const clickConfirmQuit = () => {
+    const linkElem = document.querySelector('#confirm-quit');
+    let isKeptByPage = false;
+    const keepPage = (event) => {
+      isKeptByPage = event.defaultPrevented;
+      event.preventDefault();
+    };
+    linkElem.addEventListener('click', keepPage);
+    linkElem.click();
+    linkElem.removeEventListener('click', keepPage);
+    return isKeptByPage;
+  };
+
+  it('asks first, naming the opponent, and goes on with « Rester »', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    const leaveElem = document.querySelector('#leave-game');
+    leaveElem.focus();
+
+    const dialogElem = openQuitDialog();
+
+    expect(leaveElem.tagName).toBe('BUTTON');
+    expect(dialogElem.hasAttribute('open')).toBe(true);
+    expect(getText('#quit-dialog-title')).toBe('Quitter la partie\u00a0?');
+    expect(getText('#quit-dialog-text'))
+      .toBe('Karim sera prévenu et gagnera par abandon. Cette partie ne pourra pas reprendre.');
+
+    document.querySelector('#stay-in-game').click();
+
+    expect(dialogElem.hasAttribute('open')).toBe(false);
+    expect(document.activeElement).toBe(leaveElem);
+    expect(getSent(socket, 'quit')).toEqual([]);
+    expect(readKeptSeat()).not.toBeNull();
+  });
+
+  it('gives the focus back once the browser closes it, such as on Escape', async () => {
+    await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    const dialogElem = openQuitDialog();
+
+    dialogElem.removeAttribute('open');
+    dialogElem.dispatchEvent(new Event('close'));
+
+    expect(document.activeElement).toBe(document.querySelector('#leave-game'));
+  });
+
+  it('keeps the focus on the end of the round when the confirmation that it closed says so', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    const dialogElem = openQuitDialog();
+    socket.receive(buildState({ you: 'red', players: GUEST_AWAY, game: RED_WINS_BY_FORFEIT }));
+
+    dialogElem.dispatchEvent(new Event('close'));
+
+    expect(document.activeElement).toBe(document.querySelector('#new-online-game'));
+  });
+
+  it('names the guest by their color without a nickname', async () => {
+    await loadSeatedPage({
+      seat: 'red',
+      state: buildState({ you: 'red', players: { ...BOTH_ONLINE, yellow: { nickname: null, online: true } } }),
+    });
+
+    openQuitDialog();
+
+    expect(getText('#quit-dialog-text')).toMatch(/^Jaune sera prévenu/);
+  });
+
+  it('quits with « Quitter »: sends the quit, forgets the seat, and lets the link lead home', async () => {
+    const socket = await loadSeatedPage({ seat: 'yellow', state: buildState({ you: 'yellow' }) });
+    openQuitDialog();
+
+    const isKeptByPage = clickConfirmQuit();
+
+    expect(getSent(socket, 'quit')).toEqual([{ type: 'quit' }]);
+    expect(readKeptSeat()).toBeNull();
+    expect(socket.readyState).toBe(3);
+    expect(isKeptByPage).toBe(false);
+    expect(document.querySelector('#confirm-quit').getAttribute('href')).toBe('/');
+  });
+
+  it('stays when the quit cannot be sent while the socket reopens, and says why', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    socket.readyState = 3;
+    const dialogElem = openQuitDialog();
+
+    const isKeptByPage = clickConfirmQuit();
+
+    expect(isKeptByPage).toBe(true);
+    expect(dialogElem.hasAttribute('open')).toBe(false);
+    expect(getText(SELECTORS.message)).toBe(QUIT_NOT_SENT_MESSAGE);
+    expect(readKeptSeat()).not.toBeNull();
+    expect(document.activeElement).toBe(document.querySelector('#leave-game'));
+  });
+
+  it('opens from the dialog of an absent opponent, which closes first', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    vi.useFakeTimers();
+    socket.receive(buildState({ you: 'red', players: GUEST_AWAY }));
+    vi.advanceTimersByTime(OPPONENT_LEFT_DIALOG_DELAY_MS);
+    const opponentDialogElem = document.querySelector('#opponent-dialog');
+
+    opponentDialogElem.querySelector('[data-open-quit]').click();
+
+    expect(opponentDialogElem.hasAttribute('open')).toBe(false);
+    expect(document.querySelector('#quit-dialog').hasAttribute('open')).toBe(true);
+
+    document.querySelector('#stay-in-game').click();
+
+    expect(document.activeElement).toBe(document.querySelector('#leave-game'));
+  });
+
+  it('closes once the round ends meanwhile, and gives the focus to « Proposer une revanche »', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    const dialogElem = openQuitDialog();
+
+    socket.receive(buildState({
+      you: 'red',
+      board: [['red', 0, 0], ['red', 'yellow', 0]],
+      lastPlayerWhoPlayed: 'red',
+      game: {
+        state: 'won', winner: 'red', winningCells: [], endReason: 'alignment',
+      },
+    }));
+
+    expect(dialogElem.hasAttribute('open')).toBe(false);
+    expect(document.activeElement).toBe(document.querySelector('#rematch-button'));
+    expect(document.body.getAttribute('data-end-reason')).toBe('alignment');
+  });
+
+  it('shows the win of the player whose opponent quit (screen 17)', async () => {
+    await loadSeatedPage({
+      seat: 'red',
+      state: buildState({
+        you: 'red',
+        players: GUEST_AWAY,
+        board: BOARD_AFTER_RED_MOVE,
+        lastPlayerWhoPlayed: 'red',
+        game: RED_WINS_BY_FORFEIT,
+        score: { red: 1, yellow: 0 },
+      }),
+    });
+
+    expect(getText('#move-number')).toBe('Partie terminée');
+    expect(getText(SELECTORS.status)).toBe('Karim a quitté la partie');
+    expect(getText('#game-detail')).toBe('Tu gagnes par abandon. La victoire compte dans votre score.');
+    expect(document.body.getAttribute('data-end-reason')).toBe('forfeit');
+    expect(document.body.dataset.result).toBe('win');
+    expect(document.querySelector('#forfeit-icon').classList.contains('red-player')).toBe(true);
+    expect(document.querySelector('#score-pill').hidden).toBe(true);
+    expect(document.querySelector('#new-online-game').getAttribute('href')).toBe('/online/new');
+    expect(document.querySelector('#opponent-dialog').hasAttribute('open')).toBe(false);
+  });
+
+  it('closes its own confirmation when the opponent quits first, and focuses a new game', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    const dialogElem = openQuitDialog();
+
+    socket.receive(buildState({ you: 'red', players: GUEST_AWAY, game: RED_WINS_BY_FORFEIT }));
+
+    expect(dialogElem.hasAttribute('open')).toBe(false);
+    expect(document.activeElement).toBe(document.querySelector('#new-online-game'));
+  });
+
+  it('closes its confirmation once the player quit from another tab', async () => {
+    fetchApi.mockResolvedValueOnce(respond({
+      body: { code: CODE, state: 'won', players: BOTH_ONLINE },
+    }));
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    const dialogElem = openQuitDialog();
+
+    socket.drop(4001);
+    await settle();
+
+    expect(dialogElem.hasAttribute('open')).toBe(false);
+    expect(readKeptSeat()).toBeNull();
+    expect(getView()).toBe('unavailable');
+  });
+
+  it('takes the reason of the end away once a new round starts', async () => {
+    const socket = await loadSeatedPage({
+      seat: 'red', state: buildState({ you: 'red', game: { state: 'draw', endReason: 'draw' } }),
+    });
+
+    expect(document.body.getAttribute('data-end-reason')).toBe('draw');
+
+    socket.receive(buildState({ you: 'yellow', round: 2 }));
+
+    expect(document.body.hasAttribute('data-end-reason')).toBe(false);
+  });
+
+  it.each([
+    ['an unknown reason', 'resigned'],
+    ['a reason that is not text', 3],
+  ])('names no end for %s', async (_case, endReason) => {
+    await loadSeatedPage({
+      seat: 'red', state: buildState({ you: 'red', game: { state: 'draw', endReason } }),
+    });
+
+    expect(document.body.hasAttribute('data-end-reason')).toBe(false);
   });
 });

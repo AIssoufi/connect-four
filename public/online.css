@@ -971,3 +971,136 @@
     width: min(100%, 440px);
   }
 }
+
+/*
+ * Quitting a game (screens 17 and 18). « Quitter la partie » asks first, in a dialog that becomes
+ * a bottom sheet on a narrow screen, whose « Quitter » takes the danger tone. The player whose
+ * opponent quit reads it under an icon in their color, with « Nouvelle partie à distance » in
+ * place of the rematch, and the board keeps its tokens bright: no line won.
+ */
+.button-danger {
+  border-color: color-mix(in srgb, var(--color-danger) 50%, transparent);
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  color: var(--color-danger-text);
+  font-weight: 700;
+}
+
+.danger-icon {
+  border-color: color-mix(in srgb, var(--color-danger) 45%, transparent);
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  color: var(--color-danger);
+}
+
+.quit-dialog[open] {
+  animation: quit-dialog-in var(--motion-dialog) ease-out;
+}
+
+.sheet-handle {
+  display: none;
+}
+
+@keyframes quit-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes quit-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.forfeit-icon {
+  display: none;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--player-color, var(--color-yellow)) 45%, transparent);
+  background: color-mix(in srgb, var(--player-color, var(--color-yellow)) 12%, transparent);
+  color: var(--player-color, var(--color-yellow));
+  place-items: center;
+}
+
+.forfeit-icon .icon {
+  width: 28px;
+  height: 28px;
+}
+
+[data-end-reason="forfeit"] .forfeit-icon {
+  display: grid;
+}
+
+[data-end-reason="forfeit"] .status-trophy,
+[data-end-reason="forfeit"] .rematch-button,
+[data-end-reason="forfeit"] .rematch-note {
+  display: none;
+}
+
+/* The line under the status says that the player wins by forfeit, unlike a line that won. */
+[data-end-reason="forfeit"] .online-game .status-detail {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  line-height: 1.5;
+}
+
+[data-end-reason="forfeit"] .cell:not(.winning-cell) .token {
+  opacity: 1;
+}
+
+/* The opponent left for good: the connection no longer matters, and « Connexion interrompue »
+ * would read as a fault of the network. */
+[data-view="game"][data-end-reason="forfeit"] .connection-pill {
+  display: none;
+}
+
+.new-online-game {
+  display: none;
+}
+
+[data-end-reason="forfeit"] .new-online-game {
+  display: inline-flex;
+}
+
+@media (max-width: 599px) {
+  .quit-dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    padding: 12px 24px 28px;
+    border-width: 1px 0 0;
+    border-radius: var(--radius-3xl) var(--radius-3xl) 0 0;
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .quit-dialog[open] {
+    animation: quit-sheet-in var(--motion-sheet) ease-out;
+  }
+
+  .sheet-handle {
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin-bottom: 8px;
+    border-radius: 3px;
+    background: var(--color-handle);
+  }
+
+  /* Screen 17 puts « Nouvelle partie à distance » first, above « Retour à l’accueil ». */
+  [data-end-reason="forfeit"] .new-online-game {
+    order: -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quit-dialog[open] {
+    animation: none;
+  }
+}

@@ -102,6 +102,7 @@ describe('StoredOnlineGame', () => {
         round: 1,
         wins: { red: 0, yellow: 0 },
         rematchOfferedBy: null,
+        quitBy: null,
       });
       expect(JSON.stringify(record)).not.toContain(seatKey);
     });
@@ -602,6 +603,157 @@ describe('StoredOnlineGame', () => {
 
         expect(game.getCurrentSeat({ seat: 'red', round: 1 })).toBe('red');
       });
+    });
+  });
+
+  describe('quit', () => {
+    /** The board after `R4 Y4 R5`, top row first. */
+    const BOARD_AFTER_THREE_MOVES = [
+      [0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 'yellow', 0, 0, 0],
+      [0, 0, 0, 'red', 'red', 0, 0],
+    ];
+
+    /**
+     * Creates a full game where red, the host, and yellow played three moves.
+     * @returns {Promise<{ game: StoredOnlineGame, host: object, guest: object }>} The game and
+     *   both seats with their keys.
+     */
+    const createPlayingGame = async () => {
+      const fullGame = await createFullGame();
+      await playMoves({ game: fullGame.game, moves: 'R4 Y4 R5' });
+      scheduleDeletion.mockClear();
+
+      return fullGame;
+    };
+
+    it('gives no game a quit', async () => {
+      expect(await createGame().quit({ seat: 'red' })).toBeNull();
+    });
+
+    it.each([
+      ['red', 'yellow'],
+      ['yellow', 'red'],
+    ])('lets %s quit, so that %s wins the round by forfeit', async (seat, winner) => {
+      const { game } = await createPlayingGame();
+
+      const result = await game.quit({ seat });
+
+      expect(result).toEqual({ game: game.getGame() });
+      expect(game.getGame()).toEqual(expect.objectContaining({
+        state: 'won',
+        winner,
+        winningCells: [],
+        endReason: 'forfeit',
+        board: BOARD_AFTER_THREE_MOVES,
+      }));
+      expect(game.getQuitter()).toBe(seat);
+      expect(game.getScore()).toEqual({ red: 0, yellow: 0, [winner]: 1 });
+      expect(game.isRoundOver()).toBe(true);
+      expect(scheduleDeletion).toHaveBeenCalledWith(START_TIME_MS + GAME_TTL_MS);
+    });
+
+    it('stops the key of the player who quit, and keeps their nickname', async () => {
+      const { game, host, guest } = await createPlayingGame();
+
+      await game.quit({ seat: 'red' });
+
+      expect(await game.findSeat(host.seatKey)).toBeNull();
+      expect(await game.findSeat(guest.seatKey)).toBe('yellow');
+      expect(game.getPlayers()).toEqual({
+        red: { nickname: 'Ada', online: false },
+        yellow: { nickname: 'Grace', online: false },
+      });
+      expect(game.getSummary().state).toBe('won');
+    });
+
+    it('takes no more moves, aims or rematches', async () => {
+      const { game } = await createPlayingGame();
+      await game.quit({ seat: 'yellow' });
+      scheduleDeletion.mockClear();
+
+      expect(await game.play({ seat: 'yellow', column: 4 }))
+        .toEqual({ refusal: { code: 'game_over' } });
+      expect(await game.play({ seat: 'red', column: 4 }))
+        .toEqual({ refusal: { code: 'game_over' } });
+      expect(game.isTurnOf('yellow')).toBe(false);
+      expect(await game.rematch({ seat: 'red', action: 'offer' }))
+        .toEqual({ refusal: { code: 'game_over' } });
+      expect(game.getGame().board).toEqual(BOARD_AFTER_THREE_MOVES);
+      expect(scheduleDeletion).not.toHaveBeenCalled();
+    });
+
+    it('refuses a quit before the guest joins with waiting_for_opponent', async () => {
+      const game = createGame();
+      await game.create({ code: CODE });
+
+      expect(await game.quit({ seat: 'red' }))
+        .toEqual({ refusal: { code: 'waiting_for_opponent' } });
+      expect(game.getQuitter()).toBeNull();
+    });
+
+    it.each([
+      ['won', RED_WINS_MOVES],
+      ['a draw', DRAW_MOVES],
+    ])('refuses a quit once the round is %s with game_over, without saving it', async (_case, moves) => {
+      const { game } = await createFullGame();
+      await playMoves({ game, moves });
+      const gameBefore = game.getGame();
+      scheduleDeletion.mockClear();
+
+      expect(await game.quit({ seat: 'yellow' })).toEqual({ refusal: { code: 'game_over' } });
+      expect(game.getGame()).toEqual(gameBefore);
+      expect(game.getQuitter()).toBeNull();
+      expect(scheduleDeletion).not.toHaveBeenCalled();
+    });
+
+    it('refuses a second quit with game_over', async () => {
+      const { game } = await createPlayingGame();
+      await game.quit({ seat: 'red' });
+
+      expect(await game.quit({ seat: 'yellow' })).toEqual({ refusal: { code: 'game_over' } });
+      expect(game.getQuitter()).toBe('red');
+    });
+
+    it('adds the forfeit to the rounds won before, in a later round', async () => {
+      const { game, host } = await createFullGame();
+      await playMoves({ game, moves: RED_WINS_MOVES });
+      await game.rematch({ seat: 'red', action: 'offer' });
+      await game.rematch({ seat: 'yellow', action: 'accept' });
+      await playMoves({ game, moves: 'R4' });
+
+      await game.quit({ seat: 'red' });
+
+      expect(game.getGame().winner).toBe('yellow');
+      expect(game.getScore()).toEqual({ red: 0, yellow: 2 });
+      expect(await game.findSeat(host.seatKey)).toBe('yellow');
+    });
+
+    it('keeps the forfeit once its Durable Object is evicted', async () => {
+      const { game, host } = await createPlayingGame();
+      await game.quit({ seat: 'red' });
+
+      const reloadedGame = createGame();
+
+      expect(reloadedGame.getGame()).toEqual(game.getGame());
+      expect(reloadedGame.getScore()).toEqual({ red: 0, yellow: 1 });
+      expect(await reloadedGame.findSeat(host.seatKey)).toBeNull();
+    });
+
+    it('reads a record saved before the quits as a game that nobody quit', async () => {
+      const { game } = await createPlayingGame();
+      const { quitBy, ...oldRecord } = storage.get(ONLINE_GAME_STORAGE_KEY);
+      storage.put(ONLINE_GAME_STORAGE_KEY, oldRecord);
+
+      const oldGame = createGame();
+
+      expect(quitBy).toBeNull();
+      expect(oldGame.getQuitter()).toBeNull();
+      expect(oldGame.getGame()).toEqual(game.getGame());
+      expect(await oldGame.quit({ seat: 'yellow' })).toEqual({ game: oldGame.getGame() });
     });
   });
 });

@@ -83,6 +83,26 @@ describe('renderStatus', () => {
     expect(getStatusTokenClassNames()).toEqual(['token status-token yellow-token']);
   });
 
+  it('shows the eyebrow and the detail it is given, such as for a win by forfeit', () => {
+    renderStatus({
+      game: { ...WON_GAME, winningCells: [] },
+      statusText: 'Karim a quitté la partie',
+      moveNumberText: 'Partie terminée',
+      detailText: 'Tu gagnes par abandon.',
+    });
+
+    expect(getText(SELECTORS.moveNumber)).toBe('Partie terminée');
+    expect(getText(SELECTORS.status)).toBe('Karim a quitté la partie');
+    expect(getText(SELECTORS.detail)).toBe('Tu gagnes par abandon.');
+    expect(document.body.getAttribute('data-state')).toBe('won');
+  });
+
+  it('writes an empty detail it is given', () => {
+    renderStatus({ game: WON_GAME, detailText: '' });
+
+    expect(getText(SELECTORS.detail)).toBe('');
+  });
+
   it('keeps the tokens drawn while they name the same players', () => {
     renderStatus({ game: PLAYING_GAME });
     const tokenElem = document.querySelector(SELECTORS.statusTokens).firstElementChild;
