@@ -151,6 +151,20 @@
   text-decoration: underline;
 }
 
+/* « Première fois ? Voir comment jouer », a button that opens the rules, drawn as a link. */
+.home-link-secondary {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.home-link-secondary:hover {
+  color: var(--color-text);
+}
+
 /*
  * A board of a game won by yellow, on a diagonal, which says what the game is. It is drawn by the
  * classes of the board of the game, at its own width.

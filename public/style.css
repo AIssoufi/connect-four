@@ -264,11 +264,13 @@ p {
 }
 
 /*
- * The lengths of a board, from its width: the game sets the width of its board, and so does the
- * board that the home page shows. Each length scales with the width, from its full size.
+ * The lengths of a board, from its width: the game sets the width of its board, and so do the
+ * board that the home page shows and the boards of the rules. Each length scales with the width,
+ * from its full size.
  */
 .game,
-.board-preview {
+.board-preview,
+.board-picture {
   --board-unit: calc(var(--board-width) / var(--board-full-width));
   --cell-size: calc(var(--board-unit) * var(--cell-full-size));
   --cell-pitch: calc(var(--board-unit) * var(--cell-full-pitch));

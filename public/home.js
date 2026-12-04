@@ -1,4 +1,5 @@
 import { ONLINE_SELECTORS } from './online-constants.js';
+import { startRules } from './rules-dialog.js';
 import { readNickname, saveNickname } from './seat-store.js';
 
 /**
@@ -9,8 +10,12 @@ const onNicknameInput = (event) => {
   saveNickname({ nickname: event.target.value });
 };
 
-/** Fills in the nickname that this device kept, and keeps the one that the player types. */
+/**
+ * Lets « Première fois ? Voir comment jouer » open the rules, fills in the nickname that this
+ * device kept, and keeps the one that the player types.
+ */
 const startHomePage = () => {
+  startRules();
   const nicknameElem = document.querySelector(ONLINE_SELECTORS.nicknameInput);
   if (!nicknameElem) return;
 
