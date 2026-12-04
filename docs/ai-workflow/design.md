@@ -25,13 +25,12 @@ design shows, and keep the README that the owner set.
 The README is the first page that a visitor of the repository reads, often a recruiter, so its
 structure is the owner's:
 
-- Until ticket 8 of the roadmap, [docs/design/readme-target.md](../design/readme-target.md) is the
-  README to come. A ticket that changes what one of its sections describes updates that section,
-  in the same pull request.
-- From ticket 8 on, `README.md` keeps that structure: the order of its sections, their titles and
-  their length. A ticket updates the content of a section: a figure, a line of the stack, a
-  picture. It adds no section, and moves no detail into it: the details of the API, the
-  development and the deployment go to `docs/api.md`, `docs/development.md` and
-  `docs/deployment.md`.
+- Ticket 8 of the roadmap gave [README.md](../../README.md) the structure and the words that the
+  owner wrote in `docs/design/readme-target.md`, then removed that file.
+- `README.md` keeps that structure: the order of its sections, their titles and their length. A
+  ticket updates the content of a section: a figure, a line of the stack, a picture. It adds no
+  section, and moves no detail into it: the details of the API, the development and the
+  deployment go to [docs/api.md](../api.md), [docs/development.md](../development.md) and
+  [docs/deployment.md](../deployment.md).
 - Its pictures come from the live site, taken again when a ticket changes what they show.
 - A change of its structure is a ticket of its own, which the owner asks for.

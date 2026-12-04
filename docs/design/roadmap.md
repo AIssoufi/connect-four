@@ -15,7 +15,7 @@ Every ticket also meets these, so they are not repeated below:
 - `pnpm lint` and `pnpm test` pass, with tests for the new behavior.
 - A choice with alternatives gets its record in `docs/decisions/`, and a change of the stack its
   step in `docs/evolution.md`, with figures.
-- The README keeps the structure of [readme-target.md](readme-target.md); the ticket updates the
+- The README keeps the structure of `readme-target.md`; the ticket updates the
   sections it changes.
 
 ## 1. Restyle the local game
@@ -119,7 +119,7 @@ Priority P2. Screens 17 and 18. Depends on 4.
 
 Priority P2. Depends on 5, and on 6 and 7 for its pictures.
 
-- The README takes the structure and the words of [readme-target.md](readme-target.md), with
+- The README takes the structure and the words of `readme-target.md`, with
   the real figures in place of its placeholders.
 - Its pictures, in `docs/readme/`, come from the live site, never from the mockups: the hero, the
   four pictures of the table, the overview of the screens, and a GIF of two windows playing the
