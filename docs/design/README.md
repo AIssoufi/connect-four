@@ -277,6 +277,7 @@ mobile screens are the phone layout of the same pages.
 | « Coller » (19) | Reads the clipboard, keeps the first 6 letters and digits |
 | Rules, mobile (15) | Steps 2 and 3 reuse the boards and the texts of 14; « Suivant » becomes « C'est parti » on step 3 |
 | Rules, first visit | Nothing opens by itself; the home page shows the link « Première fois ? Voir comment jouer » |
+| API docs (07) | After the rules link, the home page shows the link « Documentation de l’API », to `/api/v1/`, with a code icon, in the same secondary look |
 | « Proposer une revanche » (16) | The button becomes a disabled « En attente de Karim… » with an « Annuler » link. If Karim declines: an info banner « Karim a décliné la revanche. » |
 | Rematch accepted (12, 16) | Both screens start the next game, colors swapped; the score stays |
 | Quit, mobile (10) | The quit icon opens the confirmation of 18 as a bottom sheet |

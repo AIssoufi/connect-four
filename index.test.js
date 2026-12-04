@@ -61,6 +61,10 @@ const GITHUB_BUTTON_NAME = 'GitHub, code source du jeu';
 const GITHUB_BUTTON_ROUTES = ['/', '/local', '/p/K7M2QX'];
 /** Every page of the site, the page of an online game included. */
 const PAGE_ROUTES = ['/', '/local', '/code', '/p/K7M2QX'];
+/** The page of the API docs, which the home page links to. */
+const API_DOCS_ROUTE = '/api/v1/';
+/** The label of the link of the home page to the API docs. */
+const API_DOCS_LINK_NAME = 'Documentation de l’API';
 /** The `Accept` header that Chrome and Firefox send when they open a page. */
 const BROWSER_ACCEPT = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8';
 /** The entries at the root of `public/`, the folder of the static assets of the Worker. */
@@ -372,6 +376,17 @@ describe('the Worker', () => {
 
     expect(links.map(({ href }) => href)).toEqual([REPOSITORY_URL]);
     expect(links[0].textContent.replace(/\s+/g, ' ').trim()).toBe(GITHUB_BUTTON_NAME);
+  });
+
+  it('links the home page to the API docs, which it serves', async () => {
+    const response = await harness.fetch('/');
+    const { document } = new JSDOM(await response.text()).window;
+    const links = Array.from(document.querySelectorAll(`a[href="${API_DOCS_ROUTE}"]`));
+    const docs = await harness.fetch(API_DOCS_ROUTE);
+
+    expect(links).toHaveLength(1);
+    expect(links[0].textContent.replace(/\s+/g, ' ').trim()).toBe(API_DOCS_LINK_NAME);
+    expect(docs.status).toBe(OK_STATUS);
   });
 
   it.each(PAGE_ROUTES)('says on %s, with JavaScript off, that the game needs it', async (route) => {
