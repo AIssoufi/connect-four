@@ -296,6 +296,12 @@ export const WAITING_FOR_OPPONENT_MESSAGE = 'Ton adversaire n’est pas encore a
 /** The message shown when the server cannot read a message of the live connection. */
 export const INVALID_LIVE_MESSAGE_MESSAGE = 'Message refusé par le serveur\u00a0: rechargez la page.';
 
+/** The message shown when a rematch reaches the server before the end of the round. */
+export const ROUND_NOT_OVER_MESSAGE = 'La manche n’est pas finie\u00a0: la revanche attendra.';
+
+/** The message shown when the offer of rematch that the player answers is gone. */
+export const NO_REMATCH_OFFER_MESSAGE = 'Cette revanche n’est plus proposée.';
+
 /**
  * The message of each error code that the API sends in a `4xx` body, or the live socket in an
  * `error` message: the `ERROR_CODES` of `app/constants.js`, which `public/api/v1/openapi.yaml`
@@ -324,6 +330,8 @@ export const ERROR_MESSAGES_BY_CODE = {
   upgrade_required: UPGRADE_REQUIRED_MESSAGE,
   waiting_for_opponent: WAITING_FOR_OPPONENT_MESSAGE,
   invalid_message: INVALID_LIVE_MESSAGE_MESSAGE,
+  round_not_over: ROUND_NOT_OVER_MESSAGE,
+  no_rematch_offer: NO_REMATCH_OFFER_MESSAGE,
 };
 
 /** The HTTP statuses of the API that the page explains, from `routes/constants/http.js`. */

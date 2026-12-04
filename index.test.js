@@ -644,6 +644,39 @@ describe('the Worker', () => {
       yellow.close();
     });
 
+    it('plays a rematch on the same code, colors swapped, while its Durable Object hibernates', async () => {
+      const { code, red, yellow } = await startOnlineGame('198.51.100.7');
+      await playLiveMoves({ clients: { red, yellow }, moves: RED_WINS_MOVES });
+
+      red.send({ type: 'rematch', action: 'offer' });
+
+      const offer = { type: 'rematch', status: 'offered', by: 'red' };
+      expect(await red.receive()).toEqual(offer);
+      expect(await yellow.receive()).toEqual(offer);
+
+      await harness.getWorker().evictDurableObject('OnlineGame', {
+        name: code,
+        webSockets: 'hibernate',
+      });
+      yellow.send({ type: 'rematch', action: 'accept' });
+
+      expect(await red.receive()).toMatchObject({
+        type: 'state',
+        you: 'yellow',
+        round: 2,
+        score: { red: 0, yellow: 1 },
+        players: { red: { nickname: 'Grace' }, yellow: { nickname: 'Ada' } },
+        game: { ...NEW_GAME_STATUS },
+      });
+      expect(await yellow.receive()).toMatchObject({ you: 'red', round: 2 });
+
+      const lastState = await playLiveMoves({ clients: { red: yellow, yellow: red }, moves: 'R4' });
+
+      expect(lastState).toMatchObject({ you: 'yellow', game: { lastPlayerWhoPlayed: 'red' } });
+      red.close();
+      yellow.close();
+    });
+
     it('answers the pings itself, and shows the host that the guest left', async () => {
       const { red, yellow } = await startOnlineGame('198.51.100.3');
 

@@ -5,13 +5,16 @@ import {
   CONNECTING_TEXT, INVITE_CODE_LABEL, INVITED_BY_TEXT, INVITED_TEXT, JOIN_DETAIL_BY_TEXT,
   JOIN_DETAIL_TEXT, LABEL_PART_SEPARATOR, LIVE_PILL_TEXT, LIVE_STATUSES, LIVE_WITH_TEXT,
   ONLINE_CARD_LABEL_PARTS, OPPONENT_AIM_TEXT, OPPONENT_LEFT_TITLE, OPPONENT_OFFLINE_CHIP_TEXT,
-  OPPONENT_OFFLINE_PILL_TEXT, OPPONENT_THINKING_TEXT, PLAY_PATH_PREFIX, PLAYER_WON_TEXT,
-  PRESENCE_TEXTS, RECONNECTING_TEXT, SEATS, THEIR_TURN_PILL_TEXT, TOUCH_AIM_HINT,
-  WAITING_FOR_PLAYER_TEXT, YOU_WON_TEXT, YOUR_TOKENS_TEXT, YOUR_TURN_TEXT,
+  OFFER_REMATCH_TEXT, OPPONENT_OFFLINE_PILL_TEXT, OPPONENT_THINKING_TEXT, PLAY_PATH_PREFIX,
+  PLAYER_WON_TEXT, PRESENCE_TEXTS, RECONNECTING_TEXT, REMATCH_DECLINED_MESSAGE,
+  REMATCH_NOTE_THEY_START, REMATCH_NOTE_YOU_START, REMATCH_OFFER_THEY_START, REMATCH_OFFER_TITLE,
+  REMATCH_OFFER_YOU_START, ROUND_RESULTS, SCORE_LABEL, SCORE_TEXT, SEATS, THEIR_TURN_PILL_TEXT,
+  TOUCH_AIM_HINT, WAITING_FOR_PLAYER_TEXT, WAITING_FOR_REMATCH_TEXT, YOU_WON_TEXT,
+  YOUR_TOKENS_TEXT, YOUR_TURN_TEXT,
 } from './online-constants.js';
 import { capitalize, fillText } from './texts.js';
 import {
-  getNextPlayer, getPlayerColorName, getPluralText, getPositionNumber,
+  getNextPlayer, getPlayerColorName, getPluralText, getPositionNumber, isGameOver,
 } from './utils.js';
 
 /** The protocol at the start of a link, which the invitation leaves out. */
@@ -311,3 +314,157 @@ export const getShownLink = (link) => link.replace(LINK_PROTOCOL_PATTERN, '');
  * @returns {string} The name, such as `Code de la partie : K7M2QX`.
  */
 export const getCodeLabel = (code) => fillText({ template: INVITE_CODE_LABEL, values: { code } });
+
+/**
+ * Tells how the round ended for the player of the page.
+ * @param {object} params
+ * @param {object} [params.game] - The game of the `state` message.
+ * @param {string} params.you - The seat of the player.
+ * @returns {string|null} `win`, `loss` or `draw` of `ROUND_RESULTS`, or `null` while the
+ *   round goes on or for a game the page cannot read.
+ * @example getRoundResult({ game: { state: 'won', winner: 'yellow' }, you: 'red' }) // 'loss'
+ */
+export const getRoundResult = ({ game, you }) => {
+  switch (game?.state) {
+    case GAME_STATES.won:
+      return game.winner === you ? ROUND_RESULTS.win : ROUND_RESULTS.loss;
+    case GAME_STATES.draw:
+      return ROUND_RESULTS.draw;
+    default:
+      return null;
+  }
+};
+
+/**
+ * Reads the rounds that a seat won.
+ * @param {object} params
+ * @param {object} [params.score] - The score of the `state` message, such as
+ *   `{ red: 1, yellow: 0 }`.
+ * @param {string} params.seat - The seat.
+ * @returns {number} Its rounds won, 0 for a score that does not give a count from 0.
+ */
+const getWins = ({ score, seat }) => {
+  const wins = score?.[seat];
+  return Number.isInteger(wins) && wins >= 0 ? wins : 0;
+};
+
+/**
+ * Writes the score pill, the player first, then the opponent, each with their seat for the color
+ * of their dot.
+ * @param {object} params
+ * @param {object} [params.score] - The score of the `state` message.
+ * @param {string} params.you - The seat of the player.
+ * @param {object} [params.players] - The players of the game.
+ * @returns {{ you: { name: string, seat: string }, opponent: { name: string, seat: string },
+ *   value: string, label: string }} The names, the score such as `0 : 1`, and the name of the
+ *   pill for a screen reader.
+ * @example getScoreTexts({ score: { red: 0, yellow: 1 }, you: 'red', players }).label
+ *   // 'Score : Issoufi 0, Karim 1'
+ */
+export const getScoreTexts = ({ score, you, players }) => {
+  const opponentSeat = getOpponentSeat(you);
+  const yourName = getSeatName({ players, seat: you });
+  const opponentName = getSeatName({ players, seat: opponentSeat });
+  const values = {
+    you: yourName,
+    opponent: opponentName,
+    yours: getWins({ score, seat: you }),
+    theirs: getWins({ score, seat: opponentSeat }),
+  };
+
+  return {
+    you: { name: yourName, seat: you },
+    opponent: { name: opponentName, seat: opponentSeat },
+    value: fillText({ template: SCORE_TEXT, values }),
+    label: fillText({ template: SCORE_LABEL, values }),
+  };
+};
+
+/**
+ * Tells whether the page shows the score: at the end of each round, and through the rounds after
+ * the first one.
+ * @param {object} params
+ * @param {object} [params.game] - The game of the `state` message.
+ * @param {unknown} params.round - The number of the round.
+ * @returns {boolean} `true` once the round is over, or from the second round.
+ */
+export const isScoreShown = ({ game, round }) => {
+  const isLaterRound = Number.isInteger(round) && round > 1;
+  return isLaterRound || isGameOver(game);
+};
+
+/**
+ * Tells whether the player of a seat starts the next round: the colors swap, so the player who
+ * plays yellow now plays red then, and red starts.
+ * @param {string} seat - The seat in this round.
+ * @returns {boolean} `true` for the yellow seat.
+ */
+const startsNextRound = (seat) => seat === SEATS.guest;
+
+/**
+ * Writes the end of a round from the side of the player: the button that offers a rematch, or
+ * says that the offer waits for the opponent, and the line that tells who starts the next round.
+ * @param {object} params
+ * @param {string} params.you - The seat of the player.
+ * @param {object} [params.players] - The players of the game.
+ * @param {string|null} [params.offeredBy] - The seat that offered a rematch, `null` for none.
+ * @returns {{ buttonText: string, isWaiting: boolean, note: string }} The texts, and whether the
+ *   player waits for the answer to their offer.
+ * @example getRematchTexts({ you: 'red', players, offeredBy: 'red' }).buttonText
+ *   // 'En attente de Karim…'
+ */
+export const getRematchTexts = ({ you, players, offeredBy = null }) => {
+  const opponentName = getSeatName({ players, seat: getOpponentSeat(you) });
+  const isWaiting = offeredBy !== null && offeredBy === you;
+  const note = startsNextRound(you)
+    ? REMATCH_NOTE_YOU_START
+    : fillText({ template: REMATCH_NOTE_THEY_START, values: { name: opponentName } });
+
+  return {
+    buttonText: isWaiting
+      ? fillText({ template: WAITING_FOR_REMATCH_TEXT, values: { name: opponentName } })
+      : OFFER_REMATCH_TEXT,
+    isWaiting,
+    note,
+  };
+};
+
+/**
+ * Writes the offer of rematch that the opponent made.
+ * @param {object} params
+ * @param {string} params.you - The seat of the player.
+ * @param {object} [params.players] - The players of the game.
+ * @param {string|null} [params.offeredBy] - The seat that offered a rematch, `null` for none.
+ * @returns {{ title: string, text: string, seat: string } | null} The title, the text that says
+ *   who starts the next round, and the seat of the opponent for the color of their token, or
+ *   `null` when the opponent offered nothing.
+ * @example getRematchOffer({ you: 'yellow', players, offeredBy: 'red' })
+ *   // { title: 'Issoufi propose une revanche', seat: 'red',
+ *   //   text: 'Les couleurs s’inversent : tu commences.' }
+ */
+export const getRematchOffer = ({ you, players, offeredBy = null }) => {
+  const opponentSeat = getOpponentSeat(you);
+  const isOpponentOffer = opponentSeat !== null && offeredBy === opponentSeat;
+  if (!isOpponentOffer) return null;
+
+  const values = { name: getSeatName({ players, seat: opponentSeat }) };
+  return {
+    title: fillText({ template: REMATCH_OFFER_TITLE, values }),
+    text: startsNextRound(you)
+      ? REMATCH_OFFER_YOU_START
+      : fillText({ template: REMATCH_OFFER_THEY_START, values }),
+    seat: opponentSeat,
+  };
+};
+
+/**
+ * Writes the message shown to the player whose offer the opponent turned down.
+ * @param {object} params
+ * @param {object} [params.players] - The players of the game.
+ * @param {string} params.seat - The seat of the opponent.
+ * @returns {string} The message, such as `Karim a décliné la revanche.`
+ */
+export const getRematchDeclinedMessage = ({ players, seat }) => fillText({
+  template: REMATCH_DECLINED_MESSAGE,
+  values: { name: getSeatName({ players, seat }) },
+});

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   getCodeLabel, getConnectionTexts, getInviteLink, getJoinTexts, getOnlinePlayerCardTexts,
   getOnlineStatusText, getOpponentAimText, getOpponentLeftTitle, getOpponentSeat, getSeatName,
-  getShownLink, getTouchAimHint, isSeatOnline,
+  getRematchDeclinedMessage, getRematchOffer, getRematchTexts, getRoundResult, getScoreTexts,
+  getShownLink, getTouchAimHint, isScoreShown, isSeatOnline,
 } from './online-texts.js';
 
 const PLAYERS = {
@@ -241,5 +242,135 @@ describe('the texts of the invitation', () => {
 
   it('names the tiles of the code', () => {
     expect(getCodeLabel('K7M2QX')).toBe('Code de la partie\u00a0: K7M2QX');
+  });
+});
+
+describe('getRoundResult', () => {
+  it.each([
+    ['a win', { state: 'won', winner: 'red' }, 'red', 'win'],
+    ['a loss', { state: 'won', winner: 'red' }, 'yellow', 'loss'],
+    ['a draw', { state: 'draw', winner: 'no winner' }, 'yellow', 'draw'],
+    ['nothing while the round goes on', PLAYING_GAME, 'red', null],
+    ['nothing for an unknown state', { state: 'paused' }, 'red', null],
+    ['nothing without a game', undefined, 'red', null],
+  ])('gives %s', (_case, game, you, expected) => {
+    expect(getRoundResult({ game, you })).toBe(expected);
+  });
+});
+
+describe('getScoreTexts', () => {
+  it('writes the score from the side of red, the player first', () => {
+    expect(getScoreTexts({ score: { red: 0, yellow: 1 }, you: 'red', players: PLAYERS })).toEqual({
+      you: { name: 'Issoufi', seat: 'red' },
+      opponent: { name: 'Karim', seat: 'yellow' },
+      value: '0\u00a0: 1',
+      label: 'Score\u00a0: Issoufi 0, Karim 1',
+    });
+  });
+
+  it('writes the score from the side of yellow', () => {
+    const texts = getScoreTexts({ score: { red: 0, yellow: 2 }, you: 'yellow', players: PLAYERS });
+
+    expect(texts.value).toBe('2\u00a0: 0');
+    expect(texts.you).toEqual({ name: 'Karim', seat: 'yellow' });
+  });
+
+  it('names the players by their color without a nickname', () => {
+    expect(getScoreTexts({ score: { red: 1, yellow: 0 }, you: 'red', players: NAMELESS_PLAYERS })
+      .label).toBe('Score\u00a0: Rouge 1, Jaune 0');
+  });
+
+  it.each([
+    ['no score', undefined],
+    ['a score without a seat', {}],
+    ['counts that are not whole numbers from 0', { red: -1, yellow: 1.5 }],
+    ['counts that are not numbers', { red: '2', yellow: null }],
+  ])('counts 0 for %s', (_case, score) => {
+    expect(getScoreTexts({ score, you: 'red', players: PLAYERS }).value).toBe('0\u00a0: 0');
+  });
+});
+
+describe('isScoreShown', () => {
+  it.each([
+    ['during the first round', PLAYING_GAME, 1, false],
+    ['at the end of the first round', { ...PLAYING_GAME, state: 'won', winner: 'red' }, 1, true],
+    ['after a draw', { ...PLAYING_GAME, state: 'draw' }, 1, true],
+    ['during a later round', PLAYING_GAME, 2, true],
+    ['without a round, while the round goes on', PLAYING_GAME, undefined, false],
+    ['for a round that is not a whole number', PLAYING_GAME, 2.5, false],
+    ['for a round given as a text', PLAYING_GAME, '3', false],
+  ])('tells whether the score shows %s', (_case, game, round, expected) => {
+    expect(isScoreShown({ game, round })).toBe(expected);
+  });
+});
+
+describe('getRematchTexts', () => {
+  it('offers a rematch, and tells red that the opponent starts the next round', () => {
+    expect(getRematchTexts({ you: 'red', players: PLAYERS })).toEqual({
+      buttonText: 'Proposer une revanche',
+      isWaiting: false,
+      note: 'Les couleurs s\u2019inverseront\u00a0: Karim commencera avec les rouges.',
+    });
+  });
+
+  it('tells yellow that they start the next round', () => {
+    expect(getRematchTexts({ you: 'yellow', players: PLAYERS, offeredBy: null }).note)
+      .toBe('Les couleurs s\u2019inverseront\u00a0: tu commenceras avec les rouges.');
+  });
+
+  it('waits for the opponent once the player offered', () => {
+    const texts = getRematchTexts({ you: 'red', players: PLAYERS, offeredBy: 'red' });
+
+    expect(texts.buttonText).toBe('En attente de Karim\u2026');
+    expect(texts.isWaiting).toBe(true);
+  });
+
+  it.each([
+    ['the opponent offered', 'yellow'],
+    ['nobody offered', null],
+    ['an unknown seat offered', 'green'],
+  ])('does not wait when %s', (_case, offeredBy) => {
+    expect(getRematchTexts({ you: 'red', players: PLAYERS, offeredBy }).isWaiting).toBe(false);
+  });
+
+  it('names the opponent by their color without a nickname', () => {
+    expect(getRematchTexts({ you: 'red', players: NAMELESS_PLAYERS, offeredBy: 'red' }).buttonText)
+      .toBe('En attente de Jaune\u2026');
+  });
+});
+
+describe('getRematchOffer', () => {
+  it('writes the offer of red to yellow, who starts the next round', () => {
+    expect(getRematchOffer({ you: 'yellow', players: PLAYERS, offeredBy: 'red' })).toEqual({
+      title: 'Issoufi propose une revanche',
+      text: 'Les couleurs s\u2019inversent\u00a0: tu commences.',
+      seat: 'red',
+    });
+  });
+
+  it('writes the offer of yellow to red, whose opponent starts the next round', () => {
+    expect(getRematchOffer({ you: 'red', players: PLAYERS, offeredBy: 'yellow' })).toEqual({
+      title: 'Karim propose une revanche',
+      text: 'Les couleurs s\u2019inversent\u00a0: Karim commence.',
+      seat: 'yellow',
+    });
+  });
+
+  it.each([
+    ['the player offered', 'red', 'red'],
+    ['nobody offered', 'red', null],
+    ['nobody offered, by default', 'red', undefined],
+    ['the seat of the player is unknown', 'green', 'red'],
+  ])('gives no offer when %s', (_case, you, offeredBy) => {
+    expect(getRematchOffer({ you, players: PLAYERS, offeredBy })).toBeNull();
+  });
+});
+
+describe('getRematchDeclinedMessage', () => {
+  it.each([
+    ['a nickname', PLAYERS, 'Karim a d\u00e9clin\u00e9 la revanche.'],
+    ['a color without a nickname', NAMELESS_PLAYERS, 'Jaune a d\u00e9clin\u00e9 la revanche.'],
+  ])('names the opponent by %s', (_case, players, expected) => {
+    expect(getRematchDeclinedMessage({ players, seat: 'yellow' })).toBe(expected);
   });
 });

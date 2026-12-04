@@ -45,8 +45,38 @@ const GUEST_SEAT = PLAYER_IDS.YELLOW;
 /** Storage key of an online game: its code, its seats and its moves. */
 const ONLINE_GAME_STORAGE_KEY = 'onlineGame';
 
-/** Number of the first round of an online game. Rematches, which add rounds, come later. */
+/** Number of the first round of an online game. Each rematch adds a round on the same code. */
 const FIRST_ROUND = 1;
+
+/** The rounds that each seat won, before the first round ends. */
+const NO_WINS = Object.freeze({ [PLAYER_IDS.RED]: 0, [PLAYER_IDS.YELLOW]: 0 });
+
+/** What a seat asks of the rematch, in a `rematch` message of the client. */
+const REMATCH_ACTIONS = Object.freeze({
+  /** The seat offers to play another round, once the round is over. */
+  OFFER: 'offer',
+  /** The seat takes the offer of the other seat: the next round starts. */
+  ACCEPT: 'accept',
+  /** The seat turns the offer of the other seat down. */
+  DECLINE: 'decline',
+  /** The seat takes its own offer back. */
+  CANCEL: 'cancel',
+});
+
+/**
+ * How a rematch message changed the game. The server sends the first three in a `rematch`
+ * message; a new round goes out as its `state`.
+ */
+const REMATCH_STATUSES = Object.freeze({
+  /** A seat offered a rematch. */
+  OFFERED: 'offered',
+  /** A seat turned down the offer of the other seat. */
+  DECLINED: 'declined',
+  /** A seat took its offer back. */
+  CANCELLED: 'cancelled',
+  /** Both seats agreed: the next round started, colors swapped. */
+  STARTED: 'started',
+});
 
 /** Why a round ended, sent as `endReason` in the live state. */
 const END_REASONS = Object.freeze({
@@ -66,6 +96,8 @@ const LIVE_MESSAGE_TYPES = Object.freeze({
   AIM: 'aim',
   /** From the client: a move. */
   PLAY: 'play',
+  /** From the client, a step of the rematch; from the server, how the rematch changed. */
+  REMATCH: 'rematch',
   /** From the server: the game, the players and their presence. */
   STATE: 'state',
   /** From the server: why a message is refused. */
@@ -87,6 +119,10 @@ const LIVE_ERROR_CODES = Object.freeze({
   INVALID_MESSAGE: 'invalid_message',
   /** The guest has not joined yet: the game takes no move before. */
   WAITING_FOR_OPPONENT: 'waiting_for_opponent',
+  /** A rematch is offered while the round goes on. */
+  ROUND_NOT_OVER: 'round_not_over',
+  /** A seat accepts, declines or cancels an offer of rematch that is not there. */
+  NO_REMATCH_OFFER: 'no_rematch_offer',
 });
 
 /** How the server closes a live socket, with a code of the range that apps may use. */
@@ -116,6 +152,9 @@ module.exports = {
   GUEST_SEAT,
   ONLINE_GAME_STORAGE_KEY,
   FIRST_ROUND,
+  NO_WINS,
+  REMATCH_ACTIONS,
+  REMATCH_STATUSES,
   END_REASONS,
   LIVE_MESSAGE_TYPES,
   LIVE_PING,

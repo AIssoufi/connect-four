@@ -121,7 +121,7 @@ From the server:
 
 | Message | When |
 | --- | --- |
-| `{ "type": "state", "you": "red", "game": { ... }, "players": { ... }, "score": { "red": 0, "yellow": 1 }, "round": 1 }` | after `hello`, and after every change: a move, a join, a presence change, a new round |
+| `{ "type": "state", "you": "red", "game": { ... }, "players": { ... }, "score": { "red": 0, "yellow": 1 }, "round": 1, "rematch": { "offeredBy": null } }` | after `hello`, and after every change: a move, a join, a presence change, a new round |
 | `{ "type": "aim", "seat": "yellow", "column": 3 }` | the opponent's aim, sent to the other seat only |
 | `{ "type": "rematch", "status": "offered" \| "declined" \| "cancelled", "by": "red" }` | the rematch steps |
 | `{ "type": "error", "code": "not_your_turn" }` | a refused message; the codes of the local API, plus `seat_key_invalid` |
@@ -136,7 +136,11 @@ From the server:
   open; `webSocketClose` and `webSocketError` send the new presence to the other seat. The
   client pings every 20 seconds and reconnects with a growing delay: 1, 2, 4, then 8 seconds.
 - **Rematch**: once both seats agree, the object starts the next round on the same code, colors
-  swapped (the guest plays red and starts), and adds the result to the score.
+  swapped (the guest plays red and starts), and adds the result to the score. It swaps the seats
+  of its record, keys and wins included, and each socket keeps the round it opened in, so its
+  seat in this round flips once per round since; the pending offer goes in the `state`, for a
+  page opened again
+  ([decisions/0016](../decisions/0016-swap-the-seats-for-a-rematch-on-the-same-code.md)).
 - **Quit**: the other seat wins the round by forfeit (`endReason: "forfeit"`, screen 17), and
   the game takes no more moves. The quitter's key stops working.
 - **Cost**: between moves, the object sleeps and is not billed for its time. Incoming WebSocket

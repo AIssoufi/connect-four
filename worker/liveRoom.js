@@ -1,6 +1,8 @@
 const { ERROR_CODES } = require('../app/constants');
 const { isValidColumnNumber } = require('../app/utils');
-const { LIVE_MESSAGE_TYPES, LIVE_ERROR_CODES, LIVE_CLOSES } = require('./onlineConstants');
+const {
+  LIVE_MESSAGE_TYPES, LIVE_ERROR_CODES, LIVE_CLOSES, REMATCH_STATUSES,
+} = require('./onlineConstants');
 
 /**
  * @typedef {object} LiveSocket
@@ -44,9 +46,10 @@ const isAimColumn = (column) => column === null || isValidColumnNumber(column);
 
 /**
  * Runs the live sockets of an online game: the `hello` that gives each socket its seat, the
- * presence of the seats, the aim of the player to play and the moves. A socket gets its seat in
- * its attachment, so that it keeps it while the Durable Object hibernates. A seat is online
- * while one of its sockets is open. See `docs/online-protocol.md`.
+ * presence of the seats, the aim of the player to play, the moves and the rematch. A socket keeps
+ * in its attachment the seat of its `hello` and the round it came in, so that it keeps them while
+ * the Durable Object hibernates, and its seat follows the colors that swap at each round. A seat
+ * is online while one of its sockets is open. See `docs/online-protocol.md`.
  * @param {object} params
  * @param {() => import('./StoredOnlineGame')} params.getGame - Gives the game of the object, which
  *   changes when it is deleted.
@@ -58,9 +61,16 @@ const isAimColumn = (column) => column === null || isValidColumnNumber(column);
 const createLiveRoom = ({ getGame, getSockets }) => {
   /**
    * @param {LiveSocket} socket - A socket.
-   * @returns {string | null} Its seat, `null` before its `hello`.
+   * @returns {string | null} Its seat in the round being played, `null` before its `hello`.
    */
-  const getSeat = (socket) => socket.deserializeAttachment()?.seat ?? null;
+  const getSeat = (socket) => {
+    const attachment = socket.deserializeAttachment();
+    if (!attachment?.seat) {
+      return null;
+    }
+
+    return getGame().getCurrentSeat({ seat: attachment.seat, round: attachment.round });
+  };
 
   /**
    * @param {object} [params]
@@ -121,6 +131,7 @@ const createLiveRoom = ({ getGame, getSockets }) => {
       players: game.getPlayers(onlineSeats),
       score: game.getScore(),
       round: game.getRound(),
+      rematch: game.getRematch(),
     });
   };
 
@@ -168,7 +179,7 @@ const createLiveRoom = ({ getGame, getSockets }) => {
     }
 
     const wasOnline = getOnlineSeats().has(seat);
-    socket.serializeAttachment({ seat });
+    socket.serializeAttachment({ seat, round: getGame().getRound() });
     if (wasOnline) {
       sendState({ socket, onlineSeats: getOnlineSeats() });
       return;
@@ -222,12 +233,41 @@ const createLiveRoom = ({ getGame, getSockets }) => {
     broadcastState();
   };
 
+  /**
+   * Runs a step of the rematch: a new round goes to every seat as its state, an offer or its end
+   * as a `rematch` message, and a refusal to the socket alone.
+   * @param {object} params
+   * @param {LiveSocket} params.socket - The socket of the step.
+   * @param {string} params.seat - Its seat.
+   * @param {unknown} params.action - What the seat asks, one of `REMATCH_ACTIONS`.
+   * @returns {Promise<void>} Resolves once the step is run or refused.
+   */
+  const rematch = async ({ socket, seat, action }) => {
+    const result = await getGame().rematch({ seat, action });
+    if (!result) {
+      return;
+    }
+
+    if (result.refusal) {
+      sendError(socket, result.refusal.code);
+      return;
+    }
+
+    if (result.status === REMATCH_STATUSES.STARTED) {
+      broadcastState();
+      return;
+    }
+
+    const message = { type: LIVE_MESSAGE_TYPES.REMATCH, status: result.status, by: seat };
+    getSeatedSockets().forEach((seatedSocket) => send(seatedSocket, message));
+  };
+
   return {
     getOnlineSeats,
     broadcastState,
 
     /**
-     * Handles a message of a socket: its `hello` first, then `aim` and `play`.
+     * Handles a message of a socket: its `hello` first, then `aim`, `play` and `rematch`.
      * @param {object} params
      * @param {LiveSocket} params.socket - The socket.
      * @param {unknown} params.message - The message, a string for a text message.
@@ -247,6 +287,9 @@ const createLiveRoom = ({ getGame, getSockets }) => {
           return;
         case LIVE_MESSAGE_TYPES.PLAY:
           await play({ socket, seat, column: parsedMessage.column });
+          return;
+        case LIVE_MESSAGE_TYPES.REMATCH:
+          await rematch({ socket, seat, action: parsedMessage.action });
           return;
         default:
           sendError(socket, LIVE_ERROR_CODES.INVALID_MESSAGE);

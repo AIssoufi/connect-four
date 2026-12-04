@@ -1,9 +1,12 @@
 const Engine = require('../app/engine');
 const GameError = require('../app/GameError');
-const { GAME_STATES, NO_WINNER, ERROR_CODES } = require('../app/constants');
+const {
+  GAME_STATES, NO_WINNER, ERROR_CODES, PLAYER_IDS,
+} = require('../app/constants');
 const { GAME_TTL_MS } = require('./constants');
 const {
-  ONLINE_GAME_STORAGE_KEY, HOST_SEAT, GUEST_SEAT, FIRST_ROUND, END_REASONS, LIVE_ERROR_CODES,
+  ONLINE_GAME_STORAGE_KEY, HOST_SEAT, GUEST_SEAT, FIRST_ROUND, NO_WINS, REMATCH_ACTIONS,
+  REMATCH_STATUSES, END_REASONS, LIVE_ERROR_CODES,
 } = require('./onlineConstants');
 const { createSeatKey, hashSeatKey } = require('./seatKeys');
 
@@ -12,6 +15,25 @@ const END_REASONS_BY_STATE = Object.freeze({
   [GAME_STATES.WON]: END_REASONS.ALIGNMENT,
   [GAME_STATES.DRAW]: END_REASONS.DRAW,
 });
+
+/**
+ * Swaps the values of the two seats, such as the seats themselves or the rounds they won, as the
+ * colors of the players swap at each new round.
+ * @template T
+ * @param {{ red: T, yellow: T }} bySeat - A value for each seat.
+ * @returns {{ red: T, yellow: T }} The value of red for yellow, and the other way round.
+ */
+const swapSeats = (bySeat) => ({
+  [PLAYER_IDS.RED]: bySeat[PLAYER_IDS.YELLOW],
+  [PLAYER_IDS.YELLOW]: bySeat[PLAYER_IDS.RED],
+});
+
+/**
+ * Gives the other seat.
+ * @param {string} seat - A seat.
+ * @returns {string} `yellow` for `red`, `red` for any other value.
+ */
+const getOtherSeat = (seat) => (seat === PLAYER_IDS.RED ? PLAYER_IDS.YELLOW : PLAYER_IDS.RED);
 
 /**
  * @typedef {object} Seat
@@ -24,13 +46,25 @@ const END_REASONS_BY_STATE = Object.freeze({
  * @property {string} code - The code of the game, which names its Durable Object.
  * @property {{ red: Seat, yellow: Seat | null }} seats - The seats, `yellow` empty until the
  *   guest joins.
- * @property {Array<{ seat: string, column: number }>} moves - The moves, in the order played.
+ * @property {Array<{ seat: string, column: number }>} moves - The moves of the round, in the
+ *   order played.
+ * @property {number} [round] - The number of the round, from `FIRST_ROUND`. A game saved before
+ *   the rematches has none: it plays its first round.
+ * @property {{ red: number, yellow: number }} [wins] - The rounds that each seat won before this
+ *   one, `NO_WINS` when the record has none.
+ * @property {string | null} [rematchOfferedBy] - The seat that offered a rematch, `null` or
+ *   missing when none did.
  */
 
 /**
  * One online game, saved in a key-value storage so that it outlives the Durable Object that
- * holds it: its code, its two seats and its moves, which a new instance plays again. Its
- * creation, the join of its guest and each move schedule its deletion `GAME_TTL_MS` later.
+ * holds it: its code, its two seats and the moves of its round, which a new instance plays
+ * again. Its creation, the join of its guest, each move and each step of a rematch schedule its
+ * deletion `GAME_TTL_MS` later.
+ *
+ * A seat is a color. Once a round is over, both seats can agree on a rematch: the next round
+ * starts on the same code with the players swapped, so the guest plays red and starts, and the
+ * rounds that each player won follow them.
  *
  * A Durable Object may deliver another event while a method waits, such as while it hashes a
  * key. So each method that changes the game checks it after its last wait, then saves the change
@@ -101,6 +135,9 @@ class StoredOnlineGame {
       code,
       seats: { [HOST_SEAT]: { keyHash, nickname }, [GUEST_SEAT]: null },
       moves: [],
+      round: FIRST_ROUND,
+      wins: NO_WINS,
+      rematchOfferedBy: null,
     });
     this.engine = new Engine();
     await this.postponeDeletion();
@@ -201,18 +238,49 @@ class StoredOnlineGame {
     return { ...status, endReason: END_REASONS_BY_STATE[status.state] ?? null };
   }
 
-  /** @returns {{ red: number, yellow: number }} The rounds that each seat won. */
+  /**
+   * @returns {{ red: number, yellow: number }} The rounds that the player of each seat won, this
+   *   one included once it is won.
+   */
   getScore() {
+    const wins = this.record?.wins ?? NO_WINS;
     const { winner } = this.engine.getStatus();
-    const countWin = (seat) => (winner !== NO_WINNER && winner === seat ? 1 : 0);
+    const countWins = (seat) => wins[seat] + (winner !== NO_WINNER && winner === seat ? 1 : 0);
 
-    return { [HOST_SEAT]: countWin(HOST_SEAT), [GUEST_SEAT]: countWin(GUEST_SEAT) };
+    return {
+      [PLAYER_IDS.RED]: countWins(PLAYER_IDS.RED),
+      [PLAYER_IDS.YELLOW]: countWins(PLAYER_IDS.YELLOW),
+    };
   }
 
-  /** @returns {number} The number of the round being played. */
-  // eslint-disable-next-line class-methods-use-this
+  /** @returns {number} The number of the round being played, or that ended last. */
   getRound() {
-    return FIRST_ROUND;
+    return this.record?.round ?? FIRST_ROUND;
+  }
+
+  /**
+   * Finds the seat that a player holds now, from the seat they held in an earlier round: the
+   * colors swap at each new round.
+   * @param {object} params
+   * @param {string} params.seat - The seat held then.
+   * @param {number} [params.round] - That round. Defaults to the first one.
+   * @returns {string} The seat held now.
+   * @example game.getCurrentSeat({ seat: 'red', round: 1 }) // 'yellow' in round 2
+   */
+  getCurrentSeat({ seat, round = FIRST_ROUND }) {
+    const hasSwapped = (this.getRound() - round) % 2 !== 0;
+
+    return hasSwapped ? getOtherSeat(seat) : seat;
+  }
+
+  /** @returns {{ offeredBy: string | null }} The seat that offered a rematch, `null` for none. */
+  getRematch() {
+    return { offeredBy: this.record?.rematchOfferedBy ?? null };
+  }
+
+  /** @returns {boolean} `true` once the round is won or a draw, until the next one starts. */
+  isRoundOver() {
+    return this.hasGuest() && this.engine.getStatus().state !== GAME_STATES.PLAYING;
   }
 
   /**
@@ -261,6 +329,91 @@ class StoredOnlineGame {
     await this.postponeDeletion();
 
     return { game: this.getGame() };
+  }
+
+  /**
+   * Starts the next round: an empty board, the players swapped between the seats with the rounds
+   * they won, the result of the round that ended added to them, and no offer left.
+   */
+  startNextRound() {
+    const { seats } = this.record;
+    this.save({
+      ...this.record,
+      seats: swapSeats(seats),
+      wins: swapSeats(this.getScore()),
+      moves: [],
+      round: this.getRound() + 1,
+      rematchOfferedBy: null,
+    });
+    this.engine = new Engine();
+  }
+
+  /**
+   * Runs a step of the rematch of a seat, once the round is over. An offer made while the other
+   * seat offered already counts as its acceptance, and a second offer of the same seat changes
+   * nothing.
+   * @param {object} params
+   * @param {string} params.seat - The seat, as its key proved it.
+   * @param {unknown} params.action - One of `REMATCH_ACTIONS`.
+   * @returns {Promise<{ status: string } | { refusal: { code: string } } | null>} The change, one
+   *   of `REMATCH_STATUSES`, the code of the rule that the step breaks (the game does not change
+   *   then), or `null` when no game was created.
+   */
+  async rematch({ seat, action }) {
+    if (!this.isCreated()) {
+      return null;
+    }
+
+    if (!Object.values(REMATCH_ACTIONS).includes(action)) {
+      return { refusal: { code: LIVE_ERROR_CODES.INVALID_MESSAGE } };
+    }
+
+    if (!this.isRoundOver()) {
+      return { refusal: { code: LIVE_ERROR_CODES.ROUND_NOT_OVER } };
+    }
+
+    const { offeredBy } = this.getRematch();
+    const isOpponentOffer = offeredBy !== null && offeredBy !== seat;
+    const isOwnOffer = offeredBy === seat;
+    const isAnswer = action === REMATCH_ACTIONS.ACCEPT || action === REMATCH_ACTIONS.DECLINE;
+    const hasNoOfferToAnswer = isAnswer && !isOpponentOffer;
+    const hasNoOfferToCancel = action === REMATCH_ACTIONS.CANCEL && !isOwnOffer;
+    if (hasNoOfferToAnswer || hasNoOfferToCancel) {
+      return { refusal: { code: LIVE_ERROR_CODES.NO_REMATCH_OFFER } };
+    }
+
+    const status = this.applyRematchStep({ seat, action, isOpponentOffer });
+    await this.postponeDeletion();
+
+    return { status };
+  }
+
+  /**
+   * Saves a step of the rematch that `rematch()` checked.
+   * @param {object} params
+   * @param {string} params.seat - The seat that takes the step.
+   * @param {string} params.action - One of `REMATCH_ACTIONS`.
+   * @param {boolean} params.isOpponentOffer - Whether the other seat offered a rematch.
+   * @returns {string} The change, one of `REMATCH_STATUSES`.
+   */
+  applyRematchStep({ seat, action, isOpponentOffer }) {
+    const isAgreement = action === REMATCH_ACTIONS.ACCEPT
+      || (action === REMATCH_ACTIONS.OFFER && isOpponentOffer);
+    if (isAgreement) {
+      this.startNextRound();
+      return REMATCH_STATUSES.STARTED;
+    }
+
+    if (action === REMATCH_ACTIONS.OFFER) {
+      this.save({ ...this.record, rematchOfferedBy: seat });
+      return REMATCH_STATUSES.OFFERED;
+    }
+
+    this.save({ ...this.record, rematchOfferedBy: null });
+
+    return action === REMATCH_ACTIONS.DECLINE
+      ? REMATCH_STATUSES.DECLINED
+      : REMATCH_STATUSES.CANCELLED;
   }
 }
 

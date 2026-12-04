@@ -158,6 +158,7 @@ describe('createLiveRoom', () => {
         players: { red: { nickname: 'Ada', online: true }, yellow: null },
         score: { red: 0, yellow: 0 },
         round: 1,
+        rematch: { offeredBy: null },
       }]);
     });
 
@@ -343,6 +344,152 @@ describe('createLiveRoom', () => {
 
       expect(getLastSent(senderSocket)).toEqual({ type: 'error', code });
       expect(otherSocket.sent).toHaveLength(otherSentBefore);
+    });
+  });
+
+  describe('rematch', () => {
+    let hostSocket;
+    let guestSocket;
+
+    /**
+     * Plays the moves of a round from the sockets of their seats.
+     * @param {string} moves - The moves, such as `R1 Y2`.
+     * @param {{ red: object, yellow: object }} socketsBySeat - The socket of each seat.
+     * @returns {Promise<void>} Resolves once every move is played.
+     */
+    const playRound = (moves, socketsBySeat) => readMoves(moves).reduce(
+      (previous, { playerId, column }) => previous
+        .then(() => send(socketsBySeat[playerId], { type: 'play', column })),
+      Promise.resolve(),
+    );
+
+    /**
+     * Offers a rematch from the host and accepts it from the guest.
+     * @returns {Promise<void>} Resolves once the next round started.
+     */
+    const agreeOnRematch = async () => {
+      await send(hostSocket, { type: 'rematch', action: 'offer' });
+      await send(guestSocket, { type: 'rematch', action: 'accept' });
+    };
+
+    beforeEach(async () => {
+      await joinGuest();
+      hostSocket = await connect(host.seatKey);
+      guestSocket = await connect(guest.seatKey);
+      await playRound(RED_WINS_MOVES, { red: hostSocket, yellow: guestSocket });
+    });
+
+    it('sends the offer of a seat to every socket of both seats', async () => {
+      const secondGuestSocket = await connect(guest.seatKey);
+
+      await send(hostSocket, { type: 'rematch', action: 'offer' });
+
+      const offer = { type: 'rematch', status: 'offered', by: 'red' };
+      expect(getLastSent(hostSocket)).toEqual(offer);
+      expect(getLastSent(guestSocket)).toEqual(offer);
+      expect(getLastSent(secondGuestSocket)).toEqual(offer);
+    });
+
+    it('gives the offer in the state of a socket that comes after it', async () => {
+      await send(hostSocket, { type: 'rematch', action: 'offer' });
+
+      const lateSocket = await connect(guest.seatKey);
+
+      expect(getLastSent(lateSocket)).toMatchObject({
+        type: 'state', you: 'yellow', rematch: { offeredBy: 'red' },
+      });
+    });
+
+    it.each([
+      ['declines', 'guest', 'decline', 'declined', 'yellow'],
+      ['cancels', 'host', 'cancel', 'cancelled', 'red'],
+    ])('tells both seats that a seat %s the offer', async (_case, sender, action, status, by) => {
+      await send(hostSocket, { type: 'rematch', action: 'offer' });
+      const senderSocket = sender === 'host' ? hostSocket : guestSocket;
+
+      await send(senderSocket, { type: 'rematch', action });
+
+      expect(getLastSent(hostSocket)).toEqual({ type: 'rematch', status, by });
+      expect(getLastSent(guestSocket)).toEqual({ type: 'rematch', status, by });
+    });
+
+    it('starts the next round for both seats, colors and score swapped', async () => {
+      await agreeOnRematch();
+
+      expect(getLastSent(hostSocket)).toMatchObject({
+        type: 'state',
+        you: 'yellow',
+        round: 2,
+        score: { red: 0, yellow: 1 },
+        rematch: { offeredBy: null },
+        players: { red: { nickname: 'Grace' }, yellow: { nickname: 'Ada' } },
+        game: { state: 'playing', lastPlayerWhoPlayed: 'nobody' },
+      });
+      expect(getLastSent(guestSocket)).toMatchObject({ type: 'state', you: 'red', round: 2 });
+    });
+
+    it('lets the guest play first with red in the next round, and refuses the host', async () => {
+      await agreeOnRematch();
+
+      await send(hostSocket, { type: 'play', column: 4 });
+
+      expect(getLastSent(hostSocket)).toEqual({ type: 'error', code: 'not_your_turn' });
+
+      await send(guestSocket, { type: 'aim', column: 3 });
+      await send(guestSocket, { type: 'play', column: 3 });
+
+      expect(hostSocket.sent.at(-2)).toEqual({ type: 'aim', seat: 'red', column: 3 });
+      expect(getLastSent(hostSocket).game.lastPlayerWhoPlayed).toBe('red');
+    });
+
+    it('seats a socket that comes in the next round with its new color', async () => {
+      await agreeOnRematch();
+
+      const lateHostSocket = await connect(host.seatKey);
+      await playRound(RED_WINS_MOVES, { red: guestSocket, yellow: lateHostSocket });
+      await send(lateHostSocket, { type: 'rematch', action: 'offer' });
+      await send(guestSocket, { type: 'rematch', action: 'accept' });
+
+      expect(getLastSent(lateHostSocket)).toMatchObject({ you: 'red', round: 3 });
+      expect(getLastSent(hostSocket)).toMatchObject({ you: 'red', round: 3 });
+      expect(getLastSent(guestSocket))
+        .toMatchObject({ you: 'yellow', score: { red: 1, yellow: 1 } });
+    });
+
+    it('shows the new seat of a player who goes offline after the swap', async () => {
+      await agreeOnRematch();
+
+      closeSocket(hostSocket);
+
+      expect(getLastSent(guestSocket)).toMatchObject({
+        you: 'red', players: { red: { online: true }, yellow: { nickname: 'Ada', online: false } },
+      });
+    });
+
+    it('refuses an offer while the round goes on to its sender alone', async () => {
+      await agreeOnRematch();
+      const guestSentBefore = guestSocket.sent.length;
+
+      await send(hostSocket, { type: 'rematch', action: 'offer' });
+
+      expect(getLastSent(hostSocket)).toEqual({ type: 'error', code: 'round_not_over' });
+      expect(guestSocket.sent).toHaveLength(guestSentBefore);
+    });
+
+    it('refuses an unknown action to its sender alone, with invalid_message', async () => {
+      const guestSentBefore = guestSocket.sent.length;
+
+      await send(hostSocket, { type: 'rematch', action: 'again' });
+
+      expect(getLastSent(hostSocket)).toEqual({ type: 'error', code: 'invalid_message' });
+      expect(guestSocket.sent).toHaveLength(guestSentBefore);
+    });
+
+    it('refuses to accept an offer that is not there, with no_rematch_offer', async () => {
+      await send(guestSocket, { type: 'rematch', action: 'accept' });
+
+      expect(getLastSent(guestSocket)).toEqual({ type: 'error', code: 'no_rematch_offer' });
+      expect(getLastSent(hostSocket)).toMatchObject({ type: 'state', round: 1 });
     });
   });
 
