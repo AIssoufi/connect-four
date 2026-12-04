@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import {
   describe, it, expect, beforeAll, afterAll,
 } from 'vitest';
+import { JSDOM } from 'jsdom';
 import { createTestHarness } from 'wrangler';
 import Engine from './app/engine';
 import { DRAW_MOVES, RED_WINS_MOVES, readMoves } from './app/testMoves';
@@ -79,6 +80,27 @@ const SITE_PAGES = [
 ];
 /** The paths of the page of online games, which the Worker answers with `public/play.html`. */
 const PLAY_PAGE_ROUTES = ['/online/new', '/p/K7M2QX'];
+/** The address of the live site, which the tags of a link preview give in full. */
+const SITE_ORIGIN = 'https://connect-four.issoufi.fr';
+/** The image of the link previews, which `public/` serves. */
+const LINK_PREVIEW_ROUTE = '/link-preview.png';
+/** The size of the image of the link previews, the one that previews show at full width. */
+const LINK_PREVIEW_SIZE = { width: 1200, height: 630 };
+/**
+ * The pages that a link may share, and the address that their preview gives: none for the online
+ * game, whose address holds the code of each game.
+ */
+const LINK_PREVIEW_PAGES = [
+  { name: 'the home page', route: '/', url: `${SITE_ORIGIN}/` },
+  { name: 'the game on one screen', route: '/local', url: `${SITE_ORIGIN}/local` },
+  { name: 'the page that joins a game by its code', route: '/code', url: `${SITE_ORIGIN}/code` },
+  { name: 'the page of an online game', route: '/p/K7M2QX', url: undefined },
+];
+/** The 8 bytes that start every PNG file. */
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+/** Where a PNG file writes its width and its height: in its first chunk, `IHDR`. */
+const PNG_WIDTH_OFFSET = 16;
+const PNG_HEIGHT_OFFSET = 20;
 /** The stylesheets of the 404 page, which the assets of `public/` must serve. */
 const NOT_FOUND_PAGE_STYLESHEETS = ['/tokens.css', '/style.css', '/not-found.css'];
 /** The API docs page, without and with its trailing slash: links resolve against either one. */
@@ -346,6 +368,41 @@ describe('the Worker', () => {
     expect(iconRoutes).toEqual(SITE_PAGES.map(() => GAME_ICON_ROUTE));
     expect(favicon.status).toBe(OK_STATUS);
     expect(favicon.headers.get('Content-Type')).toContain('image/svg+xml');
+  });
+
+  it.each(LINK_PREVIEW_PAGES)('gives $name a description and the tags of a link preview', async ({
+    route, url,
+  }) => {
+    const response = await harness.fetch(route);
+    const { document } = new JSDOM(await response.text()).window;
+    const readMeta = (selector) => document
+      .querySelector(`meta[${selector}]`)?.getAttribute('content');
+    const description = readMeta('name="description"');
+
+    expect(description).toContain('Puissance 4');
+    expect(readMeta('property="og:description"')).toBe(description);
+    expect(readMeta('property="og:title"')).toBe(document.title);
+    expect(readMeta('property="og:type"')).toBe('website');
+    expect(readMeta('property="og:url"')).toBe(url);
+    expect(readMeta('property="og:image"')).toBe(`${SITE_ORIGIN}${LINK_PREVIEW_ROUTE}`);
+    expect(readMeta('property="og:image:width"')).toBe(String(LINK_PREVIEW_SIZE.width));
+    expect(readMeta('property="og:image:height"')).toBe(String(LINK_PREVIEW_SIZE.height));
+    expect(readMeta('property="og:image:alt"')).toContain('Puissance 4');
+    expect(readMeta('name="twitter:card"')).toBe('summary_large_image');
+    expect(document.querySelector('meta[http-equiv="X-UA-Compatible"]')).toBeNull();
+  });
+
+  it('serves the image of the link previews as a PNG of 1200 x 630', async () => {
+    const response = await harness.fetch(LINK_PREVIEW_ROUTE);
+    const bytes = Buffer.from(await response.arrayBuffer());
+
+    expect(response.status).toBe(OK_STATUS);
+    expect(response.headers.get('Content-Type')).toBe('image/png');
+    expect(bytes.subarray(0, PNG_SIGNATURE.length)).toEqual(PNG_SIGNATURE);
+    expect({
+      width: bytes.readUInt32BE(PNG_WIDTH_OFFSET),
+      height: bytes.readUInt32BE(PNG_HEIGHT_OFFSET),
+    }).toEqual(LINK_PREVIEW_SIZE);
   });
 
   it('serves the modules of the page, but not their tests', async () => {
