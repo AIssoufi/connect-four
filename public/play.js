@@ -16,7 +16,7 @@ import { getErrorMessage } from './api.js';
 import { renderMessage } from './banner.js';
 import { renderAim, renderBoard, renderControlPanel } from './board.js';
 import { setText } from './dom.js';
-import { onControlPanelFocusIn, onControlPanelKeyDown } from './keyboard.js';
+import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
 import { createAimSender, createLiveClient, isStateMessage } from './live-client.js';
 import {
   createOnlineGame, getLiveUrl, joinOnlineGame, normalizeCode, readOnlineGame,
@@ -850,6 +850,7 @@ document.addEventListener('DOMContentLoaded', () => {
   panelElem.addEventListener('click', onControlPanelClick);
   panelElem.addEventListener('focusin', onControlPanelFocusIn);
   panelElem.addEventListener('keydown', onPanelKeyDown);
+  document.addEventListener('keydown', onDocumentKeyDown);
   panelElem.addEventListener('pointerover', thenShowAim(onAimPointerOver));
   panelElem.addEventListener('pointerleave', thenShowAim(onAimPointerLeave));
   panelElem.addEventListener('focusin', thenShowAim(onAimFocusIn));

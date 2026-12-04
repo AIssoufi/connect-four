@@ -7,7 +7,7 @@ import {
 import { getPlayRoute, requestGame } from './api.js';
 import { renderMessage } from './banner.js';
 import { renderAim, renderBoard, renderControlPanel } from './board.js';
-import { onControlPanelFocusIn, onControlPanelKeyDown } from './keyboard.js';
+import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
 import { renderPlayerCards } from './players.js';
 import { startRules } from './rules-dialog.js';
 import { renderStatus } from './status.js';
@@ -147,6 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
   panelElem.addEventListener('click', onControlPanelClick);
   panelElem.addEventListener('focusin', onControlPanelFocusIn);
   panelElem.addEventListener('keydown', onControlPanelKeyDown);
+  document.addEventListener('keydown', onDocumentKeyDown);
   panelElem.addEventListener('pointerover', thenShowAim(onAimPointerOver));
   panelElem.addEventListener('pointerleave', thenShowAim(onAimPointerLeave));
   panelElem.addEventListener('focusin', thenShowAim(onAimFocusIn));

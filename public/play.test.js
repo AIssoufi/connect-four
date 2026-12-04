@@ -94,9 +94,16 @@ const settle = () => new Promise((resolve) => {
 });
 
 /**
+ * The listeners that the page of a test added to the document once loaded, such as the one of the
+ * keys pressed outside the board, which the next test must not run.
+ */
+const documentListeners = [];
+
+/**
  * Puts the elements of `play.html` in the document, without its script, at an address, then
  * loads `play.js` as a new module and runs what it does once the page is loaded, as
- * `main.test.js` does.
+ * `main.test.js` does. The listeners that it adds to the document are kept, so that `afterEach`
+ * removes them.
  * @param {string} route - The path of the page, such as `/p/K7M2QX`.
  */
 const loadPage = async (route) => {
@@ -109,9 +116,22 @@ const loadPage = async (route) => {
   vi.resetModules();
   await import('./play.js');
   const [, onPageLoaded] = addListener.mock.calls.find(([type]) => type === 'DOMContentLoaded');
-  addListener.mockRestore();
+  addListener.mockClear();
   onPageLoaded();
+  documentListeners.push(...addListener.mock.calls);
+  addListener.mockRestore();
   await settle();
+};
+
+/**
+ * Presses a key on the focused element, as a keyboard does.
+ * @param {KeyboardEventInit} init - The key and its modifiers.
+ * @returns {KeyboardEvent} The event, to check whether the page cancelled it.
+ */
+const pressKey = (init) => {
+  const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+  document.activeElement.dispatchEvent(event);
+  return event;
 };
 
 /**
@@ -210,6 +230,9 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  documentListeners.splice(0).forEach(([type, listener, options]) => {
+    document.removeEventListener(type, listener, options);
+  });
 });
 
 describe('the creation of a game at /online/new', () => {
@@ -355,6 +378,21 @@ describe('the creation of a game at /online/new', () => {
 });
 
 describe('a visitor of the link of a game', () => {
+  it('keeps the arrows, Home and End in the field of the nickname', async () => {
+    fetchApi.mockResolvedValueOnce(respond({
+      body: { code: CODE, state: 'playing', players: HOST_ALONE },
+    }));
+    await loadPage(`/p/${CODE}`);
+    const nicknameElem = document.querySelector('#nickname');
+    nicknameElem.focus();
+
+    const events = ['ArrowLeft', 'ArrowRight', 'Home', 'End'].map((key) => pressKey({ key }));
+
+    expect(getView()).toBe('join');
+    expect(events.map((event) => event.defaultPrevented)).toEqual([false, false, false, false]);
+    expect(document.activeElement).toBe(nicknameElem);
+  });
+
   it('sees the invitation of the host, with the nickname of the device, and joins', async () => {
     localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
     fetchApi.mockResolvedValueOnce(respond({
@@ -541,6 +579,38 @@ describe('the game of a seat', () => {
     pressColumn({ columnIndex: 0 });
 
     expect(getSent(socket, 'play')).toEqual([]);
+  });
+
+  it('brings an arrow on the page to the columns, and plays the column with Enter', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+
+    const event = pressKey({ key: 'End' });
+    // A browser clicks the focused button on Enter; jsdom does not, so the test does.
+    pressKey({ key: 'Enter' });
+    document.activeElement.click();
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(getPickers()[2]);
+    expect(getSent(socket, 'play')).toEqual([{ type: 'play', column: 3 }]);
+  });
+
+  it('leaves an arrow pressed on the page to the page on the turn of the opponent', async () => {
+    await loadSeatedPage({ seat: 'yellow', state: buildState({ you: 'yellow' }) });
+
+    const event = pressKey({ key: 'ArrowRight' });
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('leaves an arrow on the page to the page while the host waits for a guest', async () => {
+    await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red', players: HOST_ALONE }) });
+
+    const event = pressKey({ key: 'ArrowRight' });
+
+    expect(getView()).not.toBe('game');
+    expect(event.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(document.body);
   });
 
   it('aims with a first tap on a touch screen, and plays with a second tap on the column', async () => {
@@ -1084,6 +1154,18 @@ describe('quitting a game', () => {
     linkElem.removeEventListener('click', keepPage);
     return isKeptByPage;
   };
+
+  it('leaves the arrows to the confirmation while it is open', async () => {
+    await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    openQuitDialog();
+    const focusedElem = document.activeElement;
+
+    const event = pressKey({ key: 'ArrowLeft' });
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(focusedElem);
+    expect(getPickers()).not.toContain(focusedElem);
+  });
 
   it('asks first, naming the opponent, and goes on with « Rester »', async () => {
     const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });

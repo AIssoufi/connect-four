@@ -31,6 +31,22 @@ export const COLUMN_NAVIGATION_KEYS = {
   last: 'End',
 };
 
+/**
+ * The controls that keep the arrow keys, Home and End for themselves, to move a caret, a
+ * selection or a value: a key pressed in one of them never moves the focus to the columns.
+ */
+export const ARROW_KEY_CONTROLS_SELECTOR = [
+  'input',
+  'textarea',
+  'select',
+  '[contenteditable]:not([contenteditable="false"])',
+  ...['combobox', 'grid', 'listbox', 'menu', 'menubar', 'radiogroup', 'slider', 'spinbutton',
+    'tablist', 'textbox', 'tree', 'treegrid'].map((role) => `[role="${role}"]`),
+].join(', ');
+
+/** The selector of a dialog that is open, which takes the keys of the page while it shows. */
+export const OPEN_DIALOG_SELECTOR = 'dialog[open]';
+
 /** The selectors of the elements of the page that the script updates or listens to. */
 export const SELECTORS = {
   playArea: '#play-area',

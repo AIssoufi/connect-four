@@ -36,7 +36,9 @@ The page can also be played on a phone, with the keyboard alone and with a scree
 
 - It fits a phone screen of 360 px wide, and a laptop screen keeps the whole board in view.
 - Keyboard: Tab reaches the columns, the left and right arrows, Home and End move between them,
-  and Enter or Space drops a token.
+  and Enter or Space drops a token. Pressed elsewhere on the page, such as once it opens, the
+  arrows bring the focus to the column that Tab reaches, and Home and End to the first and the
+  last column, unless the focus is in a field, a dialog is open or the columns cannot be played.
 - Screen readers announce each column and each cell of the board, such as "Ligne 3, colonne 2 :
   rouge", and read whose turn it is and the messages as they change.
 - A dot marks the red tokens and a ring the yellow ones, so they are told apart without color.
@@ -125,10 +127,11 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   board, the column buttons and the token aimed at with `public/board.js`, the status with
   `public/status.js`, the player cards with `public/players.js` and the messages with
   `public/banner.js`. It follows the column under the mouse or the keyboard focus with
-  `public/aim.js`, moves the focus between the columns with `public/keyboard.js`, and calls the
-  API through `public/api.js`. These modules import their rules from `public/utils.js` and the
-  winning cells from `public/winning-cells.js`, write their texts with `public/texts.js` from the
-  copy of `public/constants.js`, and change a text with `public/dom.js`.
+  `public/aim.js`, moves the focus between the columns, or to them from the rest of the page,
+  with `public/keyboard.js`, and calls the API through `public/api.js`. These modules import
+  their rules from `public/utils.js` and the winning cells from `public/winning-cells.js`, write
+  their texts with `public/texts.js` from the copy of `public/constants.js`, and change a text
+  with `public/dom.js`.
 - The local game and the home page build the rules dialog with `public/rules-dialog.js`, from
   the copy and the steps of `public/constants.js`, the first time that a control with
   `data-open-rules` opens it. `public/board-picture.js` draws the board of each step with the
