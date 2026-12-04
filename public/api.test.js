@@ -63,6 +63,8 @@ describe('ERROR_MESSAGES_BY_CODE', () => {
       upgrade_required: 'Connexion en direct impossible\u00a0: rechargez la page.',
       waiting_for_opponent: 'Ton adversaire n’est pas encore arrivé.',
       invalid_message: 'Message refusé par le serveur\u00a0: rechargez la page.',
+      round_not_over: 'La manche n’est pas finie\u00a0: la revanche attendra.',
+      no_rematch_offer: 'Cette revanche n’est plus proposée.',
     });
   });
 });

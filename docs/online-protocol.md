@@ -39,6 +39,7 @@ Every message is a JSON object, sent as text, with a `type`.
 | `hello` | `seatKey` | First, once. The server closes the socket on any other first message. |
 | `aim` | `column`: 1 to 7, or `null` | The player moves over a column, or leaves the board. |
 | `play` | `column`: 1 to 7 | The player drops a token. |
+| `rematch` | `action`: `offer`, `accept`, `decline` or `cancel` | A step of the rematch, once the round is over. |
 
 `{"type":"ping"}`, written exactly so, gets `{"type":"pong"}`: the runtime answers it without
 waking the game, so a client may send it every 30 seconds to keep a socket open.
@@ -47,8 +48,9 @@ waking the game, so a client may send it every 30 seconds to keep a socket open.
 
 | Type | Fields | When |
 | --- | --- | --- |
-| `state` | `you`, `game`, `players`, `score`, `round` | After a `hello`, and after each change. |
+| `state` | `you`, `game`, `players`, `score`, `round`, `rematch` | After a `hello`, and after each change. |
 | `aim` | `seat`, `column` | The opponent, whose turn it is, aims at a column. |
+| `rematch` | `status`: `offered`, `declined` or `cancelled`; `by`: the seat | A seat took a step of the rematch. |
 | `error` | `code` | A message is refused. The game does not change. |
 
 - `you` is the seat of the socket: `red` or `yellow`.
@@ -56,20 +58,42 @@ waking the game, so a client may send it every 30 seconds to keep a socket open.
   `endReason`: `alignment`, `draw`, or `null` while the round goes on.
 - `players` gives each seat `{ "nickname": "Ada", "online": true }`, its nickname (`null`
   without one) and whether it has a live socket open; `yellow` is `null` until the guest joins.
-- `score` counts the rounds that each seat won: `{ "red": 0, "yellow": 0 }`.
-- `round` is the number of the round, 1 for now.
+- `score` counts the rounds that each player won, the round that just ended included, under
+  their color in this round: `{ "red": 0, "yellow": 1 }`.
+- `round` is the number of the round, from 1.
+- `rematch` is `{ "offeredBy": "red" }` while a seat waits for the answer to its offer, and
+  `{ "offeredBy": null }` otherwise, so that a page opened again shows the offer.
 
 A `state` goes to every socket of both seats after:
 
 - a `hello` that brings a seat online, that is, its first socket;
 - the join of the guest, which the host sees offline until their `hello`;
 - a move;
+- the start of the next round;
 - the close of the last socket of a seat, which then shows offline.
 
 A second socket of a seat already online, such as a second tab, gets the `state` alone.
 
 An `aim` is sent only to the other seat, and only while the sender plays next: an aim out of
 turn, or before the guest joins, is dropped without an error.
+
+### Rematch
+
+Once a round is won or a draw, either seat may offer a rematch:
+
+1. `offer` saves the offer of the seat, and a `rematch` message `offered` goes to every socket of
+   both seats. The same offer again gets `offered` again.
+2. The other seat answers. `accept`, or an `offer` of its own, starts the next round; `decline`
+   drops the offer, and `declined` goes to both seats with `by` the seat that declined.
+3. Until then, the seat that offered may take its offer back with `cancel`: `cancelled` goes to
+   both seats.
+
+The next round plays on the same code and with the same keys, and the colors swap: the player
+who played yellow plays red, and starts. A `state` goes to every socket, with an empty board,
+`round` one higher, the `players` and the `score` under their new colors, and its new seat in
+`you`: the key of a player opens red one round and yellow the next, so a client reads its seat
+from `you`, never from the answer of `POST /online` or of the join. A step of the rematch
+counts as a change, which puts the deletion of the game 7 days later again.
 
 ### Errors
 
@@ -78,12 +102,14 @@ the live socket alone:
 
 | Code | Why |
 | --- | --- |
-| `invalid_message` | The message is not a JSON object with a known `type`, or a second `hello`. |
+| `invalid_message` | The message is not a JSON object with a known `type`, a second `hello`, or a `rematch` with an unknown `action`. |
 | `waiting_for_opponent` | A `play` before the guest joins. |
 | `invalid_column` | The `column` of an `aim` or a `play` is not an integer from 1 to 7. |
 | `not_your_turn` | A `play` of the seat that does not play next. |
 | `column_full` | The column holds 6 tokens. |
 | `game_over` | The round is won or a draw. |
+| `round_not_over` | A `rematch` while the round goes on, or before the guest joins. |
+| `no_rematch_offer` | An `accept` or a `decline` without an offer of the other seat, or a `cancel` without an offer of the seat. |
 
 ### Close codes
 
@@ -112,18 +138,26 @@ host  ⇢ {"type":"aim","column":4}
 guest ⇠ {"type":"aim","seat":"red","column":4}
 host  ⇢ {"type":"play","column":4}
 both  ⇠ {"type":"state",...,"game":{...,"lastPlayerWhoPlayed":"red",...}}
+        ... until Grace wins the round
+host  ⇢ {"type":"rematch","action":"offer"}
+both  ⇠ {"type":"rematch","status":"offered","by":"red"}
+guest ⇢ {"type":"rematch","action":"accept"}
+host  ⇠ {"type":"state","you":"yellow",...,"score":{"red":1,"yellow":0},"round":2,...}
+guest ⇠ {"type":"state","you":"red",...,"score":{"red":1,"yellow":0},"round":2,...}
 ```
 
 ## Where it lives
 
 - `worker/OnlineGame.js`: the Durable Object of a game, named by its code, which holds the
   live sockets with the hibernation API and deletes the game 7 days after its last change.
-- `worker/StoredOnlineGame.js`: the seats, the hashes of their keys and the moves, saved in the
-  storage of the Durable Object.
-- `worker/liveRoom.js`: the messages of the live sockets.
+- `worker/StoredOnlineGame.js`: the seats, the hashes of their keys, the moves, the round, the
+  score and the offer of rematch, saved in the storage of the Durable Object.
+- `worker/liveRoom.js`: the messages of the live sockets. Each socket keeps the seat it opened
+  and its round, from which it reads its seat of the current round.
 - `worker/liveRequest.js`: sends the upgrades of `index.js` to the Durable Object, before
   Express.
 - `routes/online.js`: the HTTP routes.
 
 [decisions/0012](decisions/0012-play-online-through-one-durable-object-per-code.md) explains
-these choices.
+these choices, and
+[decisions/0016](decisions/0016-swap-the-seats-for-a-rematch-on-the-same-code.md) the rematch.

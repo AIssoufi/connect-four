@@ -99,6 +99,9 @@ describe('StoredOnlineGame', () => {
         code: CODE,
         seats: { red: { keyHash: await hashSeatKey(seatKey), nickname: 'Ada' }, yellow: null },
         moves: [],
+        round: 1,
+        wins: { red: 0, yellow: 0 },
+        rematchOfferedBy: null,
       });
       expect(JSON.stringify(record)).not.toContain(seatKey);
     });
@@ -361,5 +364,244 @@ describe('StoredOnlineGame', () => {
 
   it('plays its first round', async () => {
     expect(createGame().getRound()).toBe(1);
+  });
+
+  describe('rematch', () => {
+    /**
+     * Creates a full game whose first round red, the host, won.
+     * @returns {Promise<{ game: StoredOnlineGame, host: object, guest: object }>} The game and
+     *   both seats with their keys.
+     */
+    const createWonGame = async () => {
+      const fullGame = await createFullGame();
+      await playMoves({ game: fullGame.game, moves: RED_WINS_MOVES });
+      scheduleDeletion.mockClear();
+
+      return fullGame;
+    };
+
+    /**
+     * Offers a rematch from one seat and accepts it from the other.
+     * @param {object} params
+     * @param {StoredOnlineGame} params.game - The game, whose round is over.
+     * @param {string} [params.by] - The seat that offers. Defaults to red.
+     * @returns {Promise<void>} Resolves once the next round started.
+     */
+    const playRematch = async ({ game, by = 'red' }) => {
+      await game.rematch({ seat: by, action: 'offer' });
+      await game.rematch({ seat: by === 'red' ? 'yellow' : 'red', action: 'accept' });
+    };
+
+    it('gives no game a rematch', async () => {
+      expect(await createGame().rematch({ seat: 'red', action: 'offer' })).toBeNull();
+    });
+
+    it.each([
+      ['before the guest joins', async () => {
+        const game = createGame();
+        await game.create({ code: CODE });
+        return game;
+      }],
+      ['while the round goes on', async () => {
+        const { game } = await createFullGame();
+        await playMoves({ game, moves: 'R4 Y4' });
+        return game;
+      }],
+    ])('refuses an offer %s with round_not_over, without saving it', async (_case, setUp) => {
+      const game = await setUp();
+      scheduleDeletion.mockClear();
+
+      expect(await game.rematch({ seat: 'red', action: 'offer' }))
+        .toEqual({ refusal: { code: 'round_not_over' } });
+      expect(game.getRematch()).toEqual({ offeredBy: null });
+      expect(scheduleDeletion).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['an unknown action', 'restart'],
+      ['an action in capitals', 'OFFER'],
+      ['a number', 4],
+      ['null', null],
+      ['no action', undefined],
+    ])('refuses %s with invalid_message', async (_case, action) => {
+      const { game } = await createWonGame();
+
+      expect(await game.rematch({ seat: 'red', action }))
+        .toEqual({ refusal: { code: 'invalid_message' } });
+      expect(scheduleDeletion).not.toHaveBeenCalled();
+    });
+
+    it('saves the offer of a seat and moves the deletion to 7 days later', async () => {
+      const { game } = await createWonGame();
+      currentTimeMs += ONE_HOUR_MS;
+
+      const result = await game.rematch({ seat: 'yellow', action: 'offer' });
+
+      expect(result).toEqual({ status: 'offered' });
+      expect(game.getRematch()).toEqual({ offeredBy: 'yellow' });
+      expect(storage.get(ONLINE_GAME_STORAGE_KEY).rematchOfferedBy).toBe('yellow');
+      expect(scheduleDeletion).toHaveBeenCalledWith(currentTimeMs + GAME_TTL_MS);
+    });
+
+    it('keeps the offer of a seat that offers again', async () => {
+      const { game } = await createWonGame();
+      await game.rematch({ seat: 'red', action: 'offer' });
+
+      expect(await game.rematch({ seat: 'red', action: 'offer' })).toEqual({ status: 'offered' });
+      expect(game.getRematch()).toEqual({ offeredBy: 'red' });
+      expect(game.getRound()).toBe(1);
+    });
+
+    it.each([
+      ['accept', 'yellow', 'without an offer', null],
+      ['decline', 'yellow', 'without an offer', null],
+      ['cancel', 'yellow', 'without an offer', null],
+      ['accept', 'red', 'its own offer', 'red'],
+      ['decline', 'red', 'its own offer', 'red'],
+      ['cancel', 'yellow', 'the offer of the other seat', 'red'],
+    ])('refuses to %s from %s %s, with no_rematch_offer', async (action, seat, _case, offeredBy) => {
+      const { game } = await createWonGame();
+      if (offeredBy) await game.rematch({ seat: offeredBy, action: 'offer' });
+      scheduleDeletion.mockClear();
+
+      expect(await game.rematch({ seat, action }))
+        .toEqual({ refusal: { code: 'no_rematch_offer' } });
+      expect(game.getRematch()).toEqual({ offeredBy });
+      expect(game.getRound()).toBe(1);
+      expect(scheduleDeletion).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['declines', 'yellow', 'decline', 'declined'],
+      ['cancels', 'red', 'cancel', 'cancelled'],
+    ])('drops the offer that a seat %s', async (_case, seat, action, status) => {
+      const { game } = await createWonGame();
+      await game.rematch({ seat: 'red', action: 'offer' });
+
+      expect(await game.rematch({ seat, action })).toEqual({ status });
+      expect(game.getRematch()).toEqual({ offeredBy: null });
+      expect(game.getRound()).toBe(1);
+      expect(game.getGame()).toMatchObject({ state: 'won', winner: 'red' });
+    });
+
+    it.each([
+      ['the other seat accepts it', 'accept'],
+      ['the other seat offers one too', 'offer'],
+    ])('starts the next round once an offer is made and %s', async (_case, action) => {
+      const { game, host, guest } = await createWonGame();
+      await game.rematch({ seat: 'red', action: 'offer' });
+      currentTimeMs += ONE_HOUR_MS;
+
+      const result = await game.rematch({ seat: 'yellow', action });
+
+      expect(result).toEqual({ status: 'started' });
+      expect(game.getRound()).toBe(2);
+      expect(game.getGame()).toEqual(NEW_GAME);
+      expect(game.getRematch()).toEqual({ offeredBy: null });
+      expect(await game.findSeat(guest.seatKey)).toBe('red');
+      expect(await game.findSeat(host.seatKey)).toBe('yellow');
+      expect(game.getPlayers()).toEqual({
+        red: { nickname: 'Grace', online: false },
+        yellow: { nickname: 'Ada', online: false },
+      });
+      expect(game.getScore()).toEqual({ red: 0, yellow: 1 });
+      expect(game.isTurnOf('red')).toBe(true);
+      expect(scheduleDeletion).toHaveBeenCalledWith(currentTimeMs + GAME_TTL_MS);
+    });
+
+    it('lets the guest, now red, play first in the next round', async () => {
+      const { game } = await createWonGame();
+      await playRematch({ game });
+
+      const { game: playedGame } = await game.play({ seat: 'red', column: 4 });
+
+      expect(playedGame.lastPlayerWhoPlayed).toBe('red');
+      expect(storage.get(ONLINE_GAME_STORAGE_KEY).moves).toEqual([{ seat: 'red', column: 4 }]);
+      expect(await game.play({ seat: 'red', column: 4 }))
+        .toEqual({ refusal: { code: 'not_your_turn', message: expect.any(String) } });
+    });
+
+    it('adds no win after a draw', async () => {
+      const { game } = await createFullGame();
+      await playMoves({ game, moves: DRAW_MOVES });
+
+      await playRematch({ game, by: 'yellow' });
+
+      expect(game.getScore()).toEqual({ red: 0, yellow: 0 });
+      expect(game.getRound()).toBe(2);
+    });
+
+    it('keeps the score of each player across rounds, and their seats every other round', async () => {
+      const { game, host, guest } = await createWonGame();
+      await playRematch({ game });
+      await playMoves({ game, moves: RED_WINS_MOVES });
+
+      expect(game.getScore()).toEqual({ red: 1, yellow: 1 });
+
+      await playRematch({ game, by: 'yellow' });
+      await playMoves({ game, moves: RED_WINS_MOVES });
+
+      expect(game.getRound()).toBe(3);
+      expect(await game.findSeat(host.seatKey)).toBe('red');
+      expect(await game.findSeat(guest.seatKey)).toBe('yellow');
+      expect(game.getScore()).toEqual({ red: 2, yellow: 1 });
+    });
+
+    it('keeps the round, the score and the offer once its Durable Object is evicted', async () => {
+      const { game, guest } = await createWonGame();
+      await playRematch({ game });
+      await playMoves({ game, moves: RED_WINS_MOVES });
+      await game.rematch({ seat: 'yellow', action: 'offer' });
+
+      const reloadedGame = createGame();
+
+      expect(reloadedGame.getRound()).toBe(2);
+      expect(reloadedGame.getScore()).toEqual({ red: 1, yellow: 1 });
+      expect(reloadedGame.getRematch()).toEqual({ offeredBy: 'yellow' });
+      expect(reloadedGame.getGame()).toMatchObject({ state: 'won', winner: 'red' });
+      expect(await reloadedGame.findSeat(guest.seatKey)).toBe('red');
+    });
+
+    it('reads a game saved before the rematches as a first round, which can have one', async () => {
+      const { host } = await createFullGame();
+      const { code, seats, moves } = storage.get(ONLINE_GAME_STORAGE_KEY);
+      storage.put(ONLINE_GAME_STORAGE_KEY, { code, seats, moves });
+      const oldGame = createGame();
+      await playMoves({ game: oldGame, moves: RED_WINS_MOVES });
+
+      expect(oldGame.getRound()).toBe(1);
+      expect(oldGame.getScore()).toEqual({ red: 1, yellow: 0 });
+      expect(oldGame.getRematch()).toEqual({ offeredBy: null });
+
+      await playRematch({ game: oldGame, by: 'yellow' });
+
+      expect(oldGame.getRound()).toBe(2);
+      expect(oldGame.getScore()).toEqual({ red: 0, yellow: 1 });
+      expect(await oldGame.findSeat(host.seatKey)).toBe('yellow');
+    });
+
+    describe('getCurrentSeat', () => {
+      it.each([
+        ['keeps a seat of the round being played', { seat: 'red', round: 2 }, 'red'],
+        ['swaps a red seat of the round before', { seat: 'red', round: 1 }, 'yellow'],
+        ['swaps a yellow seat of the round before', { seat: 'yellow', round: 1 }, 'red'],
+        ['reads a seat without a round as one of the first round', { seat: 'yellow' }, 'red'],
+        ['swaps a seat of a later round', { seat: 'red', round: 3 }, 'yellow'],
+      ])('%s', async (_case, heldSeat, expected) => {
+        const { game } = await createWonGame();
+        await playRematch({ game });
+
+        expect(game.getCurrentSeat(heldSeat)).toBe(expected);
+      });
+
+      it('gives back the seat of the first round two rounds later', async () => {
+        const { game } = await createWonGame();
+        await playRematch({ game });
+        await playMoves({ game, moves: RED_WINS_MOVES });
+        await playRematch({ game });
+
+        expect(game.getCurrentSeat({ seat: 'red', round: 1 })).toBe('red');
+      });
+    });
   });
 });

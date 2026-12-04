@@ -5,8 +5,8 @@ import {
   ABORT_ERROR_NAME, CONNECTING_TEXT, COPY_CONFIRMATION_MS, COPY_FAILED_MESSAGE, CREATING_GAME_TEXT,
   LINK_COPIED_TEXT, LIVE_FINAL_CLOSE_CODES, LIVE_MESSAGE_TYPES, LIVE_STATUSES,
   MOVE_NOT_SENT_MESSAGE, NEW_ONLINE_GAME_PATH, ONLINE_ERROR_CODES, ONLINE_MESSAGE_SLOTS,
-  ONLINE_SELECTORS, ONLINE_VIEWS, OPPONENT_LEFT_DIALOG_DELAY_MS, PLAY_PATH_PREFIX, SEATS,
-  SHARE_TEXTS,
+  ONLINE_SELECTORS, ONLINE_VIEWS, OPPONENT_LEFT_DIALOG_DELAY_MS, PLAY_PATH_PREFIX,
+  REMATCH_ACTIONS, REMATCH_NOT_SENT_MESSAGE, REMATCH_STATUSES, SEATS, SHARE_TEXTS,
 } from './online-constants.js';
 import {
   getAimedColumnIndex, onAimFocusIn, onAimFocusOut, onAimPointerLeave, onAimPointerOver,
@@ -22,13 +22,16 @@ import {
 } from './online-api.js';
 import {
   getInviteLink, getOnlineStatusText, getOpponentAimText, getOpponentLeftTitle, getOpponentSeat,
-  getTouchAimHint, isSeatOnline,
+  getRematchDeclinedMessage, getRematchOffer, getRematchTexts, getRoundResult, getScoreTexts,
+  getTouchAimHint, isScoreShown, isSeatOnline,
 } from './online-texts.js';
 import {
   closeOpponentDialog, openOpponentDialog, renderConnection, renderInviteView, renderJoinView,
-  renderOpponentAim, renderTouchHint, showLoading, showView,
+  renderOpponentAim, renderRematch, renderRoundResult, renderScore, renderTouchHint, showLoading,
+  showView,
 } from './online-views.js';
 import { renderOnlinePlayerCards } from './online-players.js';
+import { startRules } from './rules-dialog.js';
 import {
   cleanNickname, forgetSeat, readNickname, readSeat, saveNickname, saveSeat,
 } from './seat-store.js';
@@ -66,6 +69,9 @@ let lastPointerType = '';
 /** Whether a move was sent and its `state` has not come back yet. */
 let isMovePending = false;
 
+/** Whether a step of the rematch was sent and the server has not answered it yet. */
+let isRematchPending = false;
+
 /** Whether the join request waits for its answer. */
 let isJoining = false;
 
@@ -83,6 +89,9 @@ const getYou = () => lastState?.you;
 
 /** @returns {object|undefined} The game of the last `state`. */
 const getGame = () => lastState?.game;
+
+/** @returns {string|null} The seat that offered a rematch, `null` for none. */
+const getRematchOfferedBy = () => lastState?.rematch?.offeredBy ?? null;
 
 /** @returns {boolean} Whether the live socket is open and its seat proven. */
 const isLive = () => liveStatus === LIVE_STATUSES.live;
@@ -164,8 +173,26 @@ const showConnection = () => {
 };
 
 /**
+ * Shows the end of the round of the last `state`: its result, the score, and the rematch, offered
+ * by the player, by the opponent, or by nobody yet.
+ */
+const renderRoundEnd = () => {
+  const {
+    game, you, players, score, round,
+  } = lastState;
+  const offeredBy = getRematchOfferedBy();
+  renderRoundResult(getRoundResult({ game, you }));
+  renderScore(isScoreShown({ game, round }) ? getScoreTexts({ score, you, players }) : null);
+  renderRematch({
+    texts: getRematchTexts({ you, players, offeredBy }),
+    offer: getRematchOffer({ you, players, offeredBy }),
+  });
+};
+
+/**
  * Shows the game of the last `state`: the board, whose columns take a move only on the turn of
- * the player and while the socket is live, the status, the player cards and the aims.
+ * the player and while the socket is live, the status, the player cards, the aims and the end of
+ * the round.
  */
 const renderGame = () => {
   const { game, you, players } = lastState;
@@ -173,9 +200,34 @@ const renderGame = () => {
   renderControlPanel({ game, seat: isLive() ? you : null });
   renderStatus({ game, statusText: getOnlineStatusText({ game, you, players }) });
   renderOnlinePlayerCards({ game, you, players });
+  renderRoundEnd();
   showAim();
   showOpponentAim();
   showTouchHint();
+};
+
+/** @returns {boolean} Whether the focus is on a control of the end of the round. */
+const isFocusInRoundEnd = () => Boolean(
+  document.activeElement?.closest(ONLINE_SELECTORS.rematchArea),
+);
+
+/**
+ * Puts the focus on a control that shows, once the one that had it at the end of the round hid:
+ * the columns of the board when the next round starts, « Proposer une revanche » otherwise.
+ * @param {boolean} hadFocus - Whether the focus was on a control of the end of the round before
+ *   the page changed.
+ */
+const keepRoundEndFocus = (hadFocus) => {
+  if (!hadFocus) return;
+
+  if (!isGameOver(getGame())) {
+    document.querySelector(ONLINE_SELECTORS.focusableColumn)?.focus();
+    return;
+  }
+  const activeElem = document.activeElement;
+  const isFocusLost = !activeElem || activeElem === document.body
+    || Boolean(activeElem.closest('[hidden]'));
+  if (isFocusLost) document.querySelector(ONLINE_SELECTORS.rematchButton)?.focus();
 };
 
 /** Shows the invitation of the host, while no guest joined. */
@@ -218,6 +270,21 @@ const watchOpponent = (previousState) => {
 };
 
 /**
+ * Says a step of the rematch to screen readers: the offer of the opponent, or that the offer of
+ * the player waits for the answer.
+ * @param {string|null} offeredBy - The seat that offered a rematch, `null` for none.
+ */
+const announceRematch = (offeredBy) => {
+  const { you, players } = lastState;
+  const offer = getRematchOffer({ you, players, offeredBy });
+  const { buttonText, isWaiting } = getRematchTexts({ you, players, offeredBy });
+  let text = '';
+  if (offer) text = `${offer.title}. ${offer.text}`;
+  else if (isWaiting) text = buttonText;
+  setText({ selector: ONLINE_SELECTORS.rematchStatus, text });
+};
+
+/**
  * Shows a new state of the game: the invitation while the guest has not joined, the game
  * otherwise. A new move clears the aims, and an opponent who leaves no longer aims anywhere.
  * @param {object} message - The `state` message.
@@ -225,8 +292,10 @@ const watchOpponent = (previousState) => {
 const onState = (message) => {
   const previousState = lastState;
   const hasMoved = getBoardKey(previousState?.game.board) !== getBoardKey(message.game.board);
+  const hadRoundEndFocus = isFocusInRoundEnd();
   lastState = message;
   isMovePending = false;
+  isRematchPending = false;
   if (hasMoved || isOpponentAway(message)) opponentAimIndex = null;
   if (hasMoved) {
     touchAimIndex = null;
@@ -236,6 +305,7 @@ const onState = (message) => {
   if (hasGuest(message)) {
     renderMessage({ text: '' });
     renderGame();
+    announceRematch(getRematchOfferedBy());
     showView(ONLINE_VIEWS.game);
   } else {
     renderInvite();
@@ -243,6 +313,35 @@ const onState = (message) => {
   }
   watchOpponent(previousState);
   showConnection();
+  keepRoundEndFocus(hadRoundEndFocus);
+};
+
+/**
+ * Shows a step of the rematch: an offer, or its end, which the player whose offer the opponent
+ * turned down reads in a banner. Each step takes the banner of the step before away.
+ * @param {object} message - The `rematch` message, with its `status` and the seat `by` that
+ *   took the step.
+ */
+const onRematchMessage = (message) => {
+  const isKnownStatus = Object.values(REMATCH_STATUSES).includes(message.status);
+  const isKnownSeat = getOpponentSeat(message.by) !== null;
+  if (!lastState || !isKnownStatus || !isKnownSeat) return;
+
+  const hadRoundEndFocus = isFocusInRoundEnd();
+  const offeredBy = message.status === REMATCH_STATUSES.offered ? message.by : null;
+  lastState = { ...lastState, rematch: { offeredBy } };
+  isRematchPending = false;
+  renderRoundEnd();
+  announceRematch(offeredBy);
+  const isDeclinedByOpponent = message.status === REMATCH_STATUSES.declined
+    && message.by !== getYou();
+  renderMessage({
+    text: isDeclinedByOpponent
+      ? getRematchDeclinedMessage({ players: lastState.players, seat: message.by })
+      : '',
+    fallbackTone: MESSAGE_TONES.info,
+  });
+  keepRoundEndFocus(hadRoundEndFocus);
 };
 
 /**
@@ -270,8 +369,12 @@ const onLiveMessage = (message) => {
     case LIVE_MESSAGE_TYPES.aim:
       onAimMessage(message);
       break;
+    case LIVE_MESSAGE_TYPES.rematch:
+      onRematchMessage(message);
+      break;
     case LIVE_MESSAGE_TYPES.error:
       isMovePending = false;
+      isRematchPending = false;
       renderMessage({ text: getErrorMessage({ body: message }) });
       break;
     default:
@@ -555,6 +658,48 @@ const onBannerClick = (event) => {
   }
 };
 
+/**
+ * Sends a step of the rematch, one at a time, or explains that the socket is not open.
+ * @param {string} action - The step, one of `REMATCH_ACTIONS`.
+ * @returns {boolean} Whether the step was sent.
+ */
+const sendRematch = (action) => {
+  if (isRematchPending) return false;
+
+  const isSent = liveClient?.send({ type: LIVE_MESSAGE_TYPES.rematch, action }) ?? false;
+  if (!isSent) {
+    renderMessage({ text: REMATCH_NOT_SENT_MESSAGE, fallbackTone: MESSAGE_TONES.warning });
+    return false;
+  }
+  isRematchPending = true;
+  return true;
+};
+
+/**
+ * Offers a rematch, unless the offer of the player already waits for its answer.
+ * @param {MouseEvent} event - The click on « Proposer une revanche ».
+ */
+const onRematchClick = (event) => {
+  const isWaiting = event.currentTarget.getAttribute('aria-disabled') === 'true';
+  if (isWaiting) return;
+
+  renderMessage({ text: '' });
+  sendRematch(REMATCH_ACTIONS.offer);
+};
+
+/** Takes the offer of the player back, and gives the focus to the button that offers. */
+const onCancelRematchClick = () => {
+  if (sendRematch(REMATCH_ACTIONS.cancel)) {
+    document.querySelector(ONLINE_SELECTORS.rematchButton)?.focus();
+  }
+};
+
+/** Takes the offer of the opponent: the next round starts. */
+const onAcceptRematchClick = () => sendRematch(REMATCH_ACTIONS.accept);
+
+/** Turns the offer of the opponent down. */
+const onDeclineRematchClick = () => sendRematch(REMATCH_ACTIONS.decline);
+
 /** Forgets the seat of the game that the host cancels, before the link leaves the page. */
 const onCancelClick = () => {
   liveClient?.stop();
@@ -603,10 +748,19 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelector(ONLINE_SELECTORS.resendLinkButton)
     .addEventListener('click', onResendLinkClick);
   document.querySelector(ONLINE_SELECTORS.cancelLink).addEventListener('click', onCancelClick);
+  [
+    [ONLINE_SELECTORS.rematchButton, onRematchClick],
+    [ONLINE_SELECTORS.cancelRematchButton, onCancelRematchClick],
+    [ONLINE_SELECTORS.acceptRematchButton, onAcceptRematchClick],
+    [ONLINE_SELECTORS.declineRematchButton, onDeclineRematchClick],
+  ].forEach(([selector, listener]) => {
+    document.querySelector(selector).addEventListener('click', listener);
+  });
   [GAME_MESSAGE_SLOTS, ...Object.values(ONLINE_MESSAGE_SLOTS)].forEach((slots) => {
     Object.values(slots).forEach((selector) => {
       document.querySelector(selector).addEventListener('click', onBannerClick);
     });
   });
+  startRules();
   startPage();
 });

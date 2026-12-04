@@ -1,8 +1,9 @@
 /*
  * The page of online games, play.html, on top of style.css: the views around the game (loading,
  * invitation of the host, invitation of the guest, a game that is no longer there), the presence
- * of the players, the connection, the aim of the opponent and the dialog of an opponent who left.
- * From the screens 08 to 11, 13 and 20 of docs/design/.
+ * of the players, the connection, the aim of the opponent, the dialog of an opponent who left, and
+ * the end of a round with its score and its rematch. From the screens 08 to 13, 16 and 20 of
+ * docs/design/.
  */
 
 /* What the script hides stays hidden, whatever the display of its class, such as a button. */
@@ -711,5 +712,262 @@
 
   .player-name-line .player-you {
     display: none;
+  }
+}
+
+/*
+ * The end of a round (screens 12 and 16): a trophy for the winner, the score, then « Retour à
+ * l’accueil » and « Proposer une revanche », or the offer of the opponent. The actions take the
+ * place of « Rejouer » in the grid of the game: at the bottom of a narrow screen, under the status
+ * of a wider one.
+ */
+[data-state="won"] #leave-game,
+[data-state="draw"] #leave-game {
+  display: none;
+}
+
+.status-trophy {
+  display: none;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  color: var(--color-yellow);
+}
+
+[data-result="win"] .status-trophy {
+  display: block;
+}
+
+[data-result="win"] .online-game .status-tokens,
+[data-result="loss"] .online-game .status-tokens {
+  display: none;
+}
+
+/* The score pill takes the place of the line of the winning cells, which screen readers keep. */
+.online-game .status-detail {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.score-pill {
+  margin-top: 4px;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.score-player {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.score-name {
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.score-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--player-color);
+}
+
+.score-value {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.rematch-area {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.end-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.end-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.end-button {
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: var(--radius-lg);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.rematch-button {
+  font-weight: 700;
+}
+
+/* The offer waits for the opponent: the button stays in the tab order, with its new label. */
+.rematch-button[aria-disabled="true"] {
+  background: var(--color-border-strong);
+  color: var(--color-text-secondary);
+  cursor: default;
+  filter: none;
+}
+
+.text-button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  color: var(--color-text);
+}
+
+.rematch-note {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.rematch-offer {
+  padding: 16px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-card-lift);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rematch-offer-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rematch-offer-token {
+  --token-size: 36px;
+  --glow-ratio: 0;
+}
+
+.rematch-offer-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.rematch-offer-text {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.rematch-offer-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rematch-offer-actions .button {
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+}
+
+.rematch-offer-actions .button-secondary {
+  background: var(--color-surface);
+  font-weight: 600;
+}
+
+/* A narrow screen keeps the bottom for the actions of the end, without the connection chip. */
+@media (max-width: 599px) {
+  [data-state="won"] .online-game .connection-chip,
+  [data-state="draw"] .online-game .connection-chip {
+    display: none;
+  }
+}
+
+@media (min-width: 600px) {
+  .status-trophy {
+    width: 40px;
+    height: 40px;
+  }
+
+  .score-pill {
+    padding: 8px 18px;
+    gap: 14px;
+  }
+
+  .score-player {
+    gap: 8px;
+    font-size: 15px;
+  }
+
+  .score-value {
+    font-size: 22px;
+  }
+
+  .rematch-area {
+    align-items: center;
+    padding-top: 22px;
+  }
+
+  .end-actions {
+    align-items: center;
+  }
+
+  .end-buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .end-button {
+    min-height: 48px;
+  }
+
+  .rematch-button {
+    padding: 0 24px;
+  }
+
+  .rematch-note {
+    font-size: 14px;
+  }
+
+  .rematch-offer {
+    width: min(100%, 440px);
   }
 }

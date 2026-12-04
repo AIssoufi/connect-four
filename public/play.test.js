@@ -4,11 +4,12 @@ import {
 } from 'vitest';
 import pageHtml from './play.html?raw';
 import {
-  AIM_CLASS_NAMES, GAME_FULL_MESSAGE, MESSAGE_ACTION_LABELS, MESSAGE_ACTIONS, NOT_YOUR_TURN_MESSAGE,
-  SELECTORS, TOO_MANY_STARTS_MESSAGE,
+  AIM_CLASS_NAMES, GAME_FULL_MESSAGE, MESSAGE_ACTION_LABELS, MESSAGE_ACTIONS,
+  NO_REMATCH_OFFER_MESSAGE, NOT_YOUR_TURN_MESSAGE, SELECTORS, TOO_MANY_STARTS_MESSAGE,
 } from './constants.js';
 import {
-  COPY_FAILED_MESSAGE, MOVE_NOT_SENT_MESSAGE, OPPONENT_LEFT_DIALOG_DELAY_MS, STORAGE_KEYS,
+  COPY_FAILED_MESSAGE, MOVE_NOT_SENT_MESSAGE, OPPONENT_LEFT_DIALOG_DELAY_MS,
+  REMATCH_NOT_SENT_MESSAGE, STORAGE_KEYS,
 } from './online-constants.js';
 import FakeSocket from './test-utils/fake-socket.js';
 
@@ -44,10 +45,14 @@ const BOARD_AFTER_RED_MOVE = [[0, 0, 0], ['red', 0, 0]];
  * @param {Array<Array<string|number>>} [params.board] - The board, top row first.
  * @param {string} [params.lastPlayerWhoPlayed] - The player who played last.
  * @param {object} [params.game] - More fields of the game, such as its state.
+ * @param {object} [params.score] - The rounds that each seat won.
+ * @param {number} [params.round] - The number of the round.
+ * @param {object} [params.rematch] - The offer of rematch, none by default.
  * @returns {object} The message.
  */
 const buildState = ({
   you, players = BOTH_ONLINE, board = EMPTY_BOARD, lastPlayerWhoPlayed = 'nobody', game = {},
+  score = { red: 0, yellow: 0 }, round = 1, rematch = { offeredBy: null },
 }) => ({
   type: 'state',
   you,
@@ -62,8 +67,9 @@ const buildState = ({
     ...game,
   },
   players,
-  score: { red: 0, yellow: 0 },
-  round: 1,
+  score,
+  round,
+  rematch,
 });
 
 /** The fake `fetch` of the page, which answers what each test sets. */
@@ -775,5 +781,273 @@ describe('an opponent who leaves', () => {
     vi.advanceTimersByTime(OPPONENT_LEFT_DIALOG_DELAY_MS);
 
     expect(document.querySelector('#opponent-dialog').hasAttribute('open')).toBe(false);
+  });
+});
+
+describe('the end of a round', () => {
+  /** The board of a round that red won on its first column. */
+  const RED_WON_BOARD = [['red', 0, 0], ['red', 'yellow', 0]];
+
+  /** The game of that round. */
+  const RED_WON_GAME = {
+    state: 'won', winner: 'red', winningCells: [{ row: 0, column: 0 }, { row: 1, column: 0 }],
+  };
+
+  /** The players of the second round: Karim, the guest, plays red. */
+  const SWAPPED_PLAYERS = { red: BOTH_ONLINE.yellow, yellow: BOTH_ONLINE.red };
+
+  /**
+   * Loads the page of a seat once red won the round.
+   * @param {object} params
+   * @param {string} params.seat - The seat of the page.
+   * @param {object} [params.score] - The rounds that each seat won.
+   * @param {object} [params.rematch] - The offer of rematch that the state gives.
+   * @returns {Promise<FakeSocket>} The live socket.
+   */
+  const loadEndedRound = ({ seat, score = { red: 1, yellow: 0 }, rematch }) => loadSeatedPage({
+    seat,
+    state: buildState({
+      you: seat,
+      board: RED_WON_BOARD,
+      lastPlayerWhoPlayed: 'red',
+      game: RED_WON_GAME,
+      score,
+      rematch,
+    }),
+  });
+
+  /**
+   * Sends a `rematch` message of the server.
+   * @param {object} params
+   * @param {FakeSocket} params.socket - The live socket.
+   * @param {string} params.status - How the rematch changed.
+   * @param {string} params.by - The seat that changed it.
+   */
+  const receiveRematch = ({ socket, status, by }) => socket.receive({
+    type: 'rematch', status, by,
+  });
+
+  /**
+   * @param {string} selector - The selector of an element of the page.
+   * @returns {boolean} Whether the element is hidden.
+   */
+  const isHidden = (selector) => document.querySelector(selector).hidden;
+
+  /** @returns {string|null} The `aria-disabled` of « Proposer une revanche ». */
+  const getRematchDisabled = () => document.querySelector('#rematch-button')
+    .getAttribute('aria-disabled');
+
+  /**
+   * @param {string} selector - The selector of an element of the page.
+   * @returns {boolean} Whether it has the classes of the red player.
+   */
+  const isRed = (selector) => document.querySelector(selector).classList.contains('red-player');
+
+  it('names the winner, the score with the player first, and who starts next', async () => {
+    await loadEndedRound({ seat: 'red' });
+
+    expect(getText(SELECTORS.status)).toBe('Tu as gagné');
+    expect(document.body.dataset.result).toBe('win');
+    expect(isHidden('#score-pill')).toBe(false);
+    expect(document.querySelector('#score-pill').getAttribute('aria-label'))
+      .toBe('Score\u00a0: Issoufi 1, Karim 0');
+    expect(getText('#score-value')).toBe('1\u00a0: 0');
+    expect(getText('#score-you')).toBe('Issoufi');
+    expect(isRed('#score-you')).toBe(true);
+    expect(getText('#score-opponent')).toBe('Karim');
+    expect(document.querySelector('#score-opponent').classList.contains('yellow-player'))
+      .toBe(true);
+    expect(getText('#rematch-button')).toBe('Proposer une revanche');
+    expect(getRematchDisabled()).toBe('false');
+    expect(getText('#rematch-note'))
+      .toBe('Les couleurs s’inverseront\u00a0: Karim commencera avec les rouges.');
+    expect(isHidden('#end-actions')).toBe(false);
+    expect(isHidden('#rematch-offer')).toBe(true);
+    expect(isHidden('#cancel-rematch')).toBe(true);
+  });
+
+  it('names a loss from the side of yellow, who starts the next round', async () => {
+    await loadEndedRound({ seat: 'yellow' });
+
+    expect(getText(SELECTORS.status)).toBe('Issoufi a gagné');
+    expect(document.body.dataset.result).toBe('loss');
+    expect(document.querySelector('#score-pill').getAttribute('aria-label'))
+      .toBe('Score\u00a0: Karim 0, Issoufi 1');
+    expect(getText('#rematch-note'))
+      .toBe('Les couleurs s’inverseront\u00a0: tu commenceras avec les rouges.');
+  });
+
+  it('names a draw', async () => {
+    await loadSeatedPage({
+      seat: 'red', state: buildState({ you: 'red', game: { state: 'draw' } }),
+    });
+
+    expect(document.body.dataset.result).toBe('draw');
+    expect(getText('#score-value')).toBe('0\u00a0: 0');
+  });
+
+  it('shows no score during the first round, then through the next ones', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+
+    expect(isHidden('#score-pill')).toBe(true);
+    expect(document.body.hasAttribute('data-result')).toBe(false);
+
+    socket.receive(buildState({
+      you: 'yellow', players: SWAPPED_PLAYERS, round: 2, score: { red: 0, yellow: 1 },
+    }));
+
+    expect(isHidden('#score-pill')).toBe(false);
+    expect(document.querySelector('#score-pill').getAttribute('aria-label'))
+      .toBe('Score\u00a0: Issoufi 1, Karim 0');
+  });
+
+  it('offers a rematch once, then waits for the answer of the opponent', async () => {
+    const socket = await loadEndedRound({ seat: 'red' });
+
+    document.querySelector('#rematch-button').click();
+    document.querySelector('#rematch-button').click();
+
+    expect(getSent(socket, 'rematch')).toEqual([{ type: 'rematch', action: 'offer' }]);
+
+    receiveRematch({ socket, status: 'offered', by: 'red' });
+
+    expect(getText('#rematch-button')).toBe('En attente de Karim…');
+    expect(getRematchDisabled()).toBe('true');
+    expect(isHidden('#cancel-rematch')).toBe(false);
+    expect(getText('#rematch-status')).toBe('En attente de Karim…');
+
+    document.querySelector('#rematch-button').click();
+
+    expect(getSent(socket, 'rematch')).toHaveLength(1);
+  });
+
+  it('takes the offer back with « Annuler », and gives the focus to the button', async () => {
+    const socket = await loadEndedRound({ seat: 'red', rematch: { offeredBy: 'red' } });
+    document.querySelector('#cancel-rematch').focus();
+
+    document.querySelector('#cancel-rematch').click();
+
+    expect(getSent(socket, 'rematch')).toEqual([{ type: 'rematch', action: 'cancel' }]);
+    expect(document.activeElement).toBe(document.querySelector('#rematch-button'));
+
+    receiveRematch({ socket, status: 'cancelled', by: 'red' });
+
+    expect(getText('#rematch-button')).toBe('Proposer une revanche');
+    expect(getRematchDisabled()).toBe('false');
+    expect(isHidden('#cancel-rematch')).toBe(true);
+    expect(getText('#rematch-status')).toBe('');
+  });
+
+  it('shows the offer of the opponent, then starts the next round once accepted', async () => {
+    const socket = await loadEndedRound({ seat: 'yellow' });
+
+    receiveRematch({ socket, status: 'offered', by: 'red' });
+
+    expect(isHidden('#end-actions')).toBe(true);
+    expect(isHidden('#rematch-offer')).toBe(false);
+    expect(getText('#rematch-offer-title')).toBe('Issoufi propose une revanche');
+    expect(getText('#rematch-offer-text')).toBe('Les couleurs s’inversent\u00a0: tu commences.');
+    expect(document.querySelector('#rematch-offer-token').classList.contains('red-token'))
+      .toBe(true);
+    expect(getText('#rematch-status'))
+      .toBe('Issoufi propose une revanche. Les couleurs s’inversent\u00a0: tu commences.');
+
+    document.querySelector('#accept-rematch').focus();
+    document.querySelector('#accept-rematch').click();
+
+    expect(getSent(socket, 'rematch')).toEqual([{ type: 'rematch', action: 'accept' }]);
+
+    socket.receive(buildState({
+      you: 'red', players: SWAPPED_PLAYERS, round: 2, score: { red: 1, yellow: 0 },
+    }));
+
+    expect(getText(SELECTORS.status)).toBe('À toi de jouer');
+    expect(document.body.hasAttribute('data-result')).toBe(false);
+    expect(isHidden('#rematch-offer')).toBe(true);
+    expect(getText('#rematch-status')).toBe('');
+    expect(document.activeElement.closest(SELECTORS.controlPanel)).not.toBeNull();
+    expect(getText('#score-you')).toBe('Karim');
+    expect(isRed('#score-you')).toBe(true);
+  });
+
+  it('turns the offer down, and gives the focus to the button that offers', async () => {
+    const socket = await loadEndedRound({ seat: 'yellow', rematch: { offeredBy: 'red' } });
+    document.querySelector('#decline-rematch').focus();
+
+    document.querySelector('#decline-rematch').click();
+    receiveRematch({ socket, status: 'declined', by: 'yellow' });
+
+    expect(getSent(socket, 'rematch')).toEqual([{ type: 'rematch', action: 'decline' }]);
+    expect(isHidden('#rematch-offer')).toBe(true);
+    expect(isHidden('#end-actions')).toBe(false);
+    expect(document.activeElement).toBe(document.querySelector('#rematch-button'));
+    expect(getText(SELECTORS.message)).toBe('');
+  });
+
+  it('tells the player that the opponent declined, until the next step', async () => {
+    const socket = await loadEndedRound({ seat: 'red', rematch: { offeredBy: 'red' } });
+
+    receiveRematch({ socket, status: 'declined', by: 'yellow' });
+
+    expect(getText(SELECTORS.message)).toBe('Karim a décliné la revanche.');
+    expect(document.querySelector(`${SELECTORS.message} .banner-info`)).not.toBeNull();
+    expect(getText('#rematch-button')).toBe('Proposer une revanche');
+
+    receiveRematch({ socket, status: 'offered', by: 'yellow' });
+
+    expect(getText(SELECTORS.message)).toBe('');
+    expect(getText('#rematch-offer-text')).toBe('Les couleurs s’inversent\u00a0: Karim commence.');
+  });
+
+  it('shows and says the offer that the state gives, such as after a reload', async () => {
+    await loadEndedRound({ seat: 'yellow', rematch: { offeredBy: 'red' } });
+
+    expect(isHidden('#rematch-offer')).toBe(false);
+    expect(isHidden('#end-actions')).toBe(true);
+    expect(getText('#rematch-status')).toContain('Issoufi propose une revanche');
+  });
+
+  it.each([
+    ['an unknown status', { status: 'restarted', by: 'red' }],
+    ['a seat that is no seat', { status: 'offered', by: 'green' }],
+    ['no seat', { status: 'offered' }],
+  ])('ignores a rematch message with %s', async (_case, message) => {
+    const socket = await loadEndedRound({ seat: 'yellow' });
+
+    socket.receive({ type: 'rematch', ...message });
+
+    expect(isHidden('#rematch-offer')).toBe(true);
+    expect(getText('#rematch-button')).toBe('Proposer une revanche');
+  });
+
+  it('ignores a rematch message before the first state', async () => {
+    const socket = await loadSeatedPage({ seat: 'red' });
+
+    receiveRematch({ socket, status: 'offered', by: 'yellow' });
+
+    expect(getView()).toBe('loading');
+  });
+
+  it('explains a step that cannot be sent while the socket reopens', async () => {
+    const socket = await loadEndedRound({ seat: 'red' });
+    socket.readyState = 3;
+
+    document.querySelector('#rematch-button').click();
+
+    expect(getText(SELECTORS.message)).toBe(REMATCH_NOT_SENT_MESSAGE);
+    expect(getSent(socket, 'rematch')).toEqual([]);
+  });
+
+  it('explains a step that the server refused, and lets the player try again', async () => {
+    const socket = await loadEndedRound({ seat: 'yellow', rematch: { offeredBy: 'red' } });
+    document.querySelector('#accept-rematch').click();
+
+    socket.receive({ type: 'error', code: 'no_rematch_offer' });
+
+    expect(getText(SELECTORS.alert)).toBe(NO_REMATCH_OFFER_MESSAGE);
+
+    document.querySelector('#decline-rematch').click();
+
+    expect(getSent(socket, 'rematch').map(({ action }) => action)).toEqual(['accept', 'decline']);
   });
 });

@@ -72,7 +72,13 @@ game.
   again. It closes once they come back.
 - The page shows the connection, "En direct" in the header or under the board on a phone, and
   keeps the board locked while it is lost.
-- The keyboard and screen readers play as in the local game.
+- At the end of a round, the page names the winner and shows the score, the player first.
+  « Proposer une revanche » sends the offer, which « Annuler » takes back; the other player
+  reads it with « Accepter » and « Non merci ». The next round plays on the same code, colors
+  swapped, so the player who played yellow plays red and starts, and the score stays.
+- « Règles » in the header opens the rules, as in the local game.
+- The keyboard and screen readers play as in the local game, and screen readers announce each
+  step of the rematch.
 
 ## Stack
 
@@ -81,7 +87,7 @@ game.
 - Each game lives in its own [Durable Object](https://developers.cloudflare.com/durable-objects/),
   which deletes it 7 days after its start or its last move.
 - An online game, played from two devices, lives in a Durable Object of its own too, named by
-  its code, and its moves go through a WebSocket.
+  its code, and its moves and its rematches go through a WebSocket.
 - A rate limit lets each client network (an IPv4 address or an IPv6 /64 prefix) start, create or
   join 20 games a minute.
 - The page is plain HTML, CSS and JavaScript, with no build step.
@@ -193,10 +199,10 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   keeps the seat and the nickname in `localStorage` with `public/seat-store.js`, talks to the
   WebSocket with `public/live-client.js`, and draws its views with `public/online-views.js`, its
   player cards with `public/online-players.js` and its texts with `public/online-texts.js`. It
-  reuses the board, the status, the cards and the messages of the local game, and
-  `public/online.css` styles its views. Its constants and its copy live in
-  `public/online-constants.js`, apart from `public/constants.js`, so the local game loads none
-  of its modules.
+  reuses the board, the status, the cards, the messages and the rules dialog of the local game,
+  and `public/online.css` styles its views, the end of a round and the rematch included. Its
+  constants and its copy live in `public/online-constants.js`, apart from `public/constants.js`,
+  so the local game loads none of its modules.
 - `public/tokens.css` holds the design tokens (fonts, colors, radii, shadows, board geometry and
   motion) and `public/style.css` lays out the page from them, as described by the screens of
   [docs/design/](docs/design/README.md). The fonts are served from `public/fonts/`, under the SIL
@@ -207,15 +213,18 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   wakes up. The engine does not depend on Express or on Cloudflare. An alarm of the Durable
   Object deletes the game 7 days after its start or its last move.
 - Each online game lives in its own `OnlineGame` Durable Object (`worker/OnlineGame.js`), named
-  by its code, which keeps its seats and its moves (`worker/StoredOnlineGame.js`) and holds the
-  WebSockets of both players with the hibernation API (`worker/liveRoom.js`). `index.js` sends
-  the WebSocket upgrades to it before Express.
+  by its code, which keeps its seats, its moves, its rounds and its score
+  (`worker/StoredOnlineGame.js`) and holds the WebSockets of both players with the hibernation
+  API (`worker/liveRoom.js`). A rematch swaps its seats, and each socket reads its seat of the
+  current round from the round it opened in. `index.js` sends the WebSocket upgrades to it before
+  Express.
 - The [Rate Limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
   `GAME_START_LIMITER` counts the games that each client network starts, creates or joins.
 
 [docs/decisions/0002](docs/decisions/0002-host-on-a-cloudflare-worker-with-durable-objects.md),
-[docs/decisions/0012](docs/decisions/0012-play-online-through-one-durable-object-per-code.md)
-and [docs/decisions/0013](docs/decisions/0013-serve-the-online-page-from-one-file-at-two-paths.md)
+[docs/decisions/0012](docs/decisions/0012-play-online-through-one-durable-object-per-code.md),
+[docs/decisions/0013](docs/decisions/0013-serve-the-online-page-from-one-file-at-two-paths.md)
+and [docs/decisions/0016](docs/decisions/0016-swap-the-seats-for-a-rematch-on-the-same-code.md)
 explain these choices.
 
 ## Run locally
@@ -294,7 +303,8 @@ deployed to least recently.
   `public/code.test.js`), each run on the elements of its page in a
   [jsdom](https://github.com/jsdom/jsdom) document with a fake `fetch`;
 - the whole Worker (`index.test.js`), run in the local Workers runtime by `createTestHarness` of
-  Wrangler, with its files and its Durable Objects;
+  Wrangler, with its files and its Durable Objects: two WebSocket clients play an online game to
+  a win, then a rematch;
 - the commit message checks, which call Git.
 
 They need Node.js 22.22.2+, 24.15+ or 26+ (the `engines` field of `package.json`): the versions

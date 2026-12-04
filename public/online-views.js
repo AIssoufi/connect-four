@@ -1,6 +1,7 @@
-import { PLAYER_CLASS_SUFFIX, PLAYER_COLOR_NAMES } from './constants.js';
+import { PLAYER_CLASS_SUFFIX, PLAYER_COLOR_NAMES, PLAYER_TOKEN_CLASS_SUFFIX } from './constants.js';
 import {
-  ONLINE_CLASS_NAMES, ONLINE_SELECTORS, ONLINE_VIEW_ATTRIBUTE, ONLINE_VIEWS, PRESENCE_TEXTS, SEATS,
+  ONLINE_CLASS_NAMES, ONLINE_SELECTORS, ONLINE_VIEW_ATTRIBUTE, ONLINE_VIEWS, PRESENCE_TEXTS,
+  ROUND_RESULT_ATTRIBUTE, SEATS,
 } from './online-constants.js';
 import { setText } from './dom.js';
 import {
@@ -16,6 +17,20 @@ import {
 const toggleShown = ({ selector, isShown }) => {
   const elem = document.querySelector(selector);
   if (elem) elem.hidden = !isShown;
+};
+
+/**
+ * Gives an element the class of one player, such as `red-player`, and takes those of the others
+ * away.
+ * @param {object} params
+ * @param {Element|null} params.elem - The element, if the page has it.
+ * @param {string} params.seat - The seat of the player, such as `red`.
+ * @param {string} [params.suffix] - The end of the class, `-player` by default.
+ */
+const setPlayerClass = ({ elem, seat, suffix = PLAYER_CLASS_SUFFIX }) => {
+  Object.keys(PLAYER_COLOR_NAMES).forEach((player) => {
+    elem?.classList.toggle(`${player}${suffix}`, player === seat);
+  });
 };
 
 /**
@@ -142,9 +157,7 @@ export const renderOpponentAim = ({ text, seat }) => {
   const pillElem = document.querySelector(ONLINE_SELECTORS.opponentAim);
   if (!pillElem) return;
 
-  Object.keys(PLAYER_COLOR_NAMES).forEach((player) => {
-    pillElem.classList.toggle(`${player}${PLAYER_CLASS_SUFFIX}`, player === seat);
-  });
+  setPlayerClass({ elem: pillElem, seat });
   setText({ selector: ONLINE_SELECTORS.opponentAim, text });
   pillElem.hidden = text === '';
 };
@@ -185,4 +198,69 @@ export const closeOpponentDialog = () => {
   } else {
     dialogElem.removeAttribute('open');
   }
+};
+
+/**
+ * Names the result of the round on the body, which the stylesheet reads, such as to show the
+ * trophy of a win.
+ * @param {string|null} result - A result of `ROUND_RESULTS`, or `null` while the round goes on.
+ */
+export const renderRoundResult = (result) => {
+  if (result) {
+    document.body.setAttribute(ROUND_RESULT_ATTRIBUTE, result);
+  } else {
+    document.body.removeAttribute(ROUND_RESULT_ATTRIBUTE);
+  }
+};
+
+/**
+ * Shows the score pill, the player first, each dot in the color of the seat, or hides it.
+ * @param {object|null} texts - The texts of `getScoreTexts`, or `null` to hide the pill.
+ */
+export const renderScore = (texts) => {
+  const pillElem = document.querySelector(ONLINE_SELECTORS.scorePill);
+  if (!pillElem) return;
+
+  pillElem.hidden = texts === null;
+  if (texts === null) return;
+
+  pillElem.setAttribute('aria-label', texts.label);
+  setText({ selector: ONLINE_SELECTORS.scoreValue, text: texts.value });
+  [
+    [ONLINE_SELECTORS.scoreYou, ONLINE_SELECTORS.scoreYouName, texts.you],
+    [ONLINE_SELECTORS.scoreOpponent, ONLINE_SELECTORS.scoreOpponentName, texts.opponent],
+  ].forEach(([selector, nameSelector, player]) => {
+    setPlayerClass({ elem: document.querySelector(selector), seat: player.seat });
+    setText({ selector: nameSelector, text: player.name });
+  });
+};
+
+/**
+ * Shows the end of a round: the offer of the opponent, with « Accepter » and « Non merci », or
+ * else « Proposer une revanche », which says that it waits for the opponent once the player
+ * offered, next to « Annuler ».
+ * @param {object} params
+ * @param {{ buttonText: string, isWaiting: boolean, note: string }} params.texts - The texts of
+ *   `getRematchTexts`.
+ * @param {{ title: string, text: string, seat: string } | null} params.offer - The offer of the
+ *   opponent, from `getRematchOffer`, or `null` for none.
+ */
+export const renderRematch = ({ texts, offer }) => {
+  const hasOffer = offer !== null;
+  toggleShown({ selector: ONLINE_SELECTORS.endActions, isShown: !hasOffer });
+  toggleShown({ selector: ONLINE_SELECTORS.rematchOffer, isShown: hasOffer });
+  toggleShown({ selector: ONLINE_SELECTORS.cancelRematchButton, isShown: texts.isWaiting });
+  setText({ selector: ONLINE_SELECTORS.rematchButtonLabel, text: texts.buttonText });
+  setText({ selector: ONLINE_SELECTORS.rematchNote, text: texts.note });
+  document.querySelector(ONLINE_SELECTORS.rematchButton)
+    ?.setAttribute('aria-disabled', String(texts.isWaiting));
+  if (!hasOffer) return;
+
+  setText({ selector: ONLINE_SELECTORS.rematchOfferTitle, text: offer.title });
+  setText({ selector: ONLINE_SELECTORS.rematchOfferText, text: offer.text });
+  setPlayerClass({
+    elem: document.querySelector(ONLINE_SELECTORS.rematchOfferToken),
+    seat: offer.seat,
+    suffix: PLAYER_TOKEN_CLASS_SUFFIX,
+  });
 };

@@ -52,7 +52,33 @@ export const LIVE_MESSAGE_TYPES = {
   play: 'play',
   state: 'state',
   error: 'error',
+  rematch: 'rematch',
 };
+
+/** What the page asks of the rematch, in a `rematch` message. */
+export const REMATCH_ACTIONS = {
+  offer: 'offer',
+  accept: 'accept',
+  decline: 'decline',
+  cancel: 'cancel',
+};
+
+/** How the rematch changed, in a `rematch` message of the server. */
+export const REMATCH_STATUSES = {
+  offered: 'offered',
+  declined: 'declined',
+  cancelled: 'cancelled',
+};
+
+/** The results of a round from the side of the player, which the `data-result` attribute names. */
+export const ROUND_RESULTS = {
+  win: 'win',
+  loss: 'loss',
+  draw: 'draw',
+};
+
+/** The attribute of the body that names the result of the round, once it is over. */
+export const ROUND_RESULT_ATTRIBUTE = 'data-result';
 
 /** The ping of the live socket, written exactly so: the server answers it without waking up. */
 export const LIVE_PING = '{"type":"ping"}';
@@ -155,6 +181,26 @@ export const ONLINE_SELECTORS = {
   opponentDialogTitle: '#opponent-dialog-title',
   resendLinkButton: '#resend-link',
   resendLinkLabel: '#resend-link .button-label',
+  scorePill: '#score-pill',
+  scoreYou: '#score-you',
+  scoreYouName: '#score-you .score-name',
+  scoreOpponent: '#score-opponent',
+  scoreOpponentName: '#score-opponent .score-name',
+  scoreValue: '#score-value',
+  rematchArea: '#rematch-area',
+  endActions: '#end-actions',
+  rematchButton: '#rematch-button',
+  rematchButtonLabel: '#rematch-button .button-label',
+  cancelRematchButton: '#cancel-rematch',
+  rematchNote: '#rematch-note',
+  rematchOffer: '#rematch-offer',
+  rematchOfferToken: '#rematch-offer-token',
+  rematchOfferTitle: '#rematch-offer-title',
+  rematchOfferText: '#rematch-offer-text',
+  acceptRematchButton: '#accept-rematch',
+  declineRematchButton: '#decline-rematch',
+  rematchStatus: '#rematch-status',
+  focusableColumn: '#control-panel [tabindex="0"]',
 };
 
 /** The message regions of the views of the online page, besides the game, which has its own. */
@@ -279,6 +325,39 @@ export const OPPONENT_LEFT_TITLE = '{name} s’est déconnecté';
 
 /** The message shown when a move cannot reach the server while the page reconnects. */
 export const MOVE_NOT_SENT_MESSAGE = 'Connexion perdue\u00a0: rejoue ce coup une fois reconnecté.';
+
+/** The message shown when a step of the rematch cannot reach the server while it reconnects. */
+export const REMATCH_NOT_SENT_MESSAGE = 'Connexion perdue\u00a0: réessaie une fois reconnecté.';
+
+/** The score pill, which names the player first: their rounds won, then those of the opponent. */
+export const SCORE_TEXT = '{yours}\u00a0: {theirs}';
+
+/** The name of the score pill, which a screen reader reads at once. */
+export const SCORE_LABEL = 'Score\u00a0: {you} {yours}, {opponent} {theirs}';
+
+/** The button that offers a rematch, once the round is over. */
+export const OFFER_REMATCH_TEXT = 'Proposer une revanche';
+
+/** The same button while the offer waits for the opponent. */
+export const WAITING_FOR_REMATCH_TEXT = 'En attente de {name}…';
+
+/** The line under the buttons of the end of a round, when the opponent starts the next one. */
+export const REMATCH_NOTE_THEY_START = 'Les couleurs s’inverseront\u00a0: {name} commencera avec les rouges.';
+
+/** The same line when the player starts the next round. */
+export const REMATCH_NOTE_YOU_START = 'Les couleurs s’inverseront\u00a0: tu commenceras avec les rouges.';
+
+/** The title of the offer of rematch of the opponent. */
+export const REMATCH_OFFER_TITLE = '{name} propose une revanche';
+
+/** The text of the offer, when the player starts the next round. */
+export const REMATCH_OFFER_YOU_START = 'Les couleurs s’inversent\u00a0: tu commences.';
+
+/** The text of the offer, when the opponent starts the next round. */
+export const REMATCH_OFFER_THEY_START = 'Les couleurs s’inversent\u00a0: {name} commence.';
+
+/** The message shown to the player whose offer of rematch the opponent turned down. */
+export const REMATCH_DECLINED_MESSAGE = '{name} a décliné la revanche.';
 
 /** The elements of the page that joins an online game by its code (screen 19). */
 export const CODE_PAGE_SELECTORS = {
