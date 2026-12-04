@@ -81,6 +81,20 @@ export const GAME_STATE_ATTRIBUTE = 'data-state';
 /** The route of the API that starts a game, and the prefix of the routes of each game. */
 export const GAME_ROUTE = '/game';
 
+/**
+ * How long the page waits for the answer of a request, in milliseconds, before it takes the
+ * server as unreachable. The API answers in well under a second; a phone that lost its signal
+ * may never answer at all.
+ */
+export const REQUEST_TIMEOUT_MS = 8000;
+
+/**
+ * The codes of a refused move that show the page behind the server: the page offered the move,
+ * so the game changed on the server, as when the answer of the move before was lost. The page
+ * then reads the game again.
+ */
+export const STALE_REFUSAL_CODES = ['not_your_turn', 'column_full'];
+
 /** The class name of a row of the board. */
 export const ROW_CLASS_NAME = 'row';
 
@@ -268,10 +282,10 @@ export const SERVER_ERROR_MESSAGE = 'Erreur du serveur\u00a0: réessayez.';
 export const CONNECTION_ERROR_MESSAGE = 'Connexion au serveur impossible\u00a0: réessayez.';
 
 /** The message shown when the server finds a column full that the page still shows free. */
-export const SERVER_FULL_COLUMN_MESSAGE = 'Cette colonne est pleine\u00a0: rechargez la page.';
+export const SERVER_FULL_COLUMN_MESSAGE = 'Cette colonne est pleine.';
 
 /** The message shown when the server says that the other player plays next. */
-export const NOT_YOUR_TURN_MESSAGE = 'Ce n’est pas le tour de ce joueur\u00a0: rechargez la page.';
+export const NOT_YOUR_TURN_MESSAGE = 'Ce n’est pas le tour de ce joueur.';
 
 /** The message shown when the player of the move has no token left. */
 export const NO_TOKEN_LEFT_MESSAGE = 'Ce joueur n’a plus de jeton\u00a0: lancez une nouvelle partie.';

@@ -1,13 +1,19 @@
-import { describe, it, expect } from 'vitest';
+import {
+  afterEach, describe, it, expect, vi,
+} from 'vitest';
 import { ERROR_CODES } from '../app/constants.js';
 import { LIVE_ERROR_CODES } from '../worker/onlineConstants.js';
 import {
-  getErrorCode, getErrorMessage, getPlayRoute, requestGame,
+  getErrorCode, getErrorMessage, getPlayRoute, getStatusRoute, requestGame,
+  shouldReadStatusAfterMove,
 } from './api.js';
 import {
   CONNECTION_ERROR_MESSAGE, ERROR_MESSAGES_BY_CODE, GAME_NOT_FOUND_MESSAGE, MOVE_REFUSED_MESSAGE,
-  SERVER_ERROR_MESSAGE, TOO_MANY_STARTS_MESSAGE,
+  REQUEST_TIMEOUT_MS, SERVER_ERROR_MESSAGE, TOO_MANY_STARTS_MESSAGE,
 } from './constants.js';
+
+/** The result of a request that got no answer. */
+const UNANSWERED = { error: CONNECTION_ERROR_MESSAGE, isConnectionError: true };
 
 /** A game status of the API, being played on a board of 1 row and 2 columns. */
 const GAME = {
@@ -32,6 +38,27 @@ const fakeFetch = ({ status, json }) => async () => ({
   json,
 });
 
+/**
+ * A fake `fetch` that never answers, as a server that a phone lost, until the signal of the
+ * request aborts it, as `fetch` does, at once for a signal that aborted already.
+ * @param {string} route - The path of the request.
+ * @param {RequestInit} init - The options, with their signal.
+ * @returns {Promise<never>} A promise that rejects once the signal aborts.
+ */
+const unansweredFetch = (route, init) => new Promise((resolve, reject) => {
+  const rejectAsAborted = () => {
+    reject(new DOMException('The operation was aborted.', 'AbortError'));
+  };
+  if (init.signal.aborted) {
+    rejectAsAborted();
+  }
+  init.signal.addEventListener('abort', rejectAsAborted);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('ERROR_MESSAGES_BY_CODE', () => {
   it('explains every error code of the API and of the live socket, and no other', () => {
     const codes = [...Object.values(ERROR_CODES), ...Object.values(LIVE_ERROR_CODES)];
@@ -44,9 +71,9 @@ describe('ERROR_MESSAGES_BY_CODE', () => {
       invalid_player: 'Joueur inconnu du serveur\u00a0: rechargez la page.',
       invalid_column: 'Cette colonne n’existe pas\u00a0: rechargez la page.',
       game_over: 'La partie est terminée\u00a0: lancez une nouvelle partie.',
-      not_your_turn: 'Ce n’est pas le tour de ce joueur\u00a0: rechargez la page.',
+      not_your_turn: 'Ce n’est pas le tour de ce joueur.',
       no_token_left: 'Ce joueur n’a plus de jeton\u00a0: lancez une nouvelle partie.',
-      column_full: 'Cette colonne est pleine\u00a0: rechargez la page.',
+      column_full: 'Cette colonne est pleine.',
       invalid_move: 'Coup illisible pour le serveur\u00a0: rechargez la page.',
       invalid_json: 'Coup illisible pour le serveur\u00a0: rechargez la page.',
       body_too_large: 'Requête trop volumineuse pour le serveur\u00a0: rechargez la page.',
@@ -127,6 +154,39 @@ describe('getPlayRoute', () => {
   });
 });
 
+describe('getStatusRoute', () => {
+  it('builds the status route of a game', () => {
+    expect(getStatusRoute('abc')).toBe('/game/abc/status');
+  });
+
+  it('encodes an id that holds a slash or a space', () => {
+    expect(getStatusRoute('a/b c')).toBe('/game/a%2Fb%20c/status');
+  });
+});
+
+describe('shouldReadStatusAfterMove', () => {
+  it.each([
+    ['a move that got no answer', UNANSWERED],
+    ['a move refused as not the turn of its player', { error: 'x', code: 'not_your_turn' }],
+    ['a move in a column that the server finds full', { error: 'x', code: 'column_full' }],
+  ])('reads the game again after %s', (name, result) => {
+    expect(shouldReadStatusAfterMove(result)).toBe(true);
+  });
+
+  it.each([
+    ['a move played', { game: GAME }],
+    ['a move refused for its body', { error: 'x', code: 'invalid_move' }],
+    ['a move in a game that no longer exists', { error: 'x', code: 'game_not_found' }],
+    ['a refusal without a known code', { error: 'x', code: null }],
+    ['a server error', { error: SERVER_ERROR_MESSAGE }],
+    ['a connection flag that is not true', { error: 'x', isConnectionError: 'yes' }],
+    ['no result', undefined],
+    ['a null result', null],
+  ])('keeps the game after %s', (name, result) => {
+    expect(shouldReadStatusAfterMove(result)).toBe(false);
+  });
+});
+
 describe('requestGame', () => {
   const route = '/game';
 
@@ -136,9 +196,9 @@ describe('requestGame', () => {
     expect(await requestGame({ route, fetchGame })).toEqual({ game: GAME });
   });
 
-  it('passes the route and the options to fetch', async () => {
+  it('passes the route and the options to fetch, with a signal of its own', async () => {
     const calls = [];
-    const init = { method: 'POST' };
+    const init = { method: 'POST', headers: { 'Content-Type': 'application/json' } };
     const fetchGame = async (...args) => {
       calls.push(args);
       return { ok: true, status: 200, json: async () => GAME };
@@ -146,21 +206,33 @@ describe('requestGame', () => {
 
     await requestGame({ route, init, fetchGame });
 
-    expect(calls).toEqual([[route, init]]);
+    expect(calls).toEqual([[route, { ...init, signal: expect.any(AbortSignal) }]]);
   });
 
-  it('explains a refused move by the code of its body', async () => {
+  it('sends a request without options with its signal alone', async () => {
+    const calls = [];
+    const fetchGame = async (...args) => {
+      calls.push(args);
+      return { ok: true, status: 200, json: async () => GAME };
+    };
+
+    await requestGame({ route, fetchGame });
+
+    expect(calls).toEqual([[route, { signal: expect.any(AbortSignal) }]]);
+  });
+
+  it('explains a refused move by the code of its body, and gives that code', async () => {
     const json = async () => ({ code: 'not_your_turn', message: "red: it's not your turn!" });
 
     expect(await requestGame({ route, fetchGame: fakeFetch({ status: 400, json }) }))
-      .toEqual({ error: ERROR_MESSAGES_BY_CODE.not_your_turn });
+      .toEqual({ error: ERROR_MESSAGES_BY_CODE.not_your_turn, code: 'not_your_turn' });
   });
 
   it('explains a refused move with an unknown code by the generic text', async () => {
     const json = async () => ({ code: 'teapot', message: 'Refused.' });
 
     expect(await requestGame({ route, fetchGame: fakeFetch({ status: 400, json }) }))
-      .toEqual({ error: MOVE_REFUSED_MESSAGE });
+      .toEqual({ error: MOVE_REFUSED_MESSAGE, code: null });
   });
 
   it('explains a refused move whose body is missing or not JSON by the generic text', async () => {
@@ -175,20 +247,23 @@ describe('requestGame', () => {
       route, fetchGame: fakeFetch({ status: 400, json }),
     })));
 
-    expect(results).toEqual([{ error: MOVE_REFUSED_MESSAGE }, { error: MOVE_REFUSED_MESSAGE }]);
+    expect(results).toEqual([
+      { error: MOVE_REFUSED_MESSAGE, code: null },
+      { error: MOVE_REFUSED_MESSAGE, code: null },
+    ]);
   });
 
   it('explains an error response without a code by its status', async () => {
     const json = async () => ({ message: 'The column 1 is full!' });
 
     expect(await requestGame({ route, fetchGame: fakeFetch({ status: 400, json }) }))
-      .toEqual({ error: MOVE_REFUSED_MESSAGE });
+      .toEqual({ error: MOVE_REFUSED_MESSAGE, code: null });
     expect(await requestGame({ route, fetchGame: fakeFetch({ status: 404, json }) }))
-      .toEqual({ error: GAME_NOT_FOUND_MESSAGE });
+      .toEqual({ error: GAME_NOT_FOUND_MESSAGE, code: null });
     expect(await requestGame({ route, fetchGame: fakeFetch({ status: 429, json }) }))
-      .toEqual({ error: TOO_MANY_STARTS_MESSAGE });
+      .toEqual({ error: TOO_MANY_STARTS_MESSAGE, code: null });
     expect(await requestGame({ route, fetchGame: fakeFetch({ status: 500, json }) }))
-      .toEqual({ error: SERVER_ERROR_MESSAGE });
+      .toEqual({ error: SERVER_ERROR_MESSAGE, code: null });
   });
 
   it('explains a request that does not reach the server', async () => {
@@ -196,7 +271,60 @@ describe('requestGame', () => {
       throw new TypeError('Failed to fetch');
     };
 
-    expect(await requestGame({ route, fetchGame })).toEqual({ error: CONNECTION_ERROR_MESSAGE });
+    expect(await requestGame({ route, fetchGame })).toEqual(UNANSWERED);
+  });
+
+  it('explains a fetch that resolves without a response as a server error', async () => {
+    expect(await requestGame({ route, fetchGame: async () => undefined }))
+      .toEqual({ error: SERVER_ERROR_MESSAGE, code: null });
+  });
+
+  it('ends a request that gets no answer once the time is up, as a connection error', async () => {
+    vi.useFakeTimers();
+    const pending = requestGame({ route, fetchGame: unansweredFetch });
+
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1);
+    let isSettled = false;
+    pending.then(() => { isSettled = true; });
+    await Promise.resolve();
+    expect(isSettled).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await pending).toEqual(UNANSWERED);
+  });
+
+  it('waits for the time given instead of the default one', async () => {
+    vi.useFakeTimers();
+    const pending = requestGame({ route, fetchGame: unansweredFetch, timeoutMs: 50 });
+
+    await vi.advanceTimersByTimeAsync(50);
+
+    expect(await pending).toEqual(UNANSWERED);
+  });
+
+  it('leaves no timer behind once the answer came', async () => {
+    vi.useFakeTimers();
+
+    await requestGame({ route, fetchGame: fakeFetch({ status: 200, json: async () => GAME }) });
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('ends a request whose signal aborts, as a connection error', async () => {
+    const controller = new AbortController();
+    const pending = requestGame({ route, fetchGame: unansweredFetch, signal: controller.signal });
+
+    controller.abort();
+
+    expect(await pending).toEqual(UNANSWERED);
+  });
+
+  it('sends a request whose signal already aborted with a signal that aborted too', async () => {
+    const controller = new AbortController();
+    controller.abort();
+
+    expect(await requestGame({ route, fetchGame: unansweredFetch, signal: controller.signal }))
+      .toEqual(UNANSWERED);
   });
 
   it('explains a successful response that holds no game status', async () => {
