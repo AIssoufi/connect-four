@@ -90,10 +90,16 @@ export const REQUEST_TIMEOUT_MS = 8000;
 
 /**
  * The codes of a refused move that show the page behind the server: the page offered the move,
- * so the game changed on the server, as when the answer of the move before was lost. The page
- * then reads the game again.
+ * so the game changed on the server, as when the answer of the move before was lost, up to its
+ * end. The page then reads the game again.
  */
-export const STALE_REFUSAL_CODES = ['not_your_turn', 'column_full'];
+export const STALE_REFUSAL_CODES = ['not_your_turn', 'column_full', 'game_over', 'no_token_left'];
+
+/**
+ * The first HTTP status of a server error. The server may have saved a move before it failed,
+ * so the page reads the game again after such an answer to a move.
+ */
+export const FIRST_SERVER_ERROR_STATUS = 500;
 
 /** The class name of a row of the board. */
 export const ROW_CLASS_NAME = 'row';

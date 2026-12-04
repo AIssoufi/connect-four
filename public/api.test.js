@@ -169,6 +169,9 @@ describe('shouldReadStatusAfterMove', () => {
     ['a move that got no answer', UNANSWERED],
     ['a move refused as not the turn of its player', { error: 'x', code: 'not_your_turn' }],
     ['a move in a column that the server finds full', { error: 'x', code: 'column_full' }],
+    ['a move in a game that ended on the server', { error: 'x', code: 'game_over' }],
+    ['a move of a player without tokens on the server', { error: 'x', code: 'no_token_left' }],
+    ['a move that the server failed on', { error: 'x', code: null, isServerError: true }],
   ])('reads the game again after %s', (name, result) => {
     expect(shouldReadStatusAfterMove(result)).toBe(true);
   });
@@ -178,8 +181,10 @@ describe('shouldReadStatusAfterMove', () => {
     ['a move refused for its body', { error: 'x', code: 'invalid_move' }],
     ['a move in a game that no longer exists', { error: 'x', code: 'game_not_found' }],
     ['a refusal without a known code', { error: 'x', code: null }],
-    ['a server error', { error: SERVER_ERROR_MESSAGE }],
+    ['an answer that holds no game', { error: SERVER_ERROR_MESSAGE }],
+    ['a client error', { error: 'x', code: null, isServerError: false }],
     ['a connection flag that is not true', { error: 'x', isConnectionError: 'yes' }],
+    ['a server flag that is not true', { error: 'x', isServerError: 1 }],
     ['no result', undefined],
     ['a null result', null],
   ])('keeps the game after %s', (name, result) => {
@@ -225,14 +230,16 @@ describe('requestGame', () => {
     const json = async () => ({ code: 'not_your_turn', message: "red: it's not your turn!" });
 
     expect(await requestGame({ route, fetchGame: fakeFetch({ status: 400, json }) }))
-      .toEqual({ error: ERROR_MESSAGES_BY_CODE.not_your_turn, code: 'not_your_turn' });
+      .toEqual({
+        error: ERROR_MESSAGES_BY_CODE.not_your_turn, code: 'not_your_turn', isServerError: false,
+      });
   });
 
   it('explains a refused move with an unknown code by the generic text', async () => {
     const json = async () => ({ code: 'teapot', message: 'Refused.' });
 
     expect(await requestGame({ route, fetchGame: fakeFetch({ status: 400, json }) }))
-      .toEqual({ error: MOVE_REFUSED_MESSAGE, code: null });
+      .toEqual({ error: MOVE_REFUSED_MESSAGE, code: null, isServerError: false });
   });
 
   it('explains a refused move whose body is missing or not JSON by the generic text', async () => {
@@ -248,8 +255,8 @@ describe('requestGame', () => {
     })));
 
     expect(results).toEqual([
-      { error: MOVE_REFUSED_MESSAGE, code: null },
-      { error: MOVE_REFUSED_MESSAGE, code: null },
+      { error: MOVE_REFUSED_MESSAGE, code: null, isServerError: false },
+      { error: MOVE_REFUSED_MESSAGE, code: null, isServerError: false },
     ]);
   });
 
@@ -257,13 +264,28 @@ describe('requestGame', () => {
     const json = async () => ({ message: 'The column 1 is full!' });
 
     expect(await requestGame({ route, fetchGame: fakeFetch({ status: 400, json }) }))
-      .toEqual({ error: MOVE_REFUSED_MESSAGE, code: null });
+      .toEqual({ error: MOVE_REFUSED_MESSAGE, code: null, isServerError: false });
     expect(await requestGame({ route, fetchGame: fakeFetch({ status: 404, json }) }))
-      .toEqual({ error: GAME_NOT_FOUND_MESSAGE, code: null });
+      .toEqual({ error: GAME_NOT_FOUND_MESSAGE, code: null, isServerError: false });
     expect(await requestGame({ route, fetchGame: fakeFetch({ status: 429, json }) }))
-      .toEqual({ error: TOO_MANY_STARTS_MESSAGE, code: null });
+      .toEqual({ error: TOO_MANY_STARTS_MESSAGE, code: null, isServerError: false });
     expect(await requestGame({ route, fetchGame: fakeFetch({ status: 500, json }) }))
-      .toEqual({ error: SERVER_ERROR_MESSAGE, code: null });
+      .toEqual({ error: SERVER_ERROR_MESSAGE, code: null, isServerError: true });
+  });
+
+  it.each([
+    [499, false],
+    [500, true],
+    [502, true],
+    [503, true],
+    [504, true],
+    [599, true],
+  ])('flags an answer with the status %s as a server error: %s', async (status, isServerError) => {
+    const json = async () => ({ message: 'Server error.' });
+
+    const result = await requestGame({ route, fetchGame: fakeFetch({ status, json }) });
+
+    expect(result.isServerError).toBe(isServerError);
   });
 
   it('explains a request that does not reach the server', async () => {
@@ -276,7 +298,7 @@ describe('requestGame', () => {
 
   it('explains a fetch that resolves without a response as a server error', async () => {
     expect(await requestGame({ route, fetchGame: async () => undefined }))
-      .toEqual({ error: SERVER_ERROR_MESSAGE, code: null });
+      .toEqual({ error: SERVER_ERROR_MESSAGE, code: null, isServerError: false });
   });
 
   it('ends a request that gets no answer once the time is up, as a connection error', async () => {
