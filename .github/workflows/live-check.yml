@@ -7,8 +7,8 @@ on:
     # them together.
     - cron: '17 6 * * *'
     # Every hour at minutes 17 and 47: the files and the API docs only, with no game. GitHub drops
-    # or delays many scheduled runs under load, so two hourly runs make a skipped one less likely
-    # to leave the site unchecked for hours.
+    # or delays most scheduled runs, so these still leave gaps of hours: the uptime monitor of
+    # docs/development.md watches the site every 3 minutes, and these check every file.
     - cron: '17 * * * *'
     - cron: '47 * * * *'
   workflow_dispatch:

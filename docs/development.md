@@ -280,7 +280,8 @@ its title unless a bot opened it, with commitlint (see [Commit messages](#commit
   holds no game, and expects the JSON 404 with the code `game_not_found`;
 - a broken Durable Object backend answers 500 there and fails the check; the request writes
   nothing;
-- GitHub drops or delays scheduled runs under load, hence the two hourly runs;
+- GitHub drops or delays most scheduled runs, so the two hourly runs still leave gaps of many
+  hours: they do not watch the site, the [uptime monitor](#uptime-monitor) does;
 - the daily run plays its game however late GitHub starts it: one extra game stays far below the
   start rate limit, and each game expires after 7 days;
 - it prints each request;
@@ -299,6 +300,31 @@ Dependabot checks the npm packages and GitHub Actions every week, for releases a
 (`.github/dependabot.yml`): one pull request for the npm minor and patch updates, one for the
 GitHub Actions updates, and one alone for `swagger-ui-dist` (see [API docs](api.md#api-docs)). It
 proposes no npm major update: each one goes through its own ticket.
+
+## Uptime monitor
+
+GitHub runs few of the scheduled live checks: from 2026-11-23 to 2026-12-04, 34 gaps between two
+runs exceeded 2 hours, the longest 17.7 hours. [Better Stack Uptime][better-stack-uptime], on its
+free plan, watches the site instead, with two monitors:
+
+| Monitor | Request | Up when |
+| --- | --- | --- |
+| Puissance 4 accueil | `GET https://connect-four.issoufi.fr/` | it answers 2xx |
+| Puissance 4 Worker | `GET https://connect-four.issoufi.fr/game/<64 zeros>/status` | it answers `404` |
+
+- each one checks every 3 minutes, from Europe, North America, Asia and Australia;
+- the Worker monitor asks the status of the id made of 64 zeros, as the files-only live check does:
+  the request reaches a real `Game` Durable Object, whose empty storage answers the 404, and
+  writes nothing; a broken backend answers 500 and opens an incident;
+- it checks the status code only, not the body: the live check reads the `game_not_found` code;
+- an incident e-mails the owner of the Better Stack account, and closes after 3 minutes up;
+- the public status page, <https://issoufi-fr.betteruptime.com/>, shows both monitors and their
+  history, next to the other site of the owner;
+- the monitors live in the Better Stack account of the owner, not in this repository: a change
+  of a route that they request needs a change in its dashboard;
+- the live check keeps the deeper checks: every file of the pages, and the daily game.
+
+[better-stack-uptime]: https://betterstack.com/uptime
 
 ## Commit messages
 
