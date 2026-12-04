@@ -287,8 +287,10 @@ p {
    * The board takes the width it can, up to its full size, and also fits the height of the
    * screen with what surrounds it: the header, the status, the column strip and the hint. The
    * small viewport height (svh) keeps it in view while a phone's browser shows its toolbars. On a
-   * shorter screen the page scrolls rather than shrink the board under its minimum width. The
-   * board scales every length by its width, and `cqi` measures the width of this area.
+   * shorter screen the page scrolls rather than shrink the board under its minimum width. A phone
+   * held sideways gets a layout of its own, at the end of this file, with the status and the
+   * player cards beside the board, so that the board fits its height. The board scales every
+   * length by its width, and `cqi` measures the width of this area.
    */
   --board-side-room: 0px;
   --board-surroundings-height: 300px;
@@ -833,8 +835,8 @@ kbd {
   font-weight: 600;
 }
 
-/* Narrow screens: the header actions become icon buttons. */
-@media (max-width: 599px) {
+/* Narrow screens, and phones held sideways: the header actions become icon buttons. */
+@media (max-width: 599px), (orientation: landscape) and (max-height: 500px) {
   .site-header {
     padding: 16px 20px;
   }
@@ -1079,6 +1081,73 @@ kbd {
 
   .tokens-bar {
     display: block;
+  }
+}
+
+/*
+ * Phones held sideways: the player cards and the status go beside the column strip and the
+ * board, whose width follows the height of the screen, down to a smaller minimum, so that the
+ * strip and the six rows show together. The header keeps the icon buttons of narrow screens, with
+ * less height. A board 240 px wide still gives each column 32 px.
+ */
+@media (orientation: landscape) and (max-height: 500px) {
+  .site-header {
+    padding-block: 8px;
+  }
+
+  .game,
+  [data-state="won"] .game,
+  [data-state="draw"] .game {
+    --board-min-width: 240px;
+    --board-side-room: 300px;
+    --board-surroundings-height: 92px;
+  }
+
+  .game {
+    padding: 8px 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      "red yellow board"
+      "status status board"
+      "replay replay board"
+      "hint hint board";
+    column-gap: 12px;
+  }
+
+  #player-red,
+  #player-yellow {
+    justify-self: stretch;
+    width: auto;
+    align-self: start;
+  }
+
+  .game-status,
+  [data-state="won"] .game-status,
+  [data-state="draw"] .game-status {
+    margin: 16px 0 0;
+  }
+
+  .status-title {
+    font-size: 28px;
+  }
+
+  [data-state="won"] .status-title,
+  [data-state="draw"] .status-title {
+    font-size: 34px;
+  }
+
+  .replay-area {
+    padding: 16px 0 0;
+  }
+
+  .play-hint {
+    margin-top: 16px;
+  }
+
+  .play-area {
+    align-self: start;
+    margin-left: 12px;
   }
 }
 
