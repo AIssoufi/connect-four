@@ -49,7 +49,8 @@ serves on another free port (8788 for the second server), so several worktrees r
 
 `wrangler.jsonc` describes the Worker, its files, its Durable Objects and the custom domain
 `connect-four.issoufi.fr`. Workers Builds deploys each new commit of `master` and reports a
-`Workers Builds: connect-four` check on it. The README gives the manual deployment.
+`Workers Builds: connect-four` check on it. [docs/deployment.md](../deployment.md) gives the
+manual deployment.
 
 [tooling]: https://github.com/AIssoufi/AIssoufi/blob/main/docs/agentic-architecture/tooling.md
 [claude-code]: https://github.com/AIssoufi/AIssoufi/blob/main/docs/agentic-architecture/tooling-claude-code.md

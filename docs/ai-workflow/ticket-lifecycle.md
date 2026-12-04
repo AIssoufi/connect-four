@@ -11,8 +11,9 @@ repository, a ticket goes through these steps.
    (see [Tooling](tooling.md#worktrunk-project-hooks)). The ticket moves to *In Progress*.
 3. **Commits.** Conventional Commits, each with a `Refs: C4-<n>` trailer in its last paragraph.
    On a branch named after a ticket, the `prepare-commit-msg` hook adds that trailer. On every
-   branch, the `commit-msg` hook runs commitlint (see the README, *Commit messages*). The worker
-   rebases on `origin/master` rather than merging it.
+   branch, the `commit-msg` hook runs commitlint (see *Commit messages* in
+   [docs/development.md](../development.md#commit-messages)). The worker rebases on
+   `origin/master` rather than merging it.
 4. **Review** before the pull request: see [Reviews](reviews.md).
 5. **Pull request** against `master`, with `Closes #<n>`; the ticket moves to *In Review*. Its
    title is a Conventional Commit too, which commitlint checks.
