@@ -53,6 +53,7 @@ export const SELECTORS = {
   board: '#board',
   controlPanel: '#control-panel',
   moveNumber: '#move-number',
+  lastMove: '#last-move',
   statusTokens: '#status-tokens',
   status: '#game-status',
   detail: '#game-detail',
@@ -159,6 +160,13 @@ export const STYLE_PROPERTIES = {
 
 /** The text that says whose turn it is: `{color}` is the name of the player's color. */
 export const TURN_TEXT = 'Au tour de {color}';
+
+/**
+ * The move that put the last token on the board, which screen readers hear before the status:
+ * `{color}` is the name of the player's color, capitalized, `{column}` and `{row}` the numbers of
+ * the cell, from 1 for the left column and the top row.
+ */
+export const MOVE_TEXT = '{color} a joué colonne {column}, ligne {row}.';
 
 /** The text that says who won: `{color}` is the capitalized name of the winner's color. */
 export const WIN_TEXT = '{color} a gagné';

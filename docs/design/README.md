@@ -198,7 +198,8 @@ inner outline of today.
   <https://github.com/AIssoufi>. It replaces « Réalisé par @aissoufi ».
 - **Status block**: an eyebrow (« COUP N° 8 », « PARTIE TERMINÉE · 14 COUPS »), the status as an
   `h1` in an `aria-live="polite"` region with a 26 px token of the player before it, and an
-  optional line below.
+  optional line below. Before the `h1`, a line hidden from view names the last move for screen
+  readers (« Rouge a joué colonne 4, ligne 6. », online « Karim a joué… » or « Tu as joué… »).
 - **Pill**: `--radius-pill`, 6 to 8 px by 12 to 14 px, 12 to 13 px / 600. Presence pill: a 7 px
   dot with a glow of its color (« En direct », « Connecté en direct avec Issoufi »).
 - **Score pill**: the two names with their color dots and the score in display 20 to 22 px,

@@ -686,6 +686,50 @@ describe('the game of a seat', () => {
     expect(getPickers()[2].classList.contains(AIM_CLASS_NAMES.picker)).toBe(false);
   });
 
+  it('tells screen readers where the opponent played, by name, before the status', async () => {
+    const socket = await loadSeatedPage({ seat: 'yellow', state: buildState({ you: 'yellow' }) });
+
+    socket.receive(buildState({
+      you: 'yellow', board: BOARD_AFTER_RED_MOVE, lastPlayerWhoPlayed: 'red',
+    }));
+
+    const moveElem = document.querySelector(SELECTORS.lastMove);
+    expect(getText(SELECTORS.lastMove)).toBe('Issoufi a joué colonne 1, ligne 2.');
+    expect(getText(SELECTORS.status)).toBe('À toi de jouer');
+    expect(document.querySelector('[aria-live]').contains(moveElem)).toBe(true);
+    expect(moveElem.classList.contains('visually-hidden')).toBe(true);
+  });
+
+  it('tells screen readers the move of the player', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+
+    socket.receive(buildState({
+      you: 'red', board: [[0, 0, 0], [0, 'red', 0]], lastPlayerWhoPlayed: 'red',
+    }));
+
+    expect(getText(SELECTORS.lastMove)).toBe('Tu as joué colonne 2, ligne 2.');
+  });
+
+  it('does not repeat a move when only the presence of the opponent changes', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    socket.receive(buildState({
+      you: 'red', board: BOARD_AFTER_RED_MOVE, lastPlayerWhoPlayed: 'red',
+    }));
+    const records = [];
+    new MutationObserver((mutations) => records.push(...mutations)).observe(
+      document.querySelector(SELECTORS.lastMove),
+      { childList: true, characterData: true, subtree: true },
+    );
+
+    socket.receive(buildState({
+      you: 'red', players: GUEST_AWAY, board: BOARD_AFTER_RED_MOVE, lastPlayerWhoPlayed: 'red',
+    }));
+    await Promise.resolve();
+
+    expect(records).toEqual([]);
+    expect(getText(SELECTORS.lastMove)).toBe('Tu as joué colonne 1, ligne 2.');
+  });
+
   it('ignores an aim that is not the one of the opponent', async () => {
     const socket = await loadSeatedPage({ seat: 'yellow', state: buildState({ you: 'yellow' }) });
 
