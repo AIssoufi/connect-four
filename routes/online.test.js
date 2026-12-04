@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 import {
   describe, it, expect, beforeEach, afterEach, vi,
 } from 'vitest';
@@ -29,6 +30,46 @@ const WRITE_ALLOW = 'POST, OPTIONS';
 const READ_ALLOW = 'GET, HEAD, OPTIONS';
 /** A code that no game has: the store draws random ones. */
 const FREE_CODE = 'ZZZZZZ';
+/** The routes that read a body: the creation of a game and its join. */
+const WRITE_ROUTES = ['/online', '/online/{code}/join'];
+/** The status of a body above the limit of the parser, which `./constants` does not name. */
+const PAYLOAD_TOO_LARGE_STATUS = 413;
+const NICKNAME_BODY = JSON.stringify({ nickname: 'Grace' });
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+/** The bodies that the parser refuses, as on the route of a move, and its answers. */
+const REFUSED_BODIES = [
+  {
+    name: 'a body above 100 kB',
+    body: JSON.stringify({ nickname: 'Grace', padding: 'x'.repeat(200000) }),
+    headers: JSON_HEADERS,
+    status: PAYLOAD_TOO_LARGE_STATUS,
+    answer: { code: 'body_too_large', message: 'request entity too large' },
+  },
+  {
+    name: 'a gzip body',
+    body: gzipSync(NICKNAME_BODY),
+    headers: { ...JSON_HEADERS, 'Content-Encoding': 'gzip' },
+    status: UNSUPPORTED_MEDIA_TYPE_STATUS,
+    answer: { code: 'unsupported_encoding', message: 'content encoding unsupported' },
+  },
+  {
+    name: 'a Latin-1 body',
+    body: NICKNAME_BODY,
+    headers: { 'Content-Type': 'application/json; charset=latin1' },
+    status: UNSUPPORTED_MEDIA_TYPE_STATUS,
+    answer: { code: 'unsupported_charset', message: 'unsupported charset "LATIN1"' },
+  },
+  {
+    name: 'a body sent as text',
+    body: NICKNAME_BODY,
+    headers: { 'Content-Type': 'text/plain' },
+    status: UNSUPPORTED_MEDIA_TYPE_STATUS,
+    answer: { code: 'unsupported_media_type' },
+  },
+];
+/** Each refused body on each route that reads a body. */
+const REFUSED_BODY_CASES = WRITE_ROUTES
+  .flatMap((route) => REFUSED_BODIES.map((refusal) => ({ route, ...refusal })));
 
 describe('online routes', () => {
   let server;
@@ -350,6 +391,37 @@ describe('online routes', () => {
 
     expect(headers.get('X-Content-Type-Options')).toBe('nosniff');
     expect(headers.get('Strict-Transport-Security')).toBe('max-age=31536000');
+  });
+
+  describe('the bodies that creating and joining refuse, as a move does', () => {
+    let host;
+
+    /**
+     * Posts a raw body to a route that creates or joins a game.
+     * @param {object} params
+     * @param {string} params.route - The route, where `{code}` stands for the code of the game.
+     * @param {string | Buffer} params.body - The body, sent as it is.
+     * @param {object} params.headers - The headers that describe the body.
+     * @returns {Promise<{ status: number, body: object, headers: Headers }>} The response.
+     */
+    const postRaw = ({ route, body, headers }) => call({
+      route: route.replace('{code}', host.code),
+      init: { method: 'POST', headers, body },
+    });
+
+    beforeEach(async () => {
+      ({ body: host } = await createGame({ nickname: 'Ada' }));
+      startLimiter.limit.mockClear();
+    });
+
+    it.each(REFUSED_BODY_CASES)('refuses $name on $route with $status, before counting it', async ({
+      route, body, headers, status, answer,
+    }) => {
+      const response = await postRaw({ route, body, headers });
+
+      expect(response).toMatchObject({ status, body: answer });
+      expect(startLimiter.limit).not.toHaveBeenCalled();
+    });
   });
 });
 

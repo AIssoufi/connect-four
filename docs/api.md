@@ -28,6 +28,20 @@ SRI hashes of its files.
   a move that breaks a rule (game over, not the player's turn, full column) returns
   `400 { "code": "...", "message": "..." }`, such as `column_full`, and leaves the game unchanged.
 
+A body must be plain UTF-8 JSON of 100 kB at most, sent with `Content-Type: application/json`.
+The API refuses any other body before reading it, and leaves the game unchanged:
+
+| Status | `code` | The body |
+| --- | --- | --- |
+| `413` | `body_too_large` | is larger than 100 kB. |
+| `415` | `unsupported_media_type` | has another `Content-Type`, such as `text/plain`, or none. |
+| `415` | `unsupported_encoding` | is compressed: a `Content-Encoding` other than `identity`. |
+| `415` | `unsupported_charset` | has a charset other than UTF-8, such as `charset=latin1`. |
+
+`POST /online` and `POST /online/{code}/join` refuse a body in the same way, before they count
+the creation or the join against the limit of 20 games a minute.
+[The API docs](https://connect-four.issoufi.fr/api/v1/) list every answer of each route.
+
 An id that no game has returns `404 { "code": "game_not_found", "message": "..." }`, and a route
 that does not exist `404 { "code": "route_not_found", "message": "..." }`. A game is deleted 7
 days after its start or its last move, so its id then returns `404` too. So does an id whose
