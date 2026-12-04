@@ -1,6 +1,7 @@
 import {
-  CONNECTION_ERROR_MESSAGE, ERROR_MESSAGES_BY_CODE, ERROR_MESSAGES_BY_STATUS, GAME_ROUTE,
-  REQUEST_TIMEOUT_MS, SERVER_ERROR_MESSAGE, STALE_REFUSAL_CODES,
+  CONNECTION_ERROR_MESSAGE, ERROR_MESSAGES_BY_CODE, ERROR_MESSAGES_BY_STATUS,
+  FIRST_SERVER_ERROR_STATUS, GAME_ROUTE, REQUEST_TIMEOUT_MS, SERVER_ERROR_MESSAGE,
+  STALE_REFUSAL_CODES,
 } from './constants.js';
 import { hasOwnKey, isGameStatus } from './utils.js';
 
@@ -70,16 +71,17 @@ export const getStatusRoute = (gameId) => `${GAME_ROUTE}/${encodeURIComponent(ga
 
 /**
  * Tells whether the answer to a move may leave the page behind the server, so that the page
- * should read the game again: the answer never came, so the move may have been played, or the
- * server refused a move that the page offered, so the game changed there.
+ * should read the game again: the answer never came, or the server failed, so the move may have
+ * been played, or the server refused a move that the page offered, so the game changed there.
  * @param {object} [result] - The result of `requestGame`.
  * @returns {boolean} Whether the page should read the status of the game.
  * @example shouldReadStatusAfterMove({ error: '…', code: 'not_your_turn' }) // true
  */
 export const shouldReadStatusAfterMove = (result) => {
   const isUnanswered = result?.isConnectionError === true;
+  const isServerFailure = result?.isServerError === true;
   const isStaleRefusal = STALE_REFUSAL_CODES.includes(result?.code);
-  return isUnanswered || isStaleRefusal;
+  return isUnanswered || isServerFailure || isStaleRefusal;
 };
 
 /**
@@ -93,9 +95,9 @@ export const shouldReadStatusAfterMove = (result) => {
  *   game replaces it.
  * @param {number} [params.timeoutMs] - How long to wait for the answer, in milliseconds.
  * @returns {Promise<{ game: object } | { error: string, code?: string|null,
- *   isConnectionError?: boolean }>} The game status, or the message that explains why there is
- *   none, with the code of the refusal or whether the server could not be reached. It never
- *   rejects.
+ *   isServerError?: boolean, isConnectionError?: boolean }>} The game status, or the message
+ *   that explains why there is none, with the code of the refusal and whether the server failed,
+ *   or whether it could not be reached. It never rejects.
  */
 export const requestGame = async ({
   route, init, fetchGame = fetch, signal, timeoutMs = REQUEST_TIMEOUT_MS,
@@ -121,7 +123,8 @@ export const requestGame = async ({
   if (!response?.ok) {
     const body = await readBody(response);
     const error = getErrorMessage({ status: response?.status, body });
-    return { error, code: getErrorCode(body) };
+    const isServerError = response?.status >= FIRST_SERVER_ERROR_STATUS;
+    return { error, code: getErrorCode(body), isServerError };
   }
 
   const game = await readBody(response);

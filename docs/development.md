@@ -23,10 +23,12 @@ Nouvelle partie button, the Rejouer button once the game is over, or reloading t
 a new one, even while a move waits for its answer.
 
 The page waits 8 seconds at most for an answer. When the answer of a move does not come back, as
-when a phone loses its signal, or when the server refuses a move that the page offered, because
-it is not that player's turn or the column is full there, the page reads the game from the server
-and shows its board and its turn, so that the game goes on. Only when that read fails too does a
-banner offer to send the move again.
+when a phone loses its signal, when the server fails, which may happen after it saved the move,
+or when the server refuses a move that the page offered, because it is not that player's turn,
+the column is full, or the game is over there, the page reads the game from the server and shows
+its board, its turn and its result, so that the game goes on. When the server still has the
+board of the page, the move was not played: the banner keeps the error and offers to send the
+move again, as it does when that read fails too.
 
 With a mouse or the keyboard, the token of the player to play shows over the column aimed at,
 and a dashed ring marks the cell where it would land. The tokens fall into their cell, and the

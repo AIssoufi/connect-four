@@ -14,7 +14,7 @@ import { renderPlayerCards } from './players.js';
 import { startRules } from './rules-dialog.js';
 import { renderStatus } from './status.js';
 import { getMoveRefusal } from './texts.js';
-import { getNextPlayer, getPositionNumber } from './utils.js';
+import { getBoardKey, getNextPlayer, getPositionNumber } from './utils.js';
 import { getWinningCells } from './winning-cells.js';
 
 /** The game status shown on the page, `undefined` until a game starts. */
@@ -50,20 +50,26 @@ const updateGame = (game) => {
 
 /**
  * Reads the game again when the answer to a move may leave the page behind the server, so that
- * the page shows the board and the turn of the server rather than ask for a reload.
+ * the page shows the board and the turn of the server rather than ask for a reload. When the
+ * server still has the board that the page shows, the move was not played, and the failure of
+ * the move stays, with its « Réessayer ».
  * @param {object} params
  * @param {object} params.result - The result of the move, from `requestGame`.
- * @param {string} [params.movedGameId] - The id of the game of the move; none for a new game.
+ * @param {object} [params.movedGame] - The game shown when the move was sent; none for a new
+ *   game.
  * @param {AbortSignal} params.signal - The signal that cancels the request.
  * @returns {Promise<object>} The result to show: the status read, or the result of the move.
  */
-const readStatusIfBehind = async ({ result, movedGameId, signal }) => {
-  const isMove = movedGameId !== undefined;
+const readStatusIfBehind = async ({ result, movedGame, signal }) => {
+  const isMove = movedGame !== undefined;
   if (!isMove || !shouldReadStatusAfterMove(result)) {
     return result;
   }
 
-  return requestGame({ route: getStatusRoute(movedGameId), signal });
+  const statusResult = await requestGame({ route: getStatusRoute(movedGame.id), signal });
+  const isMoveUnplayed = statusResult.game !== undefined
+    && getBoardKey(statusResult.game.board) === getBoardKey(movedGame.board);
+  return isMoveUnplayed ? result : statusResult;
 };
 
 /**
@@ -74,11 +80,11 @@ const readStatusIfBehind = async ({ result, movedGameId, signal }) => {
  * @param {object} params
  * @param {string} params.route - The path of the request.
  * @param {RequestInit} params.init - The method, the headers and the body.
- * @param {string} [params.movedGameId] - The id of the game that the request plays a move in;
- *   none for a request that starts a new game.
+ * @param {object} [params.movedGame] - The game shown when the request plays a move in it; none
+ *   for a request that starts a new game.
  */
-const sendGameRequest = async ({ route, init, movedGameId }) => {
-  const isNewGame = movedGameId === undefined;
+const sendGameRequest = async ({ route, init, movedGame }) => {
+  const isNewGame = movedGame === undefined;
   if (pendingRequest && !isNewGame) {
     return;
   }
@@ -86,7 +92,7 @@ const sendGameRequest = async ({ route, init, movedGameId }) => {
   pendingRequest?.abort();
   const controller = new AbortController();
   pendingRequest = controller;
-  lastRequest = { route, init, movedGameId };
+  lastRequest = { route, init, movedGame };
   // The signal aborts only when a new game replaces this request: its answer is then dropped.
   const { signal } = controller;
   const result = await requestGame({ route, init, signal });
@@ -94,7 +100,7 @@ const sendGameRequest = async ({ route, init, movedGameId }) => {
     return;
   }
 
-  const { game, error } = await readStatusIfBehind({ result, movedGameId, signal });
+  const { game, error } = await readStatusIfBehind({ result, movedGame, signal });
   if (signal.aborted) {
     return;
   }
@@ -142,7 +148,7 @@ const onControlPanelClick = (event) => {
 
   sendGameRequest({
     route: getPlayRoute(currentGame.id),
-    movedGameId: currentGame.id,
+    movedGame: currentGame,
     init: {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

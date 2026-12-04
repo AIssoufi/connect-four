@@ -7,7 +7,7 @@ import {
   AIM_CLASS_NAMES, CELL_CLASS_NAME, CONNECTION_ERROR_MESSAGE, CURRENT_PLAYER_CLASS_PREFIX,
   DRAW_DETAIL_TEXT, DROPPING_CELL_CLASS_NAME, ERROR_MESSAGES_BY_CODE, GAME_NOT_FOUND_MESSAGE,
   GAME_ROUTE, MESSAGE_ACTION_LABELS, PLAYER_CARD_CLASS_NAMES, REQUEST_TIMEOUT_MS, SELECTORS,
-  TAB_INDEX, WINNING_CELL_CLASS_NAME,
+  SERVER_ERROR_MESSAGE, TAB_INDEX, WINNING_CELL_CLASS_NAME,
 } from './constants.js';
 import { getPlayRoute, getStatusRoute } from './api.js';
 import {
@@ -89,6 +89,23 @@ const gameResponse = (game) => ({ ok: true, json: async () => game });
 const refusalResponse = (code) => ({
   ok: false, status: 400, json: async () => ({ code, message: 'Refused.' }),
 });
+
+/**
+ * Builds the response of a server that fails, with the body that the Worker gives an unexpected
+ * error.
+ * @param {number} status - The HTTP status, such as `500`.
+ * @returns {Pick<Response, 'ok' | 'status' | 'json'>} The error response.
+ */
+const errorResponse = (status) => ({
+  ok: false, status, json: async () => ({ message: 'Server error.' }),
+});
+
+/**
+ * Reads the move that a call of the fake `fetch` sent.
+ * @param {[string, RequestInit]} call - The route and the options of the call.
+ * @returns {object} The body of the move, parsed.
+ */
+const getPlayBody = ([, init]) => JSON.parse(init.body);
 
 /** The error of a request that does not reach the server, as `fetch` throws it. */
 const connectionError = () => new TypeError('Failed to fetch');
@@ -517,15 +534,84 @@ describe('catching up with the server', () => {
     expect(getMessageText()).toBe(CONNECTION_ERROR_MESSAGE);
   });
 
-  it('reads no status when a new game cannot start', async () => {
-    await loadPageWithGame(GAME_AFTER_RED_MOVE);
+  it.each(['game_over', 'no_token_left'])(
+    'shows the game of the server after a move refused as %s, as on a page behind it',
+    async (code) => {
+      await loadPageWithGame(GAME_AFTER_RED_MOVE);
+      fetchGame.mockResolvedValueOnce(refusalResponse(code));
+      fetchGame.mockResolvedValueOnce(gameResponse(WON_GAME));
+
+      getPickers()[2].click();
+      await settle();
+
+      expect(fetchGame).toHaveBeenLastCalledWith(getStatusRoute(NEW_GAME.id), withSignal({}));
+      expect(getCellClassNames()).toEqual(WON_BOARD_CLASS_NAMES);
+      expect(getText(SELECTORS.status)).toBe(getStatusText(WON_GAME));
+      expect(getMessageText()).toBe('');
+    },
+  );
+
+  it.each([500, 503])('shows the game of the server after a %s on a move that it saved', async (
+    status,
+  ) => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockResolvedValueOnce(errorResponse(status));
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+
+    getPickers()[0].click();
+    await settle();
+
+    expect(fetchGame).toHaveBeenLastCalledWith(getStatusRoute(NEW_GAME.id), withSignal({}));
+    expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
+    expect(getMessageText()).toBe('');
+  });
+
+  it('keeps the server error, and resends the move from it, after a 5xx on a move not saved', async () => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockResolvedValueOnce(errorResponse(500));
+    fetchGame.mockResolvedValueOnce(gameResponse(NEW_GAME));
+    getPickers()[0].click();
+    await settle();
+
+    expect(fetchGame).toHaveBeenCalledTimes(3);
+    expect(getMessageText()).toBe(SERVER_ERROR_MESSAGE);
+    expect(getCellClassNames()).toEqual(EMPTY_BOARD_CLASS_NAMES);
+
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+    document.querySelector(`${SELECTORS.alert} ${SELECTORS.bannerAction}`).click();
+    await settle();
+    expect(getPlayBody(fetchGame.mock.lastCall)).toEqual({ playerId: 'red', column: 1 });
+    expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
+  });
+
+  it('keeps the connection message after a move that the server never got', async () => {
+    await loadPageWithGame(NEW_GAME);
     fetchGame.mockRejectedValueOnce(connectionError());
+    fetchGame.mockResolvedValueOnce(gameResponse(NEW_GAME));
+
+    getPickers()[0].click();
+    await settle();
+
+    expect(fetchGame).toHaveBeenCalledTimes(3);
+    expect(getMessageText()).toBe(CONNECTION_ERROR_MESSAGE);
+    expect(getCellClassNames()).toEqual(EMPTY_BOARD_CLASS_NAMES);
+  });
+
+  it.each([
+    ['cannot be reached', () => fetchGame.mockRejectedValueOnce(connectionError())],
+    ['fails', () => fetchGame.mockResolvedValueOnce(errorResponse(500))],
+  ])('reads no status when a new game cannot start because the server %s', async (
+    name,
+    answerStart,
+  ) => {
+    await loadPageWithGame(GAME_AFTER_RED_MOVE);
+    answerStart();
 
     clickNewGame();
     await settle();
 
     expect(fetchGame).toHaveBeenCalledTimes(2);
-    expect(getMessageText()).toBe(CONNECTION_ERROR_MESSAGE);
+    expect(getMessageText()).not.toBe('');
     expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
   });
 
