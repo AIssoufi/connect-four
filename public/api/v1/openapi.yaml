@@ -174,42 +174,9 @@ paths:
         '404':
           $ref: '#/components/responses/GameNotFound'
         '413':
-          description: The body is larger than the 100 kB that the API reads.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClientError'
-              examples:
-                tooLarge:
-                  summary: A body above the limit
-                  value:
-                    code: body_too_large
-                    message: request entity too large
+          $ref: '#/components/responses/BodyTooLarge'
         '415':
-          description: >-
-            The body is sent with a `Content-Type` other than `application/json`, or with none
-            (`unsupported_media_type`), is compressed (a `Content-Encoding` other than
-            `identity`) or its charset is not UTF-8: the API reads only plain UTF-8 JSON bodies.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ClientError'
-              examples:
-                otherType:
-                  summary: A JSON move sent as text/plain
-                  value:
-                    code: unsupported_media_type
-                    message: 'The body must be sent with Content-Type: application/json.'
-                compressed:
-                  summary: A gzip body
-                  value:
-                    code: unsupported_encoding
-                    message: content encoding unsupported
-                otherCharset:
-                  summary: A Latin-1 body
-                  value:
-                    code: unsupported_charset
-                    message: unsupported charset "LATIN1"
+          $ref: '#/components/responses/UnsupportedMediaType'
         '500':
           $ref: '#/components/responses/ServerError'
   /online:
@@ -258,6 +225,8 @@ paths:
                     seatKey: 3q2-7wP9bUe1xYk4mZ0aT8vN6sR5dC2fG1hJ0kL9pQo
         '400':
           $ref: '#/components/responses/BadNickname'
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '429':
@@ -348,6 +317,8 @@ paths:
                   value:
                     code: game_full
                     message: Both seats of this game are taken.
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '429':
@@ -569,7 +540,7 @@ components:
 
             - `unsupported_charset`: the charset of the body is not UTF-8.
 
-            - `unsupported_media_type`: the body of a move is not sent as `application/json`.
+            - `unsupported_media_type`: the body is not sent as `application/json`.
 
             - `invalid_request`: the API could not read the request for another reason, such as
             the body of an online route that is JSON but not an object.
@@ -747,18 +718,43 @@ components:
               value:
                 code: invalid_request
                 message: The body must be a JSON object.
-    UnsupportedMediaType:
-      description: The body is not sent as `application/json`.
+    BodyTooLarge:
+      description: The body is larger than the 100 kB that the API reads.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ClientError'
           examples:
-            notJson:
-              summary: A body sent as text
+            tooLarge:
+              summary: A body above the limit
+              value:
+                code: body_too_large
+                message: request entity too large
+    UnsupportedMediaType:
+      description: >-
+        The body is sent with a `Content-Type` other than `application/json`, or with none
+        (`unsupported_media_type`), is compressed (a `Content-Encoding` other than `identity`) or
+        its charset is not UTF-8: the API reads only plain UTF-8 JSON bodies.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ClientError'
+          examples:
+            otherType:
+              summary: A JSON body sent as text/plain
               value:
                 code: unsupported_media_type
                 message: 'The body must be sent with Content-Type: application/json.'
+            compressed:
+              summary: A gzip body
+              value:
+                code: unsupported_encoding
+                message: content encoding unsupported
+            otherCharset:
+              summary: A Latin-1 body
+              value:
+                code: unsupported_charset
+                message: unsupported charset "LATIN1"
     TooManyStarts:
       description: This client network started, created or joined too many games in the last minute.
       content:
