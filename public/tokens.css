@@ -85,9 +85,15 @@
 
   /* Lines */
   --color-border: #1F2742;
-  --color-border-strong: #2A3456;    /* controls, dashed placeholders */
+  --color-border-strong: #2A3456;    /* controls */
   --color-border-board: #27315A;
   --color-handle: #2F3A60;           /* bottom sheet handle, inactive pagination */
+  /*
+   * The graphics of the board that WCAG 1.4.11 asks to show at 3:1: the dashed circles of the
+   * column strip, 3.7:1 on --color-bg and at least 3.3:1 on the surfaces, and the rim of the
+   * holes, 3.1:1 on --color-board.
+   */
+  --color-board-line: #5E6A99;
 
   /* Text, with its contrast on --color-bg */
   --color-text: #E8ECF7;             /* 16.3:1 */
@@ -99,8 +105,8 @@
   --color-yellow: #FFD23F;
   --glow-red: rgba(255, 77, 109, 0.5);
   --glow-yellow: rgba(255, 210, 63, 0.42);
-  --token-marker: rgba(0, 0, 0, 0.32); /* the dot of red */
-  --token-marker-ring: rgba(0, 0, 0, 0.28); /* the ring of yellow */
+  --token-marker: rgba(0, 0, 0, 0.55); /* the dot of red, 3.3:1 on --color-red */
+  --token-marker-ring: rgba(0, 0, 0, 0.55); /* the ring of yellow, 4.3:1 on --color-yellow */
 
   /* States */
   --color-online: #3DDC97;
@@ -114,7 +120,6 @@
   --color-column-band: rgba(255, 255, 255, 0.05);
   --color-win-ring: #FFFFFF;
   --hole-shade: rgba(0, 0, 0, 0.75);
-  --hole-edge: rgba(255, 255, 255, 0.05);
   --token-shade: rgba(0, 0, 0, 0.18);
   --token-highlight: rgba(255, 255, 255, 0.3);
 

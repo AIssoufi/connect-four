@@ -47,9 +47,10 @@ rule from them. The values come from the screens.
 
   /* Lines */
   --color-border: #1F2742;
-  --color-border-strong: #2A3456;    /* controls, dashed placeholders */
+  --color-border-strong: #2A3456;    /* controls */
   --color-border-board: #27315A;
   --color-handle: #2F3A60;           /* bottom sheet handle, inactive pagination */
+  --color-board-line: #5E6A99;       /* dashed circles, rim of the holes: 3:1 (WCAG 1.4.11) */
 
   /* Text, with its contrast on --color-bg */
   --color-text: #E8ECF7;             /* 16.3:1 */
@@ -61,7 +62,8 @@ rule from them. The values come from the screens.
   --color-yellow: #FFD23F;
   --glow-red: rgba(255, 77, 109, 0.5);
   --glow-yellow: rgba(255, 210, 63, 0.42);
-  --token-marker: rgba(0, 0, 0, 0.32); /* the dot of red, the ring of yellow (0.28) */
+  --token-marker: rgba(0, 0, 0, 0.55); /* the dot of red, 3.3:1 */
+  --token-marker-ring: rgba(0, 0, 0, 0.55); /* the ring of yellow, 4.3:1 */
 
   /* States */
   --color-online: #3DDC97;
@@ -139,12 +141,14 @@ behavior, its labels and its keyboard stay.
   20 px, so the board is 582 px wide. Keep the idea of the `--board-width` formula of
   `style.css`, which shrinks the board to fit the width and the height of the screen, with these
   new proportions in place of its 700 px and 58 px tokens.
-- **Empty cell**: `--color-hole` with an inner shadow, as a hole in the board.
+- **Empty cell**: `--color-hole` with an inner shadow, as a hole in the board, and a rim of 3 %
+  of the cell, at least 1 px, in `--color-board-line`: the hole and the board are too close to
+  tell apart without it.
 - **Token**: the player's color, a light inner edge on top and a dark one below, a glow of 35 % of
   its size in the player's glow color, and its marker: a dot of 30 % for red, a ring of 50 % for
   yellow.
 - **Column strip**: one 72 px button per column above the board, showing a dashed
-  `--color-border-strong` circle. On hover or focus of a playable column: the token of the player
+  `--color-board-line` circle. On hover or focus of a playable column: the token of the player
   to play, a 5 % white band behind that column of the board, and a dashed ring of the player's
   color in the cell where the token will land. A full column is at 40 % opacity.
 - **Win**: the four tokens get a white outline of 5 % of the cell with an offset of 7 %, and a
