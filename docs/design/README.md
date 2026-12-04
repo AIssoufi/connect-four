@@ -198,8 +198,11 @@ inner outline of today.
   display 22 px, then on the right the ghost links « Règles » and « GitHub », and the screen's
   action. The logo links to the home page. Mobile: 28 px logo, 18 px name, icon buttons.
 - **GitHub link**: the screens draw a placeholder icon. Use the official GitHub mark from
-  <https://github.com/logos>, in `--color-text-secondary`, linking to
-  <https://github.com/AIssoufi>. It replaces « Réalisé par @aissoufi ».
+  <https://github.com/logos>, in `--color-text-secondary`, linking to the repository of the game,
+  <https://github.com/AIssoufi/connect-four>, and named « GitHub, code source du jeu » for screen
+  readers. It replaces « Réalisé par @aissoufi ».
+- **Without JavaScript**: below the header, a warning banner in a `<noscript>` says that the game
+  needs JavaScript.
 - **Status block**: an eyebrow (« COUP N° 8 », « PARTIE TERMINÉE · 14 COUPS »), the status as an
   `h1` in an `aria-live="polite"` region with a 26 px token of the player before it, and an
   optional line below. Before the `h1`, a line hidden from view names the last move for screen
