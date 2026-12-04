@@ -6,7 +6,7 @@
 
 **Connect Four in the browser, on one screen or with a friend online, in real time.**
 
-[**Play now**](https://connect-four.issoufi.fr) · [API docs](https://connect-four.issoufi.fr/api/v1/) · [Design decisions](docs/decisions/)
+[**Play now**](https://connect-four.issoufi.fr) · [API docs](https://connect-four.issoufi.fr/api/v1/) · [Status](https://issoufi-fr.betteruptime.com/) · [Design decisions](docs/decisions/)
 
 [![CI](https://github.com/AIssoufi/connect-four/actions/workflows/ci.yml/badge.svg)](https://github.com/AIssoufi/connect-four/actions/workflows/ci.yml)
 [![Live check](https://github.com/AIssoufi/connect-four/actions/workflows/live-check.yml/badge.svg)](https://github.com/AIssoufi/connect-four/actions/workflows/live-check.yml)

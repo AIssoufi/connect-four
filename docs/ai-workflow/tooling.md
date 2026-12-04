@@ -11,6 +11,7 @@ how they hand over to each other. This page gives what this repository adds.
 | [GitHub][github] | The `C4-` autolink, Project 12 and the `Protect master` ruleset |
 | commitlint 21, Husky 9 | Conventional Commits and the `Refs: C4-<n>` trailer |
 | GitHub Actions | `ci.yml` (lint, tests), `commit-messages.yml` (commitlint) and `live-check.yml` (hourly and daily checks of the live site) |
+| Better Stack Uptime | Two monitors of the live site, every 3 minutes, and its public status page (see [Uptime monitor](../development.md#uptime-monitor)) |
 | Dependabot | Weekly pull requests for npm and GitHub Actions, of releases at least 7 days old |
 | pnpm 12, Node.js 26 | Install from the frozen lockfile, pnpm pinned by `packageManager` and Node.js by `.nvmrc` |
 | Vitest 5, ESLint 10 | Tests, and lint of the code |
