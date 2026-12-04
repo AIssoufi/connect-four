@@ -881,6 +881,21 @@ kbd {
   }
 }
 
+/*
+ * The narrowest phones, such as 320 px: a tighter header keeps the brand and its three buttons on
+ * one line. On two lines, it pushed the two bottom rows of the board out of view.
+ */
+@media (max-width: 359px) {
+  .site-header {
+    padding-inline: 16px;
+    gap: 8px;
+  }
+
+  .brand-name {
+    font-size: 16px;
+  }
+}
+
 /* Medium screens: the chips above the board, the keys under it, « Rejouer » under the status. */
 @media (min-width: 600px) {
   .game {
