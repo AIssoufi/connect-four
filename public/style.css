@@ -787,6 +787,49 @@ p {
   }
 }
 
+/*
+ * Forced colors, such as a high contrast theme of Windows, replace the backgrounds and the
+ * shadows that draw the holes and the tokens, which all turned into the same plain circle. There,
+ * each hole gets a thin ring of the text color, and the tokens keep colors of the system: red is
+ * a disc of the text color with a dot, yellow a disc of the highlight color with a ring, the
+ * same markers as in normal colors, so that red, yellow and empty cells stay apart.
+ */
+@media (forced-colors: active) {
+  .red-token,
+  .red-player,
+  .current-player-is-red {
+    --player-color: CanvasText;
+    --player-glow: transparent;
+    --marker-fill: Canvas;
+  }
+
+  .yellow-token,
+  .yellow-player,
+  .current-player-is-yellow {
+    --player-color: Highlight;
+    --player-glow: transparent;
+    --marker-border-color: Canvas;
+  }
+
+  .token {
+    forced-color-adjust: none;
+    box-shadow: none;
+  }
+
+  .status-token + .status-token {
+    box-shadow: 0 0 0 2px Canvas;
+  }
+
+  .column-button:not(.is-aimed) .token {
+    border-color: CanvasText;
+  }
+
+  .cell {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}
+
 /* How to play, under the board: the keys on a wide screen, a tap on a narrow one. */
 .play-hint {
   grid-area: hint;
