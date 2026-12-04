@@ -1,7 +1,7 @@
 import {
   ALIGNED_COUNT_NAMES, CELL_LABEL, CHIP_LINE_TEXT, COLUMN_LABEL, DRAW_DETAIL_TEXT, DRAW_TEXT,
   EMPTY_CELL_NAME, FULL_COLUMN_LABEL, FULL_COLUMN_MESSAGE, GAME_OVER_MESSAGE, GAME_OVER_TEXTS,
-  GAME_STATES, LINE_DIRECTION_NAMES, MOVE_NUMBER_TEXT, PAGE_LOCALE, PLAYER_CARD_LABEL,
+  GAME_STATES, LINE_DIRECTION_NAMES, MOVE_NUMBER_TEXT, MOVE_TEXT, PAGE_LOCALE, PLAYER_CARD_LABEL,
   PLAYER_CARD_TURN_LABEL, PLAYER_CARD_WINNER_LABEL, SHORT_TOKENS_LEFT_TEXTS, TOKENS_LEFT_TEXTS,
   TURN_PILL_TEXT, TURN_TEXT, WIN_CELLS_TEXT, WIN_LINE_TEXT, WIN_TEXT, WINNER_PILL_TEXT,
   WINNING_CELL_LABEL, WINNING_CELL_NAME,
@@ -79,6 +79,32 @@ const getWinDetail = (winningCells) => {
       direction: LINE_DIRECTION_NAMES[line.direction],
       start: getCellName(line.start),
       end: getCellName(line.end),
+    },
+  });
+};
+
+/**
+ * Writes the move that put a token in a cell, for screen readers: who played, then the column and
+ * the row of the cell.
+ * @param {object} params
+ * @param {Array<Array<string|number>>} [params.board] - The board after the move, top row first.
+ * @param {number} params.rowIndex - The index of the row of the cell, from 0 for the top one.
+ * @param {number} params.columnIndex - The index of the column of the cell, from 0 for the left
+ *   one.
+ * @returns {string} The move, empty when the cell holds no token of a known player.
+ * @example getMoveText({ board, rowIndex: 5, columnIndex: 3 }) // a red token in that cell
+ *   // 'Rouge a joué colonne 4, ligne 6.'
+ */
+export const getMoveText = ({ board, rowIndex, columnIndex }) => {
+  const colorName = getPlayerColorName(board?.[rowIndex]?.[columnIndex]);
+  if (!colorName) return '';
+
+  return fillText({
+    template: MOVE_TEXT,
+    values: {
+      color: capitalize(colorName),
+      column: getPositionNumber(columnIndex),
+      row: getPositionNumber(rowIndex),
     },
   });
 };

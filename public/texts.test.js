@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  fillText, getCellLabel, getColumnLabel, getMoveNumberText, getMoveRefusal, getPlayerCardTexts,
-  getStatusDetail, getStatusText,
+  fillText, getCellLabel, getColumnLabel, getMoveNumberText, getMoveRefusal, getMoveText,
+  getPlayerCardTexts, getStatusDetail, getStatusText,
 } from './texts.js';
 import { DRAW_DETAIL_TEXT, DRAW_TEXT, GAME_OVER_MESSAGE } from './constants.js';
 
@@ -53,6 +53,35 @@ describe('fillText', () => {
     expect(fillText({ template: 'Colonne {number}', values: { number: 0 } })).toBe('Colonne 0');
     expect(fillText({ template: 'Match nul.', values: { color: 'rouge' } })).toBe('Match nul.');
     expect(fillText({ template: '', values: {} })).toBe('');
+  });
+});
+
+describe('getMoveText', () => {
+  it('names the player, then the column and the row of the cell, numbered from 1', () => {
+    expect(getMoveText({ board: BOARD, rowIndex: 1, columnIndex: 1 }))
+      .toBe('Rouge a joué colonne 2, ligne 2.');
+    expect(getMoveText({ board: BOARD, rowIndex: 1, columnIndex: 0 }))
+      .toBe('Jaune a joué colonne 1, ligne 2.');
+  });
+
+  it('names the bottom row of a real board as row 6', () => {
+    const board = WON_GAME.board.map((row) => [...row]);
+    board[ROW_COUNT - 1][3] = 'red';
+
+    expect(getMoveText({ board, rowIndex: ROW_COUNT - 1, columnIndex: 3 }))
+      .toBe('Rouge a joué colonne 4, ligne 6.');
+  });
+
+  it.each([
+    ['an empty cell', { board: BOARD, rowIndex: 0, columnIndex: 2 }],
+    ['a token of an unknown player', { board: [['green']], rowIndex: 0, columnIndex: 0 }],
+    ['a row out of the board', { board: BOARD, rowIndex: 2, columnIndex: 0 }],
+    ['a column out of the board', { board: BOARD, rowIndex: 0, columnIndex: 3 }],
+    ['a negative index', { board: BOARD, rowIndex: -1, columnIndex: 0 }],
+    ['a missing board', { rowIndex: 0, columnIndex: 0 }],
+    ['a board that is no list of rows', { board: 'red', rowIndex: 0, columnIndex: 0 }],
+  ])('writes nothing for %s', (name, params) => {
+    expect(getMoveText(params)).toBe('');
   });
 });
 

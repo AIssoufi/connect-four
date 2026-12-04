@@ -7,12 +7,12 @@ import {
   JOIN_DETAIL_TEXT, LABEL_PART_SEPARATOR, LIVE_PILL_TEXT, LIVE_STATUSES, LIVE_WITH_TEXT,
   ONLINE_CARD_LABEL_PARTS, OPPONENT_AIM_TEXT, OPPONENT_LEFT_TITLE, OPPONENT_OFFLINE_CHIP_TEXT,
   OFFER_REMATCH_TEXT, OPPONENT_OFFLINE_PILL_TEXT, OPPONENT_QUIT_TEXT, OPPONENT_THINKING_TEXT,
-  PLAY_PATH_PREFIX, PLAYER_WON_TEXT, PRESENCE_TEXTS, QUIT_DIALOG_TEXT, RECONNECTING_TEXT,
-  REMATCH_DECLINED_MESSAGE,
+  PLAY_PATH_PREFIX, PLAYER_MOVE_TEXT, PLAYER_WON_TEXT, PRESENCE_TEXTS, QUIT_DIALOG_TEXT,
+  RECONNECTING_TEXT, REMATCH_DECLINED_MESSAGE,
   REMATCH_NOTE_THEY_START, REMATCH_NOTE_YOU_START, REMATCH_OFFER_THEY_START, REMATCH_OFFER_TITLE,
   REMATCH_OFFER_YOU_START, ROUND_RESULTS, SCORE_LABEL, SCORE_TEXT, SEATS, THEIR_TURN_PILL_TEXT,
   TOUCH_AIM_HINT, WAITING_FOR_PLAYER_TEXT, WAITING_FOR_REMATCH_TEXT, YOU_QUIT_TEXT, YOU_WON_TEXT,
-  YOUR_TOKENS_TEXT, YOUR_TURN_TEXT,
+  YOUR_MOVE_TEXT, YOUR_TOKENS_TEXT, YOUR_TURN_TEXT,
 } from './online-constants.js';
 import { capitalize, fillText } from './texts.js';
 import {
@@ -92,6 +92,33 @@ export const getOnlineStatusText = ({ game, you, players }) => {
     default:
       return '';
   }
+};
+
+/**
+ * Writes a move of an online game for screen readers, from the side of the player: their own
+ * move, or the move of the opponent by name, then the column and the row of the cell.
+ * @param {object} params
+ * @param {Array<Array<string|number>>} [params.board] - The board after the move, top row first.
+ * @param {number} params.rowIndex - The index of the row of the cell, from 0 for the top one.
+ * @param {number} params.columnIndex - The index of the column of the cell, from 0 for the left
+ *   one.
+ * @param {string} params.you - The seat of the player.
+ * @param {object} [params.players] - The players of the game.
+ * @returns {string} The move, empty when the cell holds no token of a seat.
+ * @example getOnlineMoveText({ board, rowIndex: 5, columnIndex: 2, you: 'yellow', players })
+ *   // 'Karim a joué colonne 3, ligne 6.', with a red token there
+ */
+export const getOnlineMoveText = ({
+  board, rowIndex, columnIndex, you, players,
+}) => {
+  const seat = board?.[rowIndex]?.[columnIndex];
+  if (getPlayerColorName(seat) === null) return '';
+
+  const values = { column: getPositionNumber(columnIndex), row: getPositionNumber(rowIndex) };
+  if (seat === you) return fillText({ template: YOUR_MOVE_TEXT, values });
+
+  const name = getSeatName({ players, seat });
+  return fillText({ template: PLAYER_MOVE_TEXT, values: { ...values, name } });
 };
 
 /**

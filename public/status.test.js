@@ -39,8 +39,9 @@ const getText = (selector) => document.querySelector(selector).textContent;
 
 beforeEach(() => {
   document.body.removeAttribute('data-state');
-  document.body.innerHTML = '<p id="move-number"></p><h1><span id="status-tokens"></span>'
-    + '<span id="game-status"></span></h1><p id="game-detail"></p>';
+  document.body.innerHTML = '<p id="move-number"></p><p id="last-move"></p>'
+    + '<h1><span id="status-tokens"></span><span id="game-status"></span></h1>'
+    + '<p id="game-detail"></p>';
 });
 
 describe('renderStatus', () => {
@@ -138,5 +139,147 @@ describe('renderStatus', () => {
     document.body.innerHTML = '';
 
     expect(() => renderStatus({ game: PLAYING_GAME })).not.toThrow();
+  });
+});
+
+describe('renderStatus, the last move for screen readers', () => {
+  /** The game of `PLAYING_GAME` once yellow played in the second column. */
+  const AFTER_YELLOW = {
+    ...PLAYING_GAME, lastPlayerWhoPlayed: 'yellow', board: [[0, 0], ['red', 'yellow']],
+  };
+  /** A new game, with an empty board. */
+  const NEW_GAME = { ...PLAYING_GAME, lastPlayerWhoPlayed: null, board: [[0, 0], [0, 0]] };
+
+  /**
+   * Records the changes of the line of the last move, as a screen reader hears them.
+   * @returns {MutationRecord[]} The list that fills up with each change.
+   */
+  const watchLastMove = () => {
+    const records = [];
+    new MutationObserver((mutations) => records.push(...mutations)).observe(
+      document.querySelector(SELECTORS.lastMove),
+      { childList: true, characterData: true, subtree: true },
+    );
+    return records;
+  };
+
+  /**
+   * Waits for the observers to run, as they run after the code that changed the page.
+   * @returns {Promise<void>} Resolves once they ran.
+   */
+  const flushObservers = () => Promise.resolve();
+
+  it('writes nothing for the first game that the page shows, whatever its board', () => {
+    renderStatus({ game: AFTER_YELLOW });
+
+    expect(getText(SELECTORS.lastMove)).toBe('');
+  });
+
+  it('writes the first move of a game, then the status', () => {
+    renderStatus({ game: NEW_GAME });
+
+    renderStatus({ game: PLAYING_GAME });
+
+    expect(getText(SELECTORS.lastMove)).toBe('Rouge a joué colonne 1, ligne 2.');
+    expect(getText(SELECTORS.status)).toBe('Au tour de jaune');
+  });
+
+  it('writes each move with its player', () => {
+    renderStatus({ game: NEW_GAME });
+    renderStatus({ game: PLAYING_GAME });
+
+    renderStatus({ game: AFTER_YELLOW });
+
+    expect(getText(SELECTORS.lastMove)).toBe('Jaune a joué colonne 2, ligne 2.');
+    expect(getText(SELECTORS.status)).toBe('Au tour de rouge');
+  });
+
+  it('writes the move that won before the winner', () => {
+    renderStatus({ game: AFTER_YELLOW });
+
+    renderStatus({ game: WON_GAME });
+
+    expect(getText(SELECTORS.lastMove)).toBe('Rouge a joué colonne 1, ligne 1.');
+    expect(getText(SELECTORS.status)).toBe('Rouge a gagné');
+  });
+
+  it('writes the move that filled the board before the draw', () => {
+    renderStatus({ game: { ...AFTER_YELLOW, board: [[0, 'red'], ['red', 'yellow']] } });
+
+    renderStatus({
+      game: { ...AFTER_YELLOW, state: 'draw', board: [['yellow', 'red'], ['red', 'yellow']] },
+    });
+
+    expect(getText(SELECTORS.lastMove)).toBe('Jaune a joué colonne 1, ligne 1.');
+    expect(getText(SELECTORS.detail)).toBe(DRAW_DETAIL_TEXT);
+  });
+
+  it('keeps the move, untouched, while the board does not change', async () => {
+    renderStatus({ game: NEW_GAME });
+    renderStatus({ game: PLAYING_GAME });
+    const records = watchLastMove();
+
+    renderStatus({ game: PLAYING_GAME, statusText: 'Karim est parti' });
+    await flushObservers();
+
+    expect(records).toEqual([]);
+    expect(getText(SELECTORS.lastMove)).toBe('Rouge a joué colonne 1, ligne 2.');
+    expect(getText(SELECTORS.status)).toBe('Karim est parti');
+  });
+
+  it('changes the line once per move', async () => {
+    renderStatus({ game: NEW_GAME });
+    const records = watchLastMove();
+
+    renderStatus({ game: PLAYING_GAME });
+    renderStatus({ game: PLAYING_GAME });
+    await flushObservers();
+
+    expect(records).toHaveLength(1);
+  });
+
+  it.each([
+    ['a new game', NEW_GAME],
+    ['a board that gained two tokens', { ...WON_GAME, board: [['red', 'yellow'], ['red', 0]] }],
+    ['a board of another size', { ...PLAYING_GAME, board: [[0, 0, 0], ['red', 0, 0]] }],
+    ['a game without a board', { ...PLAYING_GAME, board: undefined }],
+    ['no game', undefined],
+  ])('clears the move for %s', (name, game) => {
+    renderStatus({ game: NEW_GAME });
+    renderStatus({ game: PLAYING_GAME });
+
+    renderStatus({ game });
+
+    expect(getText(SELECTORS.lastMove)).toBe('');
+  });
+
+  it('writes the move with the function it is given, with the cell that the move filled', () => {
+    const cells = [];
+    const describeMove = (cell) => {
+      cells.push(cell);
+      return 'Karim a joué.';
+    };
+    renderStatus({ game: NEW_GAME, describeMove });
+
+    renderStatus({ game: PLAYING_GAME, describeMove });
+
+    expect(cells).toEqual([{ board: PLAYING_GAME.board, rowIndex: 1, columnIndex: 0 }]);
+    expect(getText(SELECTORS.lastMove)).toBe('Karim a joué.');
+  });
+
+  it('writes the next move once the board changed without one', () => {
+    renderStatus({ game: PLAYING_GAME });
+    renderStatus({ game: NEW_GAME });
+
+    renderStatus({ game: { ...PLAYING_GAME, board: [[0, 0], [0, 'red']] } });
+
+    expect(getText(SELECTORS.lastMove)).toBe('Rouge a joué colonne 2, ligne 2.');
+  });
+
+  it('does not fail on a page without the line of the last move', () => {
+    document.querySelector(SELECTORS.lastMove).remove();
+
+    expect(() => renderStatus({ game: PLAYING_GAME })).not.toThrow();
+    expect(getText(SELECTORS.status)).toBe('Au tour de jaune');
   });
 });

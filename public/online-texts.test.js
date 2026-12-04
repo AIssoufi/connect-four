@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   getCodeLabel, getConnectionTexts, getForfeitTexts, getInviteLink, getJoinTexts,
-  getOnlinePlayerCardTexts, getQuitDialogText, isForfeit,
+  getOnlineMoveText, getOnlinePlayerCardTexts, getQuitDialogText, isForfeit,
   getOnlineStatusText, getOpponentAimText, getOpponentLeftTitle, getOpponentSeat, getSeatName,
   getRematchDeclinedMessage, getRematchOffer, getRematchTexts, getRoundResult, getScoreTexts,
   getShownLink, getTouchAimHint, isScoreShown, isSeatOnline,
@@ -56,6 +56,41 @@ describe('getSeatName', () => {
     ['the color without players', undefined, 'red', 'Rouge'],
   ])('gives %s', (_case, players, seat, expected) => {
     expect(getSeatName({ players, seat })).toBe(expected);
+  });
+});
+
+describe('getOnlineMoveText', () => {
+  /** A board of 2 rows and 3 columns where red played in the first column, yellow in the third. */
+  const BOARD = [[0, 0, 0], ['red', 0, 'yellow']];
+
+  it('names the opponent by their nickname, then the column and the row', () => {
+    expect(getOnlineMoveText({
+      board: BOARD, rowIndex: 1, columnIndex: 0, you: 'yellow', players: PLAYERS,
+    })).toBe('Issoufi a joué colonne 1, ligne 2.');
+  });
+
+  it('tells the player their own move', () => {
+    expect(getOnlineMoveText({
+      board: BOARD, rowIndex: 1, columnIndex: 2, you: 'yellow', players: PLAYERS,
+    })).toBe('Tu as joué colonne 3, ligne 2.');
+  });
+
+  it('names an opponent without a nickname by their color', () => {
+    expect(getOnlineMoveText({
+      board: BOARD, rowIndex: 1, columnIndex: 0, you: 'yellow', players: NAMELESS_PLAYERS,
+    })).toBe('Rouge a joué colonne 1, ligne 2.');
+    expect(getOnlineMoveText({
+      board: BOARD, rowIndex: 1, columnIndex: 2, you: 'red',
+    })).toBe('Jaune a joué colonne 3, ligne 2.');
+  });
+
+  it.each([
+    ['an empty cell', { board: BOARD, rowIndex: 0, columnIndex: 0 }],
+    ['a token of an unknown seat', { board: [['green']], rowIndex: 0, columnIndex: 0 }],
+    ['a cell out of the board', { board: BOARD, rowIndex: 2, columnIndex: 0 }],
+    ['a missing board', { rowIndex: 1, columnIndex: 0 }],
+  ])('writes nothing for %s', (name, cell) => {
+    expect(getOnlineMoveText({ ...cell, you: 'yellow', players: PLAYERS })).toBe('');
   });
 });
 

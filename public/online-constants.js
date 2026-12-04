@@ -268,6 +268,15 @@ export const YOUR_TURN_TEXT = 'À toi de jouer';
 /** The status of an online game whose next move is the opponent's. */
 export const OPPONENT_THINKING_TEXT = '{name} réfléchit';
 
+/**
+ * A move of the player, which screen readers hear before the status: `{column}` and `{row}` are
+ * the numbers of the cell, from 1 for the left column and the top row.
+ */
+export const YOUR_MOVE_TEXT = 'Tu as joué colonne {column}, ligne {row}.';
+
+/** A move of the opponent, as `YOUR_MOVE_TEXT`: `{name}` is their nickname. */
+export const PLAYER_MOVE_TEXT = '{name} a joué colonne {column}, ligne {row}.';
+
 /** The status of an online game whose next move is the opponent's, while they are offline. */
 export const WAITING_FOR_PLAYER_TEXT = 'En attente de {name}';
 

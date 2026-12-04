@@ -861,6 +861,35 @@ describe('showing the status', () => {
     expect(document.querySelector(SELECTORS.statusTokens).children).toHaveLength(2);
     expect(document.body.getAttribute('data-state')).toBe('draw');
   });
+
+  it('tells screen readers where the token of a move landed, before the status', async () => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+
+    getPickers()[0].click();
+    await settle();
+
+    const liveElem = document.querySelector('[aria-live]');
+    const moveElem = document.querySelector(SELECTORS.lastMove);
+    expect(moveElem.textContent).toBe('Rouge a joué colonne 1, ligne 2.');
+    expect(moveElem.classList.contains('visually-hidden')).toBe(true);
+    expect(liveElem.contains(moveElem)).toBe(true);
+    const liveOrder = liveElem.querySelectorAll(`${SELECTORS.lastMove}, ${SELECTORS.status}`);
+    expect(Array.from(liveOrder, (elem) => elem.id)).toEqual(['last-move', 'game-status']);
+  });
+
+  it('says no move once a new game empties the board', async () => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+    getPickers()[0].click();
+    await settle();
+    fetchGame.mockResolvedValueOnce(gameResponse(NEW_GAME));
+
+    clickNewGame();
+    await settle();
+
+    expect(getText(SELECTORS.lastMove)).toBe('');
+  });
 });
 
 describe('showing the player cards', () => {

@@ -22,9 +22,10 @@ import {
   createOnlineGame, getLiveUrl, joinOnlineGame, normalizeCode, readOnlineGame,
 } from './online-api.js';
 import {
-  getForfeitTexts, getInviteLink, getOnlineStatusText, getOpponentAimText, getOpponentLeftTitle,
-  getOpponentSeat, getQuitDialogText, getRematchDeclinedMessage, getRematchOffer, getRematchTexts,
-  getRoundResult, getScoreTexts, getTouchAimHint, isForfeit, isScoreShown, isSeatOnline,
+  getForfeitTexts, getInviteLink, getOnlineMoveText, getOnlineStatusText, getOpponentAimText,
+  getOpponentLeftTitle, getOpponentSeat, getQuitDialogText, getRematchDeclinedMessage,
+  getRematchOffer, getRematchTexts, getRoundResult, getScoreTexts, getTouchAimHint, isForfeit,
+  isScoreShown, isSeatOnline,
 } from './online-texts.js';
 import {
   closeOpponentDialog, closeQuitDialog, isDialogOpen, openOpponentDialog, openQuitDialog,
@@ -195,11 +196,12 @@ const renderRoundEnd = () => {
 };
 
 /**
- * Shows the status of the game of the last `state`: from the side of the player, and for a game
- * that a player quit, who quit.
+ * Shows the status of the game of the last `state`: from the side of the player, with the last
+ * move for screen readers, and for a game that a player quit, who quit.
  */
 const renderOnlineStatus = () => {
   const { game, you, players } = lastState;
+  const describeMove = (cell) => getOnlineMoveText({ ...cell, you, players });
   const forfeitTexts = getForfeitTexts({ game, you, players });
   if (forfeitTexts) {
     renderStatus({
@@ -207,11 +209,12 @@ const renderOnlineStatus = () => {
       statusText: forfeitTexts.status,
       moveNumberText: forfeitTexts.eyebrow,
       detailText: forfeitTexts.detail,
+      describeMove,
     });
     return;
   }
 
-  renderStatus({ game, statusText: getOnlineStatusText({ game, you, players }) });
+  renderStatus({ game, statusText: getOnlineStatusText({ game, you, players }), describeMove });
 };
 
 /**
