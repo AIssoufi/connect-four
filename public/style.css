@@ -455,6 +455,12 @@ p {
   font-size: 14px;
 }
 
+/* The banner of a page opened with JavaScript turned off, below its header: the game needs it. */
+.noscript-banner {
+  width: min(100% - 32px, 520px);
+  margin: 8px auto 16px;
+}
+
 /* « Rejouer », once the game is over: at the bottom of a narrow screen, full width. */
 .replay-area {
   grid-area: replay;
