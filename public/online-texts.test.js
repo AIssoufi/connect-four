@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  getCodeLabel, getConnectionTexts, getInviteLink, getJoinTexts, getOnlinePlayerCardTexts,
+  getCodeLabel, getConnectionTexts, getForfeitTexts, getInviteLink, getJoinTexts,
+  getOnlinePlayerCardTexts, getQuitDialogText, isForfeit,
   getOnlineStatusText, getOpponentAimText, getOpponentLeftTitle, getOpponentSeat, getSeatName,
   getRematchDeclinedMessage, getRematchOffer, getRematchTexts, getRoundResult, getScoreTexts,
   getShownLink, getTouchAimHint, isScoreShown, isSeatOnline,
@@ -372,5 +373,70 @@ describe('getRematchDeclinedMessage', () => {
     ['a color without a nickname', NAMELESS_PLAYERS, 'Jaune a d\u00e9clin\u00e9 la revanche.'],
   ])('names the opponent by %s', (_case, players, expected) => {
     expect(getRematchDeclinedMessage({ players, seat: 'yellow' })).toBe(expected);
+  });
+});
+
+describe('the texts of a quit', () => {
+  /** The game of a round that red quit: yellow wins by forfeit. */
+  const YELLOW_WINS_BY_FORFEIT = {
+    ...PLAYING_GAME, state: 'won', winner: 'yellow', winningCells: [], endReason: 'forfeit',
+  };
+
+  it.each([
+    ['a game won by forfeit', YELLOW_WINS_BY_FORFEIT, true],
+    ['a game won on a line', { ...YELLOW_WINS_BY_FORFEIT, endReason: 'alignment' }, false],
+    ['a draw', { ...PLAYING_GAME, state: 'draw', endReason: 'draw' }, false],
+    ['a forfeit that is not won', { ...PLAYING_GAME, endReason: 'forfeit' }, false],
+    ['a game without a reason', { ...YELLOW_WINS_BY_FORFEIT, endReason: undefined }, false],
+    ['no game', undefined, false],
+  ])('tells whether a player quit %s', (_case, game, expected) => {
+    expect(isForfeit(game)).toBe(expected);
+  });
+
+  it('writes the win by forfeit of the player whose opponent quit', () => {
+    expect(getForfeitTexts({ game: YELLOW_WINS_BY_FORFEIT, you: 'yellow', players: PLAYERS }))
+      .toEqual({
+        eyebrow: 'Partie terminée',
+        status: 'Issoufi a quitté la partie',
+        detail: 'Tu gagnes par abandon. La victoire compte dans votre score.',
+      });
+  });
+
+  it('writes the quit from the side of the player who quit', () => {
+    expect(getForfeitTexts({ game: YELLOW_WINS_BY_FORFEIT, you: 'red', players: PLAYERS }))
+      .toEqual({
+        eyebrow: 'Partie terminée',
+        status: 'Tu as quitté la partie',
+        detail: 'Karim gagne par abandon.',
+      });
+  });
+
+  it('names the players by their color without a nickname', () => {
+    expect(getForfeitTexts({ game: YELLOW_WINS_BY_FORFEIT, you: 'yellow', players: NAMELESS_PLAYERS })
+      .status).toBe('Rouge a quitté la partie');
+    expect(getForfeitTexts({ game: YELLOW_WINS_BY_FORFEIT, you: 'red', players: undefined })
+      .detail).toBe('Jaune gagne par abandon.');
+  });
+
+  it.each([
+    ['a game won on a line', { ...YELLOW_WINS_BY_FORFEIT, endReason: 'alignment' }],
+    ['a game that goes on', PLAYING_GAME],
+    ['no game', undefined],
+  ])('writes nothing for %s', (_case, game) => {
+    expect(getForfeitTexts({ game, you: 'yellow', players: PLAYERS })).toBeNull();
+  });
+
+  it.each([
+    ['the guest, to the host', 'red', PLAYERS, 'Karim'],
+    ['the host, to the guest', 'yellow', PLAYERS, 'Issoufi'],
+    ['a guest without a nickname', 'red', NAMELESS_PLAYERS, 'Jaune'],
+  ])('names %s in the confirmation', (_case, you, players, name) => {
+    expect(getQuitDialogText({ you, players }))
+      .toBe(`${name} sera prévenu et gagnera par abandon. Cette partie ne pourra pas reprendre.`);
+  });
+
+  it('shows no score once a player quit', () => {
+    expect(isScoreShown({ game: YELLOW_WINS_BY_FORFEIT, round: 1 })).toBe(false);
+    expect(isScoreShown({ game: YELLOW_WINS_BY_FORFEIT, round: 3 })).toBe(false);
   });
 });

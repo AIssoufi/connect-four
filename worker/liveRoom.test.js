@@ -10,6 +10,7 @@ const CODE = 'K7M2QX';
 const HELLO_REQUIRED = { code: 4001, reason: 'hello_required' };
 const SEAT_KEY_INVALID = { code: 4001, reason: 'seat_key_invalid' };
 const GAME_DELETED = { code: 4004, reason: 'game_not_found' };
+const SEAT_QUIT = { code: 4001, reason: 'seat_quit' };
 
 /**
  * Builds a stand-in for a hibernatable WebSocket of the runtime, which records what the room
@@ -491,6 +492,105 @@ describe('createLiveRoom', () => {
       expect(getLastSent(guestSocket)).toEqual({ type: 'error', code: 'no_rematch_offer' });
       expect(getLastSent(hostSocket)).toMatchObject({ type: 'state', round: 1 });
     });
+  });
+
+  describe('quit', () => {
+    let hostSocket;
+    let hostTabSocket;
+    let guestSocket;
+
+    beforeEach(async () => {
+      await joinGuest();
+      hostSocket = await connect(host.seatKey);
+      hostTabSocket = await connect(host.seatKey);
+      guestSocket = await connect(guest.seatKey);
+      await send(hostSocket, { type: 'play', column: 4 });
+      await send(guestSocket, { type: 'play', column: 4 });
+    });
+
+    it('closes every socket of the seat that quits, and gives the round to the other seat', async () => {
+      const hostSentBefore = hostSocket.sent.length;
+      const hostTabSentBefore = hostTabSocket.sent.length;
+
+      await send(hostSocket, { type: 'quit' });
+
+      expect(hostSocket.closed).toEqual(SEAT_QUIT);
+      expect(hostTabSocket.closed).toEqual(SEAT_QUIT);
+      expect(hostSocket.sent).toHaveLength(hostSentBefore);
+      expect(hostTabSocket.sent).toHaveLength(hostTabSentBefore);
+      expect(guestSocket.closed).toBeNull();
+      expect(getLastSent(guestSocket)).toEqual(expect.objectContaining({
+        type: 'state',
+        you: 'yellow',
+        game: expect.objectContaining({ state: 'won', winner: 'yellow', endReason: 'forfeit' }),
+        players: {
+          red: { nickname: 'Ada', online: false },
+          yellow: { nickname: 'Grace', online: true },
+        },
+        score: { red: 0, yellow: 1 },
+      }));
+    });
+
+    it('lets the guest quit too', async () => {
+      await send(guestSocket, { type: 'quit' });
+
+      expect(guestSocket.closed).toEqual(SEAT_QUIT);
+      expect(hostSocket.closed).toBeNull();
+      expect(getLastSent(hostSocket).game).toEqual(expect.objectContaining({
+        winner: 'red', endReason: 'forfeit',
+      }));
+      expect(getLastSent(hostTabSocket)).toEqual(getLastSent(hostSocket));
+    });
+
+    it('refuses the key of the player who quit, and gives the forfeit to the other one', async () => {
+      await send(hostSocket, { type: 'quit' });
+
+      const returningHostSocket = await connect(host.seatKey);
+      const guestTabSocket = await connect(guest.seatKey);
+
+      expect(returningHostSocket.closed).toEqual(SEAT_KEY_INVALID);
+      expect(returningHostSocket.sent).toEqual([]);
+      expect(getLastSent(guestTabSocket).game.endReason).toBe('forfeit');
+    });
+
+    it('sends nothing for the sockets of the seat that quit, which the runtime closes later', async () => {
+      await send(hostSocket, { type: 'quit' });
+      const guestSentBefore = guestSocket.sent.length;
+
+      await send(hostTabSocket, { type: 'play', column: 5 });
+      closeSocket(hostSocket);
+      closeSocket(hostTabSocket);
+
+      expect(guestSocket.sent).toHaveLength(guestSentBefore);
+      expect(game.getGame().board[5][4]).toBe(0);
+    });
+
+    it('refuses a quit once the round is over with game_over, to its socket alone', async () => {
+      await send(hostSocket, { type: 'play', column: 1 });
+      await send(guestSocket, { type: 'play', column: 2 });
+      await send(hostSocket, { type: 'play', column: 1 });
+      await send(guestSocket, { type: 'play', column: 2 });
+      await send(hostSocket, { type: 'play', column: 1 });
+      await send(guestSocket, { type: 'play', column: 2 });
+      await send(hostSocket, { type: 'play', column: 1 });
+      const guestSentBefore = guestSocket.sent.length;
+
+      await send(guestSocket, { type: 'quit' });
+
+      expect(getLastSent(guestSocket)).toEqual({ type: 'error', code: 'game_over' });
+      expect(guestSocket.closed).toBeNull();
+      expect(guestSocket.sent).toHaveLength(guestSentBefore + 1);
+      expect(getLastSent(hostSocket).game.endReason).toBe('alignment');
+    });
+  });
+
+  it('refuses a quit before the guest joins with waiting_for_opponent', async () => {
+    const hostSocket = await connect(host.seatKey);
+
+    await send(hostSocket, { type: 'quit' });
+
+    expect(getLastSent(hostSocket)).toEqual({ type: 'error', code: 'waiting_for_opponent' });
+    expect(hostSocket.closed).toBeNull();
   });
 
   it('refuses a move before the guest joins, with waiting_for_opponent', async () => {

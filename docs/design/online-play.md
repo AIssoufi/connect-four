@@ -121,7 +121,7 @@ From the server:
 
 | Message | When |
 | --- | --- |
-| `{ "type": "state", "you": "red", "game": { ... }, "players": { ... }, "score": { "red": 0, "yellow": 1 }, "round": 1, "rematch": { "offeredBy": null } }` | after `hello`, and after every change: a move, a join, a presence change, a new round |
+| `{ "type": "state", "you": "red", "game": { ... }, "players": { ... }, "score": { "red": 0, "yellow": 1 }, "round": 1, "rematch": { "offeredBy": null } }` | after `hello`, and after every change: a move, a join, a presence change, a new round, a quit |
 | `{ "type": "aim", "seat": "yellow", "column": 3 }` | the opponent's aim, sent to the other seat only |
 | `{ "type": "rematch", "status": "offered" \| "declined" \| "cancelled", "by": "red" }` | the rematch steps |
 | `{ "type": "error", "code": "not_your_turn" }` | a refused message; the codes of the local API, plus `seat_key_invalid` |
@@ -141,8 +141,11 @@ From the server:
   seat in this round flips once per round since; the pending offer goes in the `state`, for a
   page opened again
   ([decisions/0016](../decisions/0016-swap-the-seats-for-a-rematch-on-the-same-code.md)).
-- **Quit**: the other seat wins the round by forfeit (`endReason: "forfeit"`, screen 17), and
-  the game takes no more moves. The quitter's key stops working.
+- **Quit**: « Quitter la partie » asks first (screen 18). The other seat wins the round by
+  forfeit (`endReason: "forfeit"`, screen 17), which its score counts, and the game takes no
+  more moves nor rematch. The quitter's key stops working, and the sockets of their other tabs
+  close with `4001 seat_quit`
+  ([decisions/0017](../decisions/0017-end-an-online-game-that-a-player-quits-by-forfeit.md)).
 - **Cost**: between moves, the object sleeps and is not billed for its time. Incoming WebSocket
   messages count as one request for 20, which is why the client sends `aim` only on change.
 

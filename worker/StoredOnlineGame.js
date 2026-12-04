@@ -37,7 +37,8 @@ const getOtherSeat = (seat) => (seat === PLAYER_IDS.RED ? PLAYER_IDS.YELLOW : PL
 
 /**
  * @typedef {object} Seat
- * @property {string} keyHash - The hash of the key of the seat. See `hashSeatKey()`.
+ * @property {string | null} keyHash - The hash of the key of the seat, `null` once its player
+ *   quit the game. See `hashSeatKey()`.
  * @property {string | null} nickname - The nickname of its player, `null` when they gave none.
  */
 
@@ -54,6 +55,8 @@ const getOtherSeat = (seat) => (seat === PLAYER_IDS.RED ? PLAYER_IDS.YELLOW : PL
  *   one, `NO_WINS` when the record has none.
  * @property {string | null} [rematchOfferedBy] - The seat that offered a rematch, `null` or
  *   missing when none did.
+ * @property {string | null} [quitBy] - The seat whose player quit the game, which the other
+ *   seat won by forfeit, `null` or missing while nobody quit.
  */
 
 /**
@@ -65,6 +68,9 @@ const getOtherSeat = (seat) => (seat === PLAYER_IDS.RED ? PLAYER_IDS.YELLOW : PL
  * A seat is a color. Once a round is over, both seats can agree on a rematch: the next round
  * starts on the same code with the players swapped, so the guest plays red and starts, and the
  * rounds that each player won follow them.
+ *
+ * During a round, a player may quit the game: the other seat wins the round by forfeit, the key
+ * of the player who quit stops working, and the game takes no more moves and no rematch.
  *
  * A Durable Object may deliver another event while a method waits, such as while it hashes a
  * key. So each method that changes the game checks it after its last wait, then saves the change
@@ -138,6 +144,7 @@ class StoredOnlineGame {
       round: FIRST_ROUND,
       wins: NO_WINS,
       rematchOfferedBy: null,
+      quitBy: null,
     });
     this.engine = new Engine();
     await this.postponeDeletion();
@@ -222,18 +229,34 @@ class StoredOnlineGame {
 
     return {
       code: this.record.code,
-      state: this.engine.getStatus().state,
+      state: this.getGame().state,
       players: this.getPlayers(onlineSeats),
     };
   }
 
+  /** @returns {string | null} The seat whose player quit the game, `null` while nobody quit. */
+  getQuitter() {
+    return this.record?.quitBy ?? null;
+  }
+
   /**
-   * Gives the game as the local API does, plus why it ended.
+   * Gives the game as the local API does, plus why it ended. Once a player quit, the round is
+   * won by the other seat, without a winning line.
    * @returns {object} The status of `Engine.getStatus()`, with `endReason`, one of
    *   `END_REASONS`, or `null` while the game goes on.
    */
   getGame() {
     const status = this.engine.getStatus();
+    const quitter = this.getQuitter();
+    if (quitter !== null) {
+      return {
+        ...status,
+        state: GAME_STATES.WON,
+        winner: getOtherSeat(quitter),
+        winningCells: [],
+        endReason: END_REASONS.FORFEIT,
+      };
+    }
 
     return { ...status, endReason: END_REASONS_BY_STATE[status.state] ?? null };
   }
@@ -244,7 +267,7 @@ class StoredOnlineGame {
    */
   getScore() {
     const wins = this.record?.wins ?? NO_WINS;
-    const { winner } = this.engine.getStatus();
+    const { winner } = this.getGame();
     const countWins = (seat) => wins[seat] + (winner !== NO_WINNER && winner === seat ? 1 : 0);
 
     return {
@@ -280,7 +303,7 @@ class StoredOnlineGame {
 
   /** @returns {boolean} `true` once the round is won or a draw, until the next one starts. */
   isRoundOver() {
-    return this.hasGuest() && this.engine.getStatus().state !== GAME_STATES.PLAYING;
+    return this.hasGuest() && this.getGame().state !== GAME_STATES.PLAYING;
   }
 
   /**
@@ -290,7 +313,7 @@ class StoredOnlineGame {
    *   next.
    */
   isTurnOf(seat) {
-    const isPlaying = this.engine.getStatus().state === GAME_STATES.PLAYING;
+    const isPlaying = this.getGame().state === GAME_STATES.PLAYING;
 
     return isPlaying && this.hasGuest() && this.engine.isYourTurn(seat);
   }
@@ -312,6 +335,10 @@ class StoredOnlineGame {
 
     if (!this.hasGuest()) {
       return { refusal: { code: LIVE_ERROR_CODES.WAITING_FOR_OPPONENT } };
+    }
+
+    if (this.getQuitter() !== null) {
+      return { refusal: { code: ERROR_CODES.GAME_OVER } };
     }
 
     try {
@@ -368,6 +395,10 @@ class StoredOnlineGame {
       return { refusal: { code: LIVE_ERROR_CODES.INVALID_MESSAGE } };
     }
 
+    if (this.getQuitter() !== null) {
+      return { refusal: { code: ERROR_CODES.GAME_OVER } };
+    }
+
     if (!this.isRoundOver()) {
       return { refusal: { code: LIVE_ERROR_CODES.ROUND_NOT_OVER } };
     }
@@ -386,6 +417,39 @@ class StoredOnlineGame {
     await this.postponeDeletion();
 
     return { status };
+  }
+
+  /**
+   * Ends the game for good on the quit of a seat, during a round: the other seat wins it by
+   * forfeit, and the key of the seat that quit stops working.
+   * @param {object} params
+   * @param {string} params.seat - The seat that quits, as its key proved it.
+   * @returns {Promise<{ game: object } | { refusal: { code: string } } | null>} The game won by
+   *   the other seat, `waiting_for_opponent` before the guest joins, `game_over` once the
+   *   round is over (the game does not change then), or `null` when no game was created.
+   */
+  async quit({ seat }) {
+    if (!this.isCreated()) {
+      return null;
+    }
+
+    if (!this.hasGuest()) {
+      return { refusal: { code: LIVE_ERROR_CODES.WAITING_FOR_OPPONENT } };
+    }
+
+    if (this.isRoundOver()) {
+      return { refusal: { code: ERROR_CODES.GAME_OVER } };
+    }
+
+    const { seats } = this.record;
+    this.save({
+      ...this.record,
+      seats: { ...seats, [seat]: { ...seats[seat], keyHash: null } },
+      quitBy: seat,
+    });
+    await this.postponeDeletion();
+
+    return { game: this.getGame() };
   }
 
   /**

@@ -2,14 +2,16 @@ import {
   DRAW_TEXT, GAME_STATES, SHORT_TOKENS_LEFT_TEXTS, TURN_PILL_TEXT, WINNER_PILL_TEXT,
 } from './constants.js';
 import {
-  CONNECTING_TEXT, INVITE_CODE_LABEL, INVITED_BY_TEXT, INVITED_TEXT, JOIN_DETAIL_BY_TEXT,
+  CONNECTING_TEXT, END_REASONS, FORFEIT_EYEBROW_TEXT, FORFEIT_LOSS_DETAIL_TEXT,
+  FORFEIT_WIN_DETAIL_TEXT, INVITE_CODE_LABEL, INVITED_BY_TEXT, INVITED_TEXT, JOIN_DETAIL_BY_TEXT,
   JOIN_DETAIL_TEXT, LABEL_PART_SEPARATOR, LIVE_PILL_TEXT, LIVE_STATUSES, LIVE_WITH_TEXT,
   ONLINE_CARD_LABEL_PARTS, OPPONENT_AIM_TEXT, OPPONENT_LEFT_TITLE, OPPONENT_OFFLINE_CHIP_TEXT,
-  OFFER_REMATCH_TEXT, OPPONENT_OFFLINE_PILL_TEXT, OPPONENT_THINKING_TEXT, PLAY_PATH_PREFIX,
-  PLAYER_WON_TEXT, PRESENCE_TEXTS, RECONNECTING_TEXT, REMATCH_DECLINED_MESSAGE,
+  OFFER_REMATCH_TEXT, OPPONENT_OFFLINE_PILL_TEXT, OPPONENT_QUIT_TEXT, OPPONENT_THINKING_TEXT,
+  PLAY_PATH_PREFIX, PLAYER_WON_TEXT, PRESENCE_TEXTS, QUIT_DIALOG_TEXT, RECONNECTING_TEXT,
+  REMATCH_DECLINED_MESSAGE,
   REMATCH_NOTE_THEY_START, REMATCH_NOTE_YOU_START, REMATCH_OFFER_THEY_START, REMATCH_OFFER_TITLE,
   REMATCH_OFFER_YOU_START, ROUND_RESULTS, SCORE_LABEL, SCORE_TEXT, SEATS, THEIR_TURN_PILL_TEXT,
-  TOUCH_AIM_HINT, WAITING_FOR_PLAYER_TEXT, WAITING_FOR_REMATCH_TEXT, YOU_WON_TEXT,
+  TOUCH_AIM_HINT, WAITING_FOR_PLAYER_TEXT, WAITING_FOR_REMATCH_TEXT, YOU_QUIT_TEXT, YOU_WON_TEXT,
   YOUR_TOKENS_TEXT, YOUR_TURN_TEXT,
 } from './online-constants.js';
 import { capitalize, fillText } from './texts.js';
@@ -381,14 +383,70 @@ export const getScoreTexts = ({ score, you, players }) => {
 };
 
 /**
+ * Tells whether a player quit the game, which the other one won by forfeit.
+ * @param {object} [game] - The game of the `state` message.
+ * @returns {boolean} `true` for a game won by forfeit.
+ */
+export const isForfeit = (game) => game?.state === GAME_STATES.won
+  && game.endReason === END_REASONS.forfeit;
+
+/**
+ * Writes the end of a game that a player quit (screen 17): the line above the status, the status
+ * that names who quit, and the line under it. The player whose opponent quit reads that they win
+ * by forfeit; the one who quit, from another tab, reads that they quit.
+ * @param {object} params
+ * @param {object} [params.game] - The game of the `state` message.
+ * @param {string} params.you - The seat of the player.
+ * @param {object} [params.players] - The players of the game.
+ * @returns {{ eyebrow: string, status: string, detail: string } | null} The texts, or `null`
+ *   for a game that nobody quit.
+ * @example getForfeitTexts({ game, you: 'yellow', players }).status
+ *   // 'Issoufi a quitté la partie'
+ */
+export const getForfeitTexts = ({ game, you, players }) => {
+  if (!isForfeit(game)) return null;
+
+  const isWinner = game.winner === you;
+  if (isWinner) {
+    const quitterName = getSeatName({ players, seat: getOpponentSeat(game.winner) });
+    return {
+      eyebrow: FORFEIT_EYEBROW_TEXT,
+      status: fillText({ template: OPPONENT_QUIT_TEXT, values: { name: quitterName } }),
+      detail: FORFEIT_WIN_DETAIL_TEXT,
+    };
+  }
+
+  const winnerName = getSeatName({ players, seat: game.winner });
+  return {
+    eyebrow: FORFEIT_EYEBROW_TEXT,
+    status: YOU_QUIT_TEXT,
+    detail: fillText({ template: FORFEIT_LOSS_DETAIL_TEXT, values: { name: winnerName } }),
+  };
+};
+
+/**
+ * Writes the text of the confirmation of the quit (screen 18), which names the opponent.
+ * @param {object} params
+ * @param {string} params.you - The seat of the player.
+ * @param {object} [params.players] - The players of the game.
+ * @returns {string} The text, such as `Karim sera prévenu et gagnera par abandon. …`
+ */
+export const getQuitDialogText = ({ you, players }) => fillText({
+  template: QUIT_DIALOG_TEXT,
+  values: { name: getSeatName({ players, seat: getOpponentSeat(you) }) },
+});
+
+/**
  * Tells whether the page shows the score: at the end of each round, and through the rounds after
- * the first one.
+ * the first one, but not once a player quit the game.
  * @param {object} params
  * @param {object} [params.game] - The game of the `state` message.
  * @param {unknown} params.round - The number of the round.
  * @returns {boolean} `true` once the round is over, or from the second round.
  */
 export const isScoreShown = ({ game, round }) => {
+  if (isForfeit(game)) return false;
+
   const isLaterRound = Number.isInteger(round) && round > 1;
   return isLaterRound || isGameOver(game);
 };

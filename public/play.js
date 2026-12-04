@@ -6,7 +6,8 @@ import {
   LINK_COPIED_TEXT, LIVE_FINAL_CLOSE_CODES, LIVE_MESSAGE_TYPES, LIVE_STATUSES,
   MOVE_NOT_SENT_MESSAGE, NEW_ONLINE_GAME_PATH, ONLINE_ERROR_CODES, ONLINE_MESSAGE_SLOTS,
   ONLINE_SELECTORS, ONLINE_VIEWS, OPPONENT_LEFT_DIALOG_DELAY_MS, PLAY_PATH_PREFIX,
-  REMATCH_ACTIONS, REMATCH_NOT_SENT_MESSAGE, REMATCH_STATUSES, SEATS, SHARE_TEXTS,
+  QUIT_NOT_SENT_MESSAGE, REMATCH_ACTIONS, REMATCH_NOT_SENT_MESSAGE, REMATCH_STATUSES, SEATS,
+  SHARE_TEXTS,
 } from './online-constants.js';
 import {
   getAimedColumnIndex, onAimFocusIn, onAimFocusOut, onAimPointerLeave, onAimPointerOver,
@@ -21,14 +22,14 @@ import {
   createOnlineGame, getLiveUrl, joinOnlineGame, normalizeCode, readOnlineGame,
 } from './online-api.js';
 import {
-  getInviteLink, getOnlineStatusText, getOpponentAimText, getOpponentLeftTitle, getOpponentSeat,
-  getRematchDeclinedMessage, getRematchOffer, getRematchTexts, getRoundResult, getScoreTexts,
-  getTouchAimHint, isScoreShown, isSeatOnline,
+  getForfeitTexts, getInviteLink, getOnlineStatusText, getOpponentAimText, getOpponentLeftTitle,
+  getOpponentSeat, getQuitDialogText, getRematchDeclinedMessage, getRematchOffer, getRematchTexts,
+  getRoundResult, getScoreTexts, getTouchAimHint, isForfeit, isScoreShown, isSeatOnline,
 } from './online-texts.js';
 import {
-  closeOpponentDialog, openOpponentDialog, renderConnection, renderInviteView, renderJoinView,
-  renderOpponentAim, renderRematch, renderRoundResult, renderScore, renderTouchHint, showLoading,
-  showView,
+  closeOpponentDialog, closeQuitDialog, isDialogOpen, openOpponentDialog, openQuitDialog,
+  renderConnection, renderEndReason, renderInviteView, renderJoinView, renderOpponentAim,
+  renderRematch, renderRoundResult, renderScore, renderTouchHint, showLoading, showView,
 } from './online-views.js';
 import { renderOnlinePlayerCards } from './online-players.js';
 import { startRules } from './rules-dialog.js';
@@ -83,6 +84,9 @@ let copyTimer = null;
 
 /** What « Réessayer » runs again: the request that failed last. */
 let retryAction = null;
+
+/** The control that opened the confirmation of the quit, which gets the focus back. */
+let quitOpenerElem = null;
 
 /** @returns {string|undefined} The seat of the page, once the server gave it. */
 const getYou = () => lastState?.you;
@@ -173,8 +177,8 @@ const showConnection = () => {
 };
 
 /**
- * Shows the end of the round of the last `state`: its result, the score, and the rematch, offered
- * by the player, by the opponent, or by nobody yet.
+ * Shows the end of the round of the last `state`: its result, why it ended, the score, and the
+ * rematch, offered by the player, by the opponent, or by nobody yet.
  */
 const renderRoundEnd = () => {
   const {
@@ -182,11 +186,32 @@ const renderRoundEnd = () => {
   } = lastState;
   const offeredBy = getRematchOfferedBy();
   renderRoundResult(getRoundResult({ game, you }));
+  renderEndReason(game);
   renderScore(isScoreShown({ game, round }) ? getScoreTexts({ score, you, players }) : null);
   renderRematch({
     texts: getRematchTexts({ you, players, offeredBy }),
     offer: getRematchOffer({ you, players, offeredBy }),
   });
+};
+
+/**
+ * Shows the status of the game of the last `state`: from the side of the player, and for a game
+ * that a player quit, who quit.
+ */
+const renderOnlineStatus = () => {
+  const { game, you, players } = lastState;
+  const forfeitTexts = getForfeitTexts({ game, you, players });
+  if (forfeitTexts) {
+    renderStatus({
+      game,
+      statusText: forfeitTexts.status,
+      moveNumberText: forfeitTexts.eyebrow,
+      detailText: forfeitTexts.detail,
+    });
+    return;
+  }
+
+  renderStatus({ game, statusText: getOnlineStatusText({ game, you, players }) });
 };
 
 /**
@@ -198,7 +223,7 @@ const renderGame = () => {
   const { game, you, players } = lastState;
   renderBoard({ board: game.board, winningCells: getWinningCells(game) });
   renderControlPanel({ game, seat: isLive() ? you : null });
-  renderStatus({ game, statusText: getOnlineStatusText({ game, you, players }) });
+  renderOnlineStatus();
   renderOnlinePlayerCards({ game, you, players });
   renderRoundEnd();
   showAim();
@@ -212,8 +237,16 @@ const isFocusInRoundEnd = () => Boolean(
 );
 
 /**
+ * @returns {Element|null} The first control of the end of the round: « Nouvelle partie à
+ *   distance » once a player quit, « Proposer une revanche » otherwise.
+ */
+const getRoundEndControl = () => document.querySelector(isForfeit(getGame())
+  ? ONLINE_SELECTORS.newOnlineGameLink
+  : ONLINE_SELECTORS.rematchButton);
+
+/**
  * Puts the focus on a control that shows, once the one that had it at the end of the round hid:
- * the columns of the board when the next round starts, « Proposer une revanche » otherwise.
+ * the columns of the board when the next round starts, the first control of the end otherwise.
  * @param {boolean} hadFocus - Whether the focus was on a control of the end of the round before
  *   the page changed.
  */
@@ -227,7 +260,20 @@ const keepRoundEndFocus = (hadFocus) => {
   const activeElem = document.activeElement;
   const isFocusLost = !activeElem || activeElem === document.body
     || Boolean(activeElem.closest('[hidden]'));
-  if (isFocusLost) document.querySelector(ONLINE_SELECTORS.rematchButton)?.focus();
+  if (isFocusLost) getRoundEndControl()?.focus();
+};
+
+/**
+ * Closes the confirmation of the quit once the round ends, since the game takes no quit then,
+ * and gives the focus to the first control of the end.
+ */
+const closeQuitDialogAtRoundEnd = () => {
+  const isQuitTooLate = isGameOver(getGame()) && isDialogOpen(ONLINE_SELECTORS.quitDialog);
+  if (!isQuitTooLate) return;
+
+  quitOpenerElem = null;
+  closeQuitDialog();
+  getRoundEndControl()?.focus();
 };
 
 /** Shows the invitation of the host, while no guest joined. */
@@ -314,6 +360,7 @@ const onState = (message) => {
   watchOpponent(previousState);
   showConnection();
   keepRoundEndFocus(hadRoundEndFocus);
+  closeQuitDialogAtRoundEnd();
 };
 
 /**
@@ -411,8 +458,8 @@ const visitGame = async () => {
 };
 
 /**
- * Ends the live connection that the server closed for good: a wrong key makes the page a visitor
- * again, and a deleted game shows that it is no longer there.
+ * Ends the live connection that the server closed for good: a wrong key, or a seat that quit in
+ * another tab, makes the page a visitor again, and a deleted game shows that it is no longer there.
  * @param {number} closeCode - The close code of the server.
  */
 const onFinalClose = (closeCode) => {
@@ -420,6 +467,8 @@ const onFinalClose = (closeCode) => {
   aimSender = null;
   lastState = null;
   dismissOpponentDialog();
+  quitOpenerElem = null;
+  closeQuitDialog();
   forgetSeat({ code });
   if (closeCode === LIVE_FINAL_CLOSE_CODES.seatKeyInvalid) {
     visitGame();
@@ -707,6 +756,69 @@ const onCancelClick = () => {
 };
 
 /**
+ * Gives the focus back to the control that opened the confirmation of the quit, or to « Quitter
+ * la partie » in the header when that control hid, such as in the dialog of an absent opponent.
+ */
+const focusQuitOpener = () => {
+  const isOpenerShown = Boolean(quitOpenerElem?.isConnected)
+    && !quitOpenerElem.closest('[hidden], dialog:not([open])');
+  const focusElem = isOpenerShown
+    ? quitOpenerElem
+    : document.querySelector(ONLINE_SELECTORS.leaveButton);
+  focusElem?.focus();
+  quitOpenerElem = null;
+};
+
+/**
+ * Opens the confirmation of the quit (screen 18), from the header or from the dialog of an absent
+ * opponent, which closes first.
+ * @param {MouseEvent} event - The click on « Quitter la partie ».
+ */
+const onOpenQuitClick = (event) => {
+  if (!lastState) return;
+
+  quitOpenerElem = event.currentTarget;
+  closeOpponentDialog();
+  openQuitDialog(getQuitDialogText({ you: getYou(), players: lastState.players }));
+};
+
+/**
+ * Gives the focus back once the browser closed the confirmation of the quit, such as on Escape.
+ * The page gives it back itself when it closes the confirmation, before this event comes.
+ */
+const onQuitDialogClose = () => {
+  if (quitOpenerElem === null) return;
+
+  focusQuitOpener();
+};
+
+/** Closes the confirmation of the quit with « Rester »: the game goes on. */
+const onStayClick = () => {
+  closeQuitDialog();
+  focusQuitOpener();
+};
+
+/**
+ * Quits the game with « Quitter »: the server gives the round to the opponent, the page forgets
+ * its seat, and the link leads home. When the socket is not open, the page stays, and says why.
+ * @param {MouseEvent} event - The click on the link « Quitter ».
+ */
+const onConfirmQuitClick = (event) => {
+  const isSent = liveClient?.send({ type: LIVE_MESSAGE_TYPES.quit }) ?? false;
+  if (!isSent) {
+    event.preventDefault();
+    closeQuitDialog();
+    focusQuitOpener();
+    renderMessage({ text: QUIT_NOT_SENT_MESSAGE, fallbackTone: MESSAGE_TONES.warning });
+    return;
+  }
+
+  liveClient.stop();
+  liveClient = null;
+  forgetSeat({ code });
+};
+
+/**
  * Starts the page from its address: `/online/new` creates a game, and `/p/{code}` opens the
  * game of the code, with the seat that this device holds in it, or as a visitor.
  */
@@ -748,6 +860,13 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelector(ONLINE_SELECTORS.resendLinkButton)
     .addEventListener('click', onResendLinkClick);
   document.querySelector(ONLINE_SELECTORS.cancelLink).addEventListener('click', onCancelClick);
+  document.querySelectorAll(ONLINE_SELECTORS.openQuitButtons).forEach((buttonElem) => {
+    buttonElem.addEventListener('click', onOpenQuitClick);
+  });
+  document.querySelector(ONLINE_SELECTORS.stayButton).addEventListener('click', onStayClick);
+  document.querySelector(ONLINE_SELECTORS.confirmQuitLink)
+    .addEventListener('click', onConfirmQuitClick);
+  document.querySelector(ONLINE_SELECTORS.quitDialog).addEventListener('close', onQuitDialogClose);
   [
     [ONLINE_SELECTORS.rematchButton, onRematchClick],
     [ONLINE_SELECTORS.cancelRematchButton, onCancelRematchClick],

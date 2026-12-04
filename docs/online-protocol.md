@@ -40,6 +40,7 @@ Every message is a JSON object, sent as text, with a `type`.
 | `aim` | `column`: 1 to 7, or `null` | The player moves over a column, or leaves the board. |
 | `play` | `column`: 1 to 7 | The player drops a token. |
 | `rematch` | `action`: `offer`, `accept`, `decline` or `cancel` | A step of the rematch, once the round is over. |
+| `quit` | none | The player leaves the game for good: the other seat wins by forfeit. |
 
 `{"type":"ping"}`, written exactly so, gets `{"type":"pong"}`: the runtime answers it without
 waking the game, so a client may send it every 30 seconds to keep a socket open.
@@ -55,7 +56,8 @@ waking the game, so a client may send it every 30 seconds to keep a socket open.
 
 - `you` is the seat of the socket: `red` or `yellow`.
 - `game` is the game as `GET /game/{gameId}/status` gives it, without the `id`, plus
-  `endReason`: `alignment`, `draw`, or `null` while the round goes on.
+  `endReason`: `alignment`, `draw`, `forfeit` once a seat quit, or `null` while the round
+  goes on. A forfeit is `won` by the other seat, with no `winningCells`.
 - `players` gives each seat `{ "nickname": "Ada", "online": true }`, its nickname (`null`
   without one) and whether it has a live socket open; `yellow` is `null` until the guest joins.
 - `score` counts the rounds that each player won, the round that just ended included, under
@@ -70,6 +72,7 @@ A `state` goes to every socket of both seats after:
 - the join of the guest, which the host sees offline until their `hello`;
 - a move;
 - the start of the next round;
+- a quit;
 - the close of the last socket of a seat, which then shows offline.
 
 A second socket of a seat already online, such as a second tab, gets the `state` alone.
@@ -95,6 +98,17 @@ who played yellow plays red, and starts. A `state` goes to every socket, with an
 from `you`, never from the answer of `POST /online` or of the join. A step of the rematch
 counts as a change, which puts the deletion of the game 7 days later again.
 
+### Quit
+
+While the round goes on, either seat may quit with `quit`. The other seat wins the round by
+forfeit, which its score counts, and the game takes no more moves nor rematch: the players start
+a new game on a new code. The server closes every socket of the seat that quit with `4001`
+`seat_quit`, and the key of that seat stops opening the game, while its nickname stays. A
+`state` goes to every socket of the other seat, which shows the seat that quit offline.
+
+A `quit` before the guest joins gets `waiting_for_opponent`: the host cancels the game by
+leaving it instead. Once the round is won or a draw, a `quit` gets `game_over`.
+
 ### Errors
 
 An `error` carries a code of the HTTP API (see `ClientError` in the OpenAPI document) or one of
@@ -103,11 +117,11 @@ the live socket alone:
 | Code | Why |
 | --- | --- |
 | `invalid_message` | The message is not a JSON object with a known `type`, a second `hello`, or a `rematch` with an unknown `action`. |
-| `waiting_for_opponent` | A `play` before the guest joins. |
+| `waiting_for_opponent` | A `play` or a `quit` before the guest joins. |
 | `invalid_column` | The `column` of an `aim` or a `play` is not an integer from 1 to 7. |
 | `not_your_turn` | A `play` of the seat that does not play next. |
 | `column_full` | The column holds 6 tokens. |
-| `game_over` | The round is won or a draw. |
+| `game_over` | The round is won or a draw, or a seat quit the game. |
 | `round_not_over` | A `rematch` while the round goes on, or before the guest joins. |
 | `no_rematch_offer` | An `accept` or a `decline` without an offer of the other seat, or a `cancel` without an offer of the seat. |
 
@@ -117,6 +131,7 @@ the live socket alone:
 | --- | --- | --- |
 | `4001` | `hello_required` | The first message is not a `hello`. |
 | `4001` | `seat_key_invalid` | The `hello` gives no key of a seat of this game. |
+| `4001` | `seat_quit` | The seat of the socket quit, maybe from another tab. |
 | `4004` | `game_not_found` | The game was deleted, 7 days after its last change. |
 
 A client should not open the socket again after `4001` or `4004`. After any other close, such as
@@ -144,6 +159,11 @@ both  ⇠ {"type":"rematch","status":"offered","by":"red"}
 guest ⇢ {"type":"rematch","action":"accept"}
 host  ⇠ {"type":"state","you":"yellow",...,"score":{"red":1,"yellow":0},"round":2,...}
 guest ⇠ {"type":"state","you":"red",...,"score":{"red":1,"yellow":0},"round":2,...}
+        ... Grace, red now, quits during the round
+guest ⇢ {"type":"quit"}
+guest ⇠ close 4001 seat_quit
+host  ⇠ {"type":"state","you":"yellow","game":{"state":"won","winner":"yellow",
+          "winningCells":[],"endReason":"forfeit",...},"score":{"red":1,"yellow":1},...}
 ```
 
 ## Where it lives
@@ -151,7 +171,7 @@ guest ⇠ {"type":"state","you":"red",...,"score":{"red":1,"yellow":0},"round":2
 - `worker/OnlineGame.js`: the Durable Object of a game, named by its code, which holds the
   live sockets with the hibernation API and deletes the game 7 days after its last change.
 - `worker/StoredOnlineGame.js`: the seats, the hashes of their keys, the moves, the round, the
-  score and the offer of rematch, saved in the storage of the Durable Object.
+  score, the offer of rematch and the seat that quit, saved in the storage of the Durable Object.
 - `worker/liveRoom.js`: the messages of the live sockets. Each socket keeps the seat it opened
   and its round, from which it reads its seat of the current round.
 - `worker/liveRequest.js`: sends the upgrades of `index.js` to the Durable Object, before
@@ -160,4 +180,6 @@ guest ⇠ {"type":"state","you":"red",...,"score":{"red":1,"yellow":0},"round":2
 
 [decisions/0012](decisions/0012-play-online-through-one-durable-object-per-code.md) explains
 these choices, and
-[decisions/0016](decisions/0016-swap-the-seats-for-a-rematch-on-the-same-code.md) the rematch.
+[decisions/0016](decisions/0016-swap-the-seats-for-a-rematch-on-the-same-code.md) the rematch,
+and [decisions/0017](decisions/0017-end-an-online-game-that-a-player-quits-by-forfeit.md) the
+quit.

@@ -53,6 +53,7 @@ export const LIVE_MESSAGE_TYPES = {
   state: 'state',
   error: 'error',
   rematch: 'rematch',
+  quit: 'quit',
 };
 
 /** What the page asks of the rematch, in a `rematch` message. */
@@ -79,6 +80,16 @@ export const ROUND_RESULTS = {
 
 /** The attribute of the body that names the result of the round, once it is over. */
 export const ROUND_RESULT_ATTRIBUTE = 'data-result';
+
+/** Why a round ended, in the `endReason` of the game of a `state` message. */
+export const END_REASONS = {
+  alignment: 'alignment',
+  draw: 'draw',
+  forfeit: 'forfeit',
+};
+
+/** The attribute of the body that names why the round ended, once it is over. */
+export const END_REASON_ATTRIBUTE = 'data-end-reason';
 
 /** The ping of the live socket, written exactly so: the server answers it without waking up. */
 export const LIVE_PING = '{"type":"ping"}';
@@ -169,7 +180,12 @@ export const ONLINE_SELECTORS = {
   inviteCode: '#invite-code',
   inviteHostName: '#invite-host-name',
   cancelLink: '#cancel-invite',
-  leaveLink: '#leave-game',
+  leaveButton: '#leave-game',
+  openQuitButtons: '[data-open-quit]',
+  quitDialog: '#quit-dialog',
+  quitDialogText: '#quit-dialog-text',
+  stayButton: '#stay-in-game',
+  confirmQuitLink: '#confirm-quit',
   connectionPill: '#connection-pill',
   connectionChip: '#connection-chip',
   connectionText: '.connection-text',
@@ -190,6 +206,8 @@ export const ONLINE_SELECTORS = {
   rematchArea: '#rematch-area',
   endActions: '#end-actions',
   rematchButton: '#rematch-button',
+  newOnlineGameLink: '#new-online-game',
+  forfeitIcon: '#forfeit-icon',
   rematchButtonLabel: '#rematch-button .button-label',
   cancelRematchButton: '#cancel-rematch',
   rematchNote: '#rematch-note',
@@ -328,6 +346,27 @@ export const MOVE_NOT_SENT_MESSAGE = 'Connexion perdue\u00a0: rejoue ce coup une
 
 /** The message shown when a step of the rematch cannot reach the server while it reconnects. */
 export const REMATCH_NOT_SENT_MESSAGE = 'Connexion perdue\u00a0: réessaie une fois reconnecté.';
+
+/** The message shown when the quit cannot reach the server while the page reconnects. */
+export const QUIT_NOT_SENT_MESSAGE = 'Connexion perdue\u00a0: réessaie de quitter une fois reconnecté.';
+
+/** The text of the confirmation of the quit, by the name of the opponent. */
+export const QUIT_DIALOG_TEXT = '{name} sera prévenu et gagnera par abandon. Cette partie ne pourra pas reprendre.';
+
+/** The line above the status of a game that a player quit, without the count of its moves. */
+export const FORFEIT_EYEBROW_TEXT = 'Partie terminée';
+
+/** The status of the player whose opponent quit the game. */
+export const OPPONENT_QUIT_TEXT = '{name} a quitté la partie';
+
+/** The line under it, for the player who wins by forfeit. */
+export const FORFEIT_WIN_DETAIL_TEXT = 'Tu gagnes par abandon. La victoire compte dans votre score.';
+
+/** The status of a game that the player quit, which another tab of their seat may show. */
+export const YOU_QUIT_TEXT = 'Tu as quitté la partie';
+
+/** The line under it, by the name of the opponent. */
+export const FORFEIT_LOSS_DETAIL_TEXT = '{name} gagne par abandon.';
 
 /** The score pill, which names the player first: their rounds won, then those of the opponent. */
 export const SCORE_TEXT = '{yours}\u00a0: {theirs}';
