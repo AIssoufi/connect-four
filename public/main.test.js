@@ -6,10 +6,10 @@ import pageHtml from './local.html?raw';
 import {
   AIM_CLASS_NAMES, CELL_CLASS_NAME, CONNECTION_ERROR_MESSAGE, CURRENT_PLAYER_CLASS_PREFIX,
   DRAW_DETAIL_TEXT, DROPPING_CELL_CLASS_NAME, ERROR_MESSAGES_BY_CODE, GAME_NOT_FOUND_MESSAGE,
-  GAME_ROUTE, MESSAGE_ACTION_LABELS, PLAYER_CARD_CLASS_NAMES, SELECTORS, TAB_INDEX,
-  WINNING_CELL_CLASS_NAME,
+  GAME_ROUTE, MESSAGE_ACTION_LABELS, PLAYER_CARD_CLASS_NAMES, REQUEST_TIMEOUT_MS, SELECTORS,
+  TAB_INDEX, WINNING_CELL_CLASS_NAME,
 } from './constants.js';
-import { getPlayRoute } from './api.js';
+import { getPlayRoute, getStatusRoute } from './api.js';
 import {
   getColumnLabel, getMoveRefusal, getStatusDetail, getStatusText,
 } from './texts.js';
@@ -80,6 +80,38 @@ const fetchGame = vi.fn();
  * @returns {Pick<Response, 'ok' | 'json'>} The successful response.
  */
 const gameResponse = (game) => ({ ok: true, json: async () => game });
+
+/**
+ * Builds the response of the API that refuses a move.
+ * @param {string} code - The code of the refusal, such as `not_your_turn`.
+ * @returns {Pick<Response, 'ok' | 'status' | 'json'>} The error response.
+ */
+const refusalResponse = (code) => ({
+  ok: false, status: 400, json: async () => ({ code, message: 'Refused.' }),
+});
+
+/** The error of a request that does not reach the server, as `fetch` throws it. */
+const connectionError = () => new TypeError('Failed to fetch');
+
+/**
+ * Adds the signal that the page gives each request, so that a new game can cancel it.
+ * @param {RequestInit} init - The options that the page sends.
+ * @returns {object} The options to expect, with any signal.
+ */
+const withSignal = (init) => ({ ...init, signal: expect.any(AbortSignal) });
+
+/**
+ * A fake `fetch` that never answers, as a server that a phone lost, until the signal of the
+ * request aborts it, as `fetch` does.
+ * @param {string} route - The path of the request.
+ * @param {RequestInit} init - The options, with their signal.
+ * @returns {Promise<never>} A promise that rejects once the signal aborts.
+ */
+const unansweredFetch = (route, init) => new Promise((resolve, reject) => {
+  init.signal.addEventListener('abort', () => {
+    reject(new DOMException('The operation was aborted.', 'AbortError'));
+  });
+});
 
 /**
  * The listeners that the page of a test added to the document once loaded, such as the one of the
@@ -198,6 +230,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   fetchGame.mockReset();
   vi.unstubAllGlobals();
   documentListeners.splice(0).forEach(([type, listener, options]) => {
@@ -209,7 +242,7 @@ describe('loading the page', () => {
   it('starts a game and draws its board, its column buttons and whose turn it is', async () => {
     await loadPageWithGame(NEW_GAME);
 
-    expect(fetchGame).toHaveBeenCalledExactlyOnceWith(GAME_ROUTE, { method: 'POST' });
+    expect(fetchGame).toHaveBeenCalledExactlyOnceWith(GAME_ROUTE, withSignal({ method: 'POST' }));
     expect(getCellClassNames()).toEqual(EMPTY_BOARD_CLASS_NAMES);
     expect(getPickerAttributes('tabindex')).toEqual(TAB_INDEXES_BY_FOCUSED_COLUMN[0]);
     expect(getPickerAttributes('aria-disabled')).toEqual(['false', 'false', 'false']);
@@ -352,11 +385,11 @@ describe('playing a move', () => {
     pressEnter();
     await settle();
 
-    expect(fetchGame).toHaveBeenLastCalledWith(getPlayRoute(NEW_GAME.id), {
+    expect(fetchGame).toHaveBeenLastCalledWith(getPlayRoute(NEW_GAME.id), withSignal({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ playerId: 'red', column: 1 }),
-    });
+    }));
     expect(getCellClassNames()[RED_TOKEN_CELL_INDEX])
       .toBe(`${CELL_CLASS_NAME} red-token ${DROPPING_CELL_CLASS_NAME}`);
     expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
@@ -370,11 +403,11 @@ describe('playing a move', () => {
     pressEnter();
     await settle();
 
-    expect(fetchGame).toHaveBeenLastCalledWith(getPlayRoute(NEW_GAME.id), {
+    expect(fetchGame).toHaveBeenLastCalledWith(getPlayRoute(NEW_GAME.id), withSignal({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ playerId: 'red', column: 1 }),
-    });
+    }));
     expect(getCellClassNames()[RED_TOKEN_CELL_INDEX])
       .toBe(`${CELL_CLASS_NAME} red-token ${DROPPING_CELL_CLASS_NAME}`);
   });
@@ -392,16 +425,124 @@ describe('playing a move', () => {
 
   it('shows the French text of the code of a move that the server refuses', async () => {
     await loadPageWithGame(NEW_GAME);
-    fetchGame.mockResolvedValueOnce({
-      ok: false,
-      status: 400,
-      json: async () => ({ code: 'not_your_turn', message: "red: it's not your turn!" }),
-    });
+    fetchGame.mockResolvedValueOnce(refusalResponse('invalid_column'));
 
     getPickers()[0].click();
     await settle();
 
-    expect(getMessageText()).toBe(ERROR_MESSAGES_BY_CODE.not_your_turn);
+    expect(fetchGame).toHaveBeenCalledTimes(2);
+    expect(getMessageText()).toBe(ERROR_MESSAGES_BY_CODE.invalid_column);
+    expect(getCellClassNames()).toEqual(EMPTY_BOARD_CLASS_NAMES);
+  });
+});
+
+describe('catching up with the server', () => {
+  it('shows the board and the turn of the server once the answer of a move is lost', async () => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockRejectedValueOnce(connectionError());
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+
+    getPickers()[0].click();
+    await settle();
+
+    expect(fetchGame).toHaveBeenCalledTimes(3);
+    expect(fetchGame).toHaveBeenLastCalledWith(getStatusRoute(NEW_GAME.id), withSignal({}));
+    expect(getCellClassNames()[RED_TOKEN_CELL_INDEX]).toContain('red-token');
+    expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
+    expect(getMessageText()).toBe('');
+  });
+
+  it('plays the next move once it caught up', async () => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockRejectedValueOnce(connectionError());
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+    getPickers()[0].click();
+    await settle();
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+
+    getPickers()[1].click();
+    await settle();
+
+    expect(fetchGame).toHaveBeenCalledTimes(4);
+    expect(JSON.parse(fetchGame.mock.lastCall[1].body)).toEqual({ playerId: 'yellow', column: 2 });
+  });
+
+  it.each(['not_your_turn', 'column_full'])(
+    'shows the game of the server after a move refused as %s, without asking for a reload',
+    async (code) => {
+      await loadPageWithGame(NEW_GAME);
+      fetchGame.mockResolvedValueOnce(refusalResponse(code));
+      fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+
+      getPickers()[2].click();
+      await settle();
+
+      expect(fetchGame).toHaveBeenLastCalledWith(getStatusRoute(NEW_GAME.id), withSignal({}));
+      expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
+      expect(getCellClassNames()[RED_TOKEN_CELL_INDEX]).toContain('red-token');
+      expect(getMessageText()).toBe('');
+    },
+  );
+
+  it.each([
+    ['cannot be reached either', () => fetchGame.mockRejectedValueOnce(connectionError())],
+    ['answers nothing that the page can read', () => fetchGame.mockResolvedValueOnce(gameResponse({}))],
+  ])('keeps the board, with the message of the status read, when the server %s', async (
+    name,
+    answerStatusRead,
+  ) => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockResolvedValueOnce(refusalResponse('not_your_turn'));
+    answerStatusRead();
+
+    getPickers()[0].click();
+    await settle();
+
+    expect(fetchGame).toHaveBeenCalledTimes(3);
+    expect(getCellClassNames()).toEqual(EMPTY_BOARD_CLASS_NAMES);
+    expect(getText(SELECTORS.status)).toBe(getStatusText(NEW_GAME));
+    expect(getMessageText()).not.toBe('');
+    expect(getMessageText()).not.toContain('rechargez');
+  });
+
+  it('keeps the board with the connection message when neither the move nor the status answer', async () => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockRejectedValueOnce(connectionError());
+    fetchGame.mockRejectedValueOnce(connectionError());
+
+    getPickers()[0].click();
+    await settle();
+
+    expect(getCellClassNames()).toEqual(EMPTY_BOARD_CLASS_NAMES);
+    expect(getMessageText()).toBe(CONNECTION_ERROR_MESSAGE);
+  });
+
+  it('reads no status when a new game cannot start', async () => {
+    await loadPageWithGame(GAME_AFTER_RED_MOVE);
+    fetchGame.mockRejectedValueOnce(connectionError());
+
+    clickNewGame();
+    await settle();
+
+    expect(fetchGame).toHaveBeenCalledTimes(2);
+    expect(getMessageText()).toBe(CONNECTION_ERROR_MESSAGE);
+    expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
+  });
+
+  it('ends a move that gets no answer with the connection message once the time is up', async () => {
+    await loadPageWithGame(NEW_GAME);
+    vi.useFakeTimers();
+    fetchGame.mockImplementationOnce(unansweredFetch);
+    fetchGame.mockImplementationOnce(unansweredFetch);
+
+    getPickers()[0].click();
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+
+    expect(fetchGame).toHaveBeenCalledTimes(3);
+    expect(getMessageText()).toBe('');
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+
+    expect(getMessageText()).toBe(CONNECTION_ERROR_MESSAGE);
     expect(getCellClassNames()).toEqual(EMPTY_BOARD_CLASS_NAMES);
   });
 });
@@ -479,27 +620,61 @@ describe('disabling the columns', () => {
 });
 
 describe('sending one request at a time', () => {
-  it('drops a click while a request waits for its answer', async () => {
+  it('drops a move while a request waits for its answer', async () => {
     await loadPageWithGame(NEW_GAME);
     const moveAnswer = Promise.withResolvers();
     fetchGame.mockReturnValueOnce(moveAnswer.promise);
 
     getPickers()[0].click();
     getPickers()[1].click();
-    clickNewGame();
 
     expect(fetchGame).toHaveBeenCalledTimes(2);
     moveAnswer.resolve(gameResponse(GAME_AFTER_RED_MOVE));
     await settle();
+    expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
+  });
+
+  it('starts a new game while a move waits, and drops the answer of the move', async () => {
+    await loadPageWithGame(NEW_GAME);
+    const moveAnswer = Promise.withResolvers();
+    fetchGame.mockReturnValueOnce(moveAnswer.promise);
+    getPickers()[0].click();
+    const moveSignal = fetchGame.mock.lastCall[1].signal;
+    fetchGame.mockResolvedValueOnce(gameResponse(NEW_GAME));
+
+    clickNewGame();
+    await settle();
+
+    expect(moveSignal.aborted).toBe(true);
+    expect(fetchGame).toHaveBeenLastCalledWith(GAME_ROUTE, withSignal({ method: 'POST' }));
+    moveAnswer.resolve(gameResponse(GAME_AFTER_RED_MOVE));
+    await settle();
+    expect(fetchGame).toHaveBeenCalledTimes(3);
+    expect(getCellClassNames()).toEqual(EMPTY_BOARD_CLASS_NAMES);
+    expect(getText(SELECTORS.status)).toBe(getStatusText(NEW_GAME));
+  });
+
+  it('plays a move once the new game that replaced a waiting move started', async () => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockImplementationOnce(unansweredFetch);
+    getPickers()[0].click();
     fetchGame.mockResolvedValueOnce(gameResponse(NEW_GAME));
     clickNewGame();
     await settle();
-    expect(fetchGame).toHaveBeenCalledTimes(3);
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+
+    getPickers()[0].click();
+    await settle();
+
+    expect(fetchGame).toHaveBeenCalledTimes(4);
+    expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
+    expect(getMessageText()).toBe('');
   });
 
   it('accepts a new request once a request failed', async () => {
     await loadPageWithGame(NEW_GAME);
-    fetchGame.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    fetchGame.mockRejectedValueOnce(connectionError());
+    fetchGame.mockRejectedValueOnce(connectionError());
 
     getPickers()[0].click();
     await settle();
@@ -508,7 +683,7 @@ describe('sending one request at a time', () => {
     fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
     getPickers()[0].click();
     await settle();
-    expect(fetchGame).toHaveBeenCalledTimes(3);
+    expect(fetchGame).toHaveBeenCalledTimes(4);
     expect(getMessageText()).toBe('');
   });
 });
@@ -523,7 +698,7 @@ describe('starting a new game', () => {
     clickNewGame();
     await settle();
 
-    expect(fetchGame).toHaveBeenLastCalledWith(GAME_ROUTE, { method: 'POST' });
+    expect(fetchGame).toHaveBeenLastCalledWith(GAME_ROUTE, withSignal({ method: 'POST' }));
     expect(getCellClassNames()).toEqual(EMPTY_BOARD_CLASS_NAMES);
     expect(getPickerAttributes('aria-disabled')).toEqual(['false', 'false', 'false']);
     expect(getText(SELECTORS.status)).toBe(getStatusText(NEW_GAME));
@@ -661,7 +836,8 @@ describe('showing the messages in banners', () => {
 
   it('shows a lost connection as an alert, and sends the request again from it', async () => {
     await loadPageWithGame(NEW_GAME);
-    fetchGame.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    fetchGame.mockRejectedValueOnce(connectionError());
+    fetchGame.mockRejectedValueOnce(connectionError());
     getPickers()[2].click();
     await settle();
 
@@ -676,8 +852,10 @@ describe('showing the messages in banners', () => {
     retryButton.click();
     await settle();
 
-    expect(fetchGame).toHaveBeenCalledTimes(3);
-    expect(fetchGame.mock.calls[2]).toEqual(fetchGame.mock.calls[1]);
+    expect(fetchGame).toHaveBeenCalledTimes(4);
+    const [movePath, { body: moveBody }] = fetchGame.mock.calls[1];
+    const resentInit = expect.objectContaining({ body: moveBody });
+    expect(fetchGame).toHaveBeenLastCalledWith(movePath, resentInit);
     expect(getMessageText()).toBe('');
     expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
   });
@@ -693,7 +871,7 @@ describe('showing the messages in banners', () => {
     document.querySelector(`${SELECTORS.alert} ${SELECTORS.bannerAction}`).click();
     await settle();
 
-    expect(fetchGame).toHaveBeenLastCalledWith(GAME_ROUTE, { method: 'POST' });
+    expect(fetchGame).toHaveBeenLastCalledWith(GAME_ROUTE, withSignal({ method: 'POST' }));
     expect(getMessageText()).toBe('');
   });
 
@@ -707,7 +885,7 @@ describe('showing the messages in banners', () => {
     bannerElem.querySelector(SELECTORS.bannerAction).click();
     await settle();
 
-    expect(fetchGame).toHaveBeenLastCalledWith(GAME_ROUTE, { method: 'POST' });
+    expect(fetchGame).toHaveBeenLastCalledWith(GAME_ROUTE, withSignal({ method: 'POST' }));
     expect(getText(SELECTORS.status)).toBe(getStatusText(NEW_GAME));
   });
 });
@@ -720,7 +898,7 @@ describe('playing again', () => {
     document.querySelector(SELECTORS.replayButton).click();
     await settle();
 
-    expect(fetchGame).toHaveBeenLastCalledWith(GAME_ROUTE, { method: 'POST' });
+    expect(fetchGame).toHaveBeenLastCalledWith(GAME_ROUTE, withSignal({ method: 'POST' }));
     expect(document.body.getAttribute('data-state')).toBe('playing');
   });
 });

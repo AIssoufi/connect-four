@@ -20,7 +20,13 @@ whose turn it is. A banner shows why a move cannot be played, such as a full col
 circle is grayed out, or a game that is over, and offers the next step: a new game, or sending
 the request again when the server could not be reached. Each visitor plays their own game: the
 Nouvelle partie button, the Rejouer button once the game is over, or reloading the page, starts
-a new one.
+a new one, even while a move waits for its answer.
+
+The page waits 8 seconds at most for an answer. When the answer of a move does not come back, as
+when a phone loses its signal, or when the server refuses a move that the page offered, because
+it is not that player's turn or the column is full there, the page reads the game from the server
+and shows its board and its turn, so that the game goes on. Only when that read fails too does a
+banner offer to send the move again.
 
 With a mouse or the keyboard, the token of the player to play shows over the column aimed at,
 and a dashed ring marks the cell where it would land. The tokens fall into their cell, and the

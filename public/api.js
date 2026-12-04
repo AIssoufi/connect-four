@@ -1,6 +1,6 @@
 import {
   CONNECTION_ERROR_MESSAGE, ERROR_MESSAGES_BY_CODE, ERROR_MESSAGES_BY_STATUS, GAME_ROUTE,
-  SERVER_ERROR_MESSAGE,
+  REQUEST_TIMEOUT_MS, SERVER_ERROR_MESSAGE, STALE_REFUSAL_CODES,
 } from './constants.js';
 import { hasOwnKey, isGameStatus } from './utils.js';
 
@@ -27,7 +27,7 @@ export const getErrorCode = (body) => {
  *   or not JSON.
  * @returns {string} The message of the code, else of the status, else the server error message.
  * @example getErrorMessage({ status: 400, body: { code: 'not_your_turn' } })
- * // 'Ce n’est pas le tour de ce joueur : rechargez la page.'
+ * // 'Ce n’est pas le tour de ce joueur.'
  */
 export const getErrorMessage = ({ status, body }) => {
   const code = getErrorCode(body);
@@ -61,24 +61,67 @@ export const readBody = async (response) => {
 export const getPlayRoute = (gameId) => `${GAME_ROUTE}/${encodeURIComponent(gameId)}/play`;
 
 /**
- * Sends a request to the API and reads the game status it returns.
+ * Builds the route that reads the status of a game.
+ * @param {string} gameId - The id of the game.
+ * @returns {string} The route, with the id encoded.
+ * @example getStatusRoute('abc') // '/game/abc/status'
+ */
+export const getStatusRoute = (gameId) => `${GAME_ROUTE}/${encodeURIComponent(gameId)}/status`;
+
+/**
+ * Tells whether the answer to a move may leave the page behind the server, so that the page
+ * should read the game again: the answer never came, so the move may have been played, or the
+ * server refused a move that the page offered, so the game changed there.
+ * @param {object} [result] - The result of `requestGame`.
+ * @returns {boolean} Whether the page should read the status of the game.
+ * @example shouldReadStatusAfterMove({ error: '…', code: 'not_your_turn' }) // true
+ */
+export const shouldReadStatusAfterMove = (result) => {
+  const isUnanswered = result?.isConnectionError === true;
+  const isStaleRefusal = STALE_REFUSAL_CODES.includes(result?.code);
+  return isUnanswered || isStaleRefusal;
+};
+
+/**
+ * Sends a request to the API and reads the game status it returns. A request that gets no
+ * answer within `timeoutMs`, or whose signal aborts, ends as a connection error.
  * @param {object} params
  * @param {string} params.route - The path of the request, such as `/game`.
  * @param {RequestInit} [params.init] - The method, the headers and the body.
  * @param {typeof fetch} [params.fetchGame] - The function that sends the request.
- * @returns {Promise<{ game: object } | { error: string }>} The game status, or the message that
- *   explains why there is none. It never rejects.
+ * @param {AbortSignal} [params.signal] - A signal that cancels the request, such as when a new
+ *   game replaces it.
+ * @param {number} [params.timeoutMs] - How long to wait for the answer, in milliseconds.
+ * @returns {Promise<{ game: object } | { error: string, code?: string|null,
+ *   isConnectionError?: boolean }>} The game status, or the message that explains why there is
+ *   none, with the code of the refusal or whether the server could not be reached. It never
+ *   rejects.
  */
-export const requestGame = async ({ route, init, fetchGame = fetch }) => {
+export const requestGame = async ({
+  route, init, fetchGame = fetch, signal, timeoutMs = REQUEST_TIMEOUT_MS,
+}) => {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  const timer = setTimeout(abort, timeoutMs);
+  if (signal?.aborted) {
+    abort();
+  }
+  signal?.addEventListener('abort', abort, { once: true });
+
   let response;
   try {
-    response = await fetchGame(route, init);
+    response = await fetchGame(route, { ...init, signal: controller.signal });
   } catch {
-    return { error: CONNECTION_ERROR_MESSAGE };
+    return { error: CONNECTION_ERROR_MESSAGE, isConnectionError: true };
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
   }
 
-  if (!response.ok) {
-    return { error: getErrorMessage({ status: response.status, body: await readBody(response) }) };
+  if (!response?.ok) {
+    const body = await readBody(response);
+    const error = getErrorMessage({ status: response?.status, body });
+    return { error, code: getErrorCode(body) };
   }
 
   const game = await readBody(response);

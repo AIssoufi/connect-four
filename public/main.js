@@ -4,7 +4,9 @@ import {
 import {
   getAimedColumnIndex, onAimFocusIn, onAimFocusOut, onAimPointerLeave, onAimPointerOver,
 } from './aim.js';
-import { getPlayRoute, requestGame } from './api.js';
+import {
+  getPlayRoute, getStatusRoute, requestGame, shouldReadStatusAfterMove,
+} from './api.js';
 import { renderMessage } from './banner.js';
 import { renderAim, renderBoard, renderControlPanel } from './board.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
@@ -18,10 +20,13 @@ import { getWinningCells } from './winning-cells.js';
 /** The game status shown on the page, `undefined` until a game starts. */
 let currentGame;
 
-/** Whether a request to the API waits for its answer: the page sends one at a time. */
-let isRequestPending = false;
+/**
+ * The controller of the request that waits for its answer, `null` while none waits: the page
+ * plays one move at a time, and a new game cancels the request that waits.
+ */
+let pendingRequest = null;
 
-/** The route and the options of the request sent last, which « Réessayer » sends again. */
+/** The request sent last, which « Réessayer » sends again. */
 let lastRequest = null;
 
 /** Shows where the next token goes, in the column that the player aims at. */
@@ -44,22 +49,57 @@ const updateGame = (game) => {
 };
 
 /**
+ * Reads the game again when the answer to a move may leave the page behind the server, so that
+ * the page shows the board and the turn of the server rather than ask for a reload.
+ * @param {object} params
+ * @param {object} params.result - The result of the move, from `requestGame`.
+ * @param {string} [params.movedGameId] - The id of the game of the move; none for a new game.
+ * @param {AbortSignal} params.signal - The signal that cancels the request.
+ * @returns {Promise<object>} The result to show: the status read, or the result of the move.
+ */
+const readStatusIfBehind = async ({ result, movedGameId, signal }) => {
+  const isMove = movedGameId !== undefined;
+  if (!isMove || !shouldReadStatusAfterMove(result)) {
+    return result;
+  }
+
+  return requestGame({ route: getStatusRoute(movedGameId), signal });
+};
+
+/**
  * Sends a request that returns a game status, then shows the game, or the message that explains
- * why the request failed. A request sent while another one waits is dropped.
+ * why the request failed. A move sent while another request waits is dropped; a new game cancels
+ * the request that waits. When the answer to a move may leave the page behind the server, the
+ * page reads the game again and shows it.
  * @param {object} params
  * @param {string} params.route - The path of the request.
  * @param {RequestInit} params.init - The method, the headers and the body.
+ * @param {string} [params.movedGameId] - The id of the game that the request plays a move in;
+ *   none for a request that starts a new game.
  */
-const sendGameRequest = async ({ route, init }) => {
-  if (isRequestPending) {
+const sendGameRequest = async ({ route, init, movedGameId }) => {
+  const isNewGame = movedGameId === undefined;
+  if (pendingRequest && !isNewGame) {
     return;
   }
 
-  isRequestPending = true;
-  lastRequest = { route, init };
-  const { game, error } = await requestGame({ route, init });
-  isRequestPending = false;
+  pendingRequest?.abort();
+  const controller = new AbortController();
+  pendingRequest = controller;
+  lastRequest = { route, init, movedGameId };
+  // The signal aborts only when a new game replaces this request: its answer is then dropped.
+  const { signal } = controller;
+  const result = await requestGame({ route, init, signal });
+  if (signal.aborted) {
+    return;
+  }
 
+  const { game, error } = await readStatusIfBehind({ result, movedGameId, signal });
+  if (signal.aborted) {
+    return;
+  }
+
+  pendingRequest = null;
   if (error) {
     renderMessage({ text: error });
     return;
@@ -71,8 +111,8 @@ const sendGameRequest = async ({ route, init }) => {
 
 /**
  * Starts a new game for this page: each visitor plays their own game, and reloading the page,
- * « Nouvelle partie » or « Rejouer » starts another one. Only this page plays the game, so the
- * board needs no polling.
+ * « Nouvelle partie » or « Rejouer » starts another one, even while a move waits for its answer.
+ * Only this page plays the game, so the board needs no polling.
  */
 const startGame = () => sendGameRequest({ route: GAME_ROUTE, init: { method: 'POST' } });
 
@@ -102,6 +142,7 @@ const onControlPanelClick = (event) => {
 
   sendGameRequest({
     route: getPlayRoute(currentGame.id),
+    movedGameId: currentGame.id,
     init: {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
