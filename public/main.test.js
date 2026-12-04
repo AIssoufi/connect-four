@@ -81,6 +81,12 @@ const fetchGame = vi.fn();
  */
 const gameResponse = (game) => ({ ok: true, json: async () => game });
 
+/**
+ * The listeners that the page of a test added to the document once loaded, such as the one of the
+ * keys pressed outside the board, which the next test must not run.
+ */
+const documentListeners = [];
+
 /** Waits until the answers of the fake API are read and the page shows them. */
 const settle = () => new Promise((resolve) => {
   setTimeout(resolve);
@@ -90,7 +96,8 @@ const settle = () => new Promise((resolve) => {
  * Puts the elements of `local.html` in the document, without its script, then loads `main.js`
  * as a new module, with a new state, and runs what it does once the page is loaded. Its
  * `DOMContentLoaded` listener is called directly: an event would also run the listeners of the
- * modules loaded by the previous tests.
+ * modules loaded by the previous tests. The listeners that it adds to the document are kept, so
+ * that `afterEach` removes them.
  */
 const loadPage = async () => {
   const page = new DOMParser().parseFromString(pageHtml, 'text/html');
@@ -101,8 +108,10 @@ const loadPage = async () => {
   vi.resetModules();
   await import('./main.js');
   const [, onPageLoaded] = addListener.mock.calls.find(([type]) => type === 'DOMContentLoaded');
-  addListener.mockRestore();
+  addListener.mockClear();
   onPageLoaded();
+  documentListeners.push(...addListener.mock.calls);
+  addListener.mockRestore();
   await settle();
 };
 
@@ -191,6 +200,9 @@ beforeEach(() => {
 afterEach(() => {
   fetchGame.mockReset();
   vi.unstubAllGlobals();
+  documentListeners.splice(0).forEach(([type, listener, options]) => {
+    document.removeEventListener(type, listener, options);
+  });
 });
 
 describe('loading the page', () => {
@@ -279,6 +291,55 @@ describe('moving between the columns with the keyboard', () => {
 
     expect(getPickerAttributes('tabindex')).toEqual(TAB_INDEXES_BY_FOCUSED_COLUMN[2]);
   });
+
+  it.each([
+    { key: 'ArrowRight', toIndex: 0 },
+    { key: 'ArrowLeft', toIndex: 0 },
+    { key: 'Home', toIndex: 0 },
+    { key: 'End', toIndex: 2 },
+  ])('$key on the page that just opened focuses column $toIndex', async ({ key, toIndex }) => {
+    await loadPageWithGame(NEW_GAME);
+    expect(document.activeElement).toBe(document.body);
+
+    const event = pressKey({ key });
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(getPickers()[toIndex]);
+    expect(getPickerAttributes('tabindex')).toEqual(TAB_INDEXES_BY_FOCUSED_COLUMN[toIndex]);
+  });
+
+  it('brings an arrow back to the columns after a click on Nouvelle partie', async () => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockResolvedValueOnce(gameResponse(NEW_GAME));
+    const newGameButton = document.querySelector(SELECTORS.newGameButton);
+    newGameButton.focus();
+    newGameButton.click();
+    await settle();
+
+    pressKey({ key: 'ArrowRight' });
+
+    expect(document.activeElement).toBe(getPickers()[0]);
+  });
+
+  it('leaves the keys to the rules while they are open', async () => {
+    await loadPageWithGame(NEW_GAME);
+    document.querySelector('.site-header [data-open-rules]').click();
+    const focusedElem = document.activeElement;
+
+    const event = pressKey({ key: 'End' });
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(focusedElem);
+  });
+
+  it('leaves the keys to the page once the game is over', async () => {
+    await loadPageWithGame(WON_GAME);
+
+    const event = pressKey({ key: 'End' });
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(document.body);
+  });
 });
 
 describe('playing a move', () => {
@@ -299,6 +360,23 @@ describe('playing a move', () => {
     expect(getCellClassNames()[RED_TOKEN_CELL_INDEX])
       .toBe(`${CELL_CLASS_NAME} red-token ${DROPPING_CELL_CLASS_NAME}`);
     expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
+  });
+
+  it('plays with Enter the column that an arrow on the page brought the focus to', async () => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+    pressKey({ key: 'ArrowRight' });
+
+    pressEnter();
+    await settle();
+
+    expect(fetchGame).toHaveBeenLastCalledWith(getPlayRoute(NEW_GAME.id), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerId: 'red', column: 1 }),
+    });
+    expect(getCellClassNames()[RED_TOKEN_CELL_INDEX])
+      .toBe(`${CELL_CLASS_NAME} red-token ${DROPPING_CELL_CLASS_NAME}`);
   });
 
   it('sends no move for a full column and explains why', async () => {
@@ -704,6 +782,23 @@ describe('aiming at a column', () => {
     expect(getAimedColumns()).toEqual([2]);
     getPickers()[2].blur();
     expect(getAimedColumns()).toEqual([]);
+    matchesSpy.mockRestore();
+  });
+
+  it('shows the column that an arrow pressed on the page brings the focus to', async () => {
+    await loadPageWithGame(NEW_GAME);
+    // A browser shows the focus that a key press moves; jsdom does not, so the test does.
+    const { matches } = Element.prototype;
+    const matchesSpy = vi.spyOn(Element.prototype, 'matches').mockImplementation(
+      function matchesAsBrowser(selector) {
+        const isFocused = this === document.activeElement;
+        return selector === ':focus-visible' ? isFocused : matches.call(this, selector);
+      },
+    );
+
+    pressKey({ key: 'ArrowLeft' });
+
+    expect(getAimedColumns()).toEqual([0]);
     matchesSpy.mockRestore();
   });
 
