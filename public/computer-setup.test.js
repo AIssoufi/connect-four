@@ -4,10 +4,11 @@ import {
 } from 'vitest';
 import { COMPUTER_STORAGE_KEYS } from './computer-constants.js';
 
-/** The page: the controls that open the setup, and another button. */
+/** The page: the controls that open the setup, a link among them, and another button. */
 const PAGE_HTML = `
   <button id="change-level" type="button" data-open-computer-setup>Changer de niveau</button>
   <button id="other-opener" type="button" data-open-computer-setup>Contre l’ordinateur</button>
+  <a id="mode-link" href="/computer" data-open-computer-setup>Contre l’ordinateur</a>
   <button id="other" type="button">Autre</button>
 `;
 
@@ -215,6 +216,30 @@ describe('the setup dialog', () => {
     getDialog().querySelector('.setup-close').click();
     expect(isOpen()).toBe(false);
     expect(document.activeElement.id).toBe('change-level');
+  });
+
+  it.each([
+    ['a plain click', {}, false],
+    ['Ctrl', { ctrlKey: true }, true],
+    ['Cmd', { metaKey: true }, true],
+    ['Shift', { shiftKey: true }, true],
+    ['Alt', { altKey: true }, true],
+    ['the middle button', { button: 1 }, true],
+  ])('opens from a link with %s, or lets the browser follow it elsewhere', (name, init, isFollowed) => {
+    let wasFollowed = null;
+    const recordClick = (event) => {
+      wasFollowed = !event.defaultPrevented;
+      // jsdom cannot navigate: nothing follows the link once the setup had its say.
+      event.preventDefault();
+    };
+    document.addEventListener('click', recordClick);
+    document.getElementById('mode-link').dispatchEvent(new MouseEvent('click', {
+      bubbles: true, cancelable: true, ...init,
+    }));
+    document.removeEventListener('click', recordClick);
+
+    expect(wasFollowed).toBe(isFollowed);
+    expect(isOpen()).toBe(!isFollowed);
   });
 
   it('does nothing on a click inside the form', () => {

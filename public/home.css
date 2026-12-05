@@ -1,6 +1,7 @@
 /*
- * The home page, index.html, on top of style.css: its title, the nickname, the two ways to play
- * and the board that shows a game won. From the screen 07 of docs/design/.
+ * The home page, index.html, on top of style.css: its title, the nickname, the three ways to play
+ * and the board that shows a game won. From the screen 07 of docs/design/. The setup of a game
+ * against the computer comes from computer-setup.css.
  */
 
 /* The text and the actions, then the board, side by side on a wide screen. */
@@ -72,63 +73,88 @@
   max-width: 360px;
 }
 
-/* The two ways to play: the online one stands out. */
-.mode-cards {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
+/* The three ways to play, one link per row, the online one raised. */
+.mode-list {
+  max-width: 560px;
 }
 
-.mode-card {
-  padding: 22px;
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
+.mode-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.mode-card-online {
+.mode-row {
+  padding: 16px 18px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color var(--motion-fast) ease-out;
+}
+
+.mode-row:hover {
+  border-color: var(--color-border-strong);
+}
+
+.mode-row-raised {
   border-color: color-mix(in srgb, var(--color-text) 28%, transparent);
   background: var(--color-surface-raised);
   box-shadow: var(--shadow-card-lift);
 }
 
+.mode-row-raised:hover {
+  border-color: color-mix(in srgb, var(--color-text) 45%, transparent);
+}
+
 .mode-icon {
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
   border-radius: var(--radius-md);
   background: var(--color-surface-control);
   display: grid;
   place-items: center;
-  color: var(--color-text);
 }
 
-.mode-card-online .mode-icon {
-  background: var(--color-border);
+.mode-icon .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.mode-row-raised .mode-icon {
+  background: var(--color-surface-icon);
+}
+
+.mode-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .mode-title {
-  margin: 0;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
 }
 
 .mode-text {
-  flex: 1;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.4;
   color: var(--color-text-secondary);
 }
 
-.mode-button {
-  margin-top: 4px;
-  min-height: 48px;
-  border-radius: var(--radius-md);
-  font-size: 15px;
-  font-weight: 700;
+.mode-chevron {
+  color: var(--color-text-secondary);
 }
 
 .home-links {
@@ -213,7 +239,7 @@
   --win-index: 3;
 }
 
-/* Medium and wide screens: the two ways side by side, a larger title, and the board. */
+/* Medium and wide screens: a larger title, and the board. */
 @media (min-width: 600px) {
   .home {
     padding: 40px 32px 48px;
@@ -225,10 +251,6 @@
 
   .home-lead {
     font-size: 18px;
-  }
-
-  .mode-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .home-visual {
