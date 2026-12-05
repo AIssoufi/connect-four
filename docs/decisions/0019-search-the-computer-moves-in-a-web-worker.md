@@ -112,7 +112,8 @@ What follows:
 - « Difficile » thinks for at most 900 ms, then waits out the 500 ms pause. A browser without
   module workers searches in the page, which freezes while « Difficile » thinks.
 - The test of the search plays a match of 20 games between « Difficile » and « Facile », in about
-  5 seconds, and fails below 18 wins: a regression of the search fails the CI.
+  5 seconds on a laptop and 10 to 15 seconds in the CI, and fails below 18 wins: a regression of
+  the search fails the CI.
 - The local page and the page of a code load about 1.5 KB more, gzipped:
   - `public/style.css` takes the waiting dots and the score pill from `public/online.css`, since
     the computer page shows them too;

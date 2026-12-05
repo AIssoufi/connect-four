@@ -89,6 +89,27 @@ game.
 - The keyboard and screen readers play as in the local game, and screen readers announce each
   step of the rematch.
 
+## Play against the computer
+
+`/computer` plays a game against the computer. Its setup, which « Changer de niveau » opens from
+the game, chooses the level, « Facile », « Moyen » or « Difficile », and who starts, « Moi »,
+« L’ordinateur » or « Au hasard », and keeps the choice on the device for the next time. The one
+who starts plays red. The address holds the setup, such as `/computer?level=moyen&first=me`, so
+a reload starts a new game with it.
+
+- The computer thinks in the browser, in a Web Worker, so the page never freezes: « L’ordinateur
+  réfléchit », then its token drops no sooner than half a second after the last one landed.
+- Its last token gets a dashed outline, and a line under the status says its column, until the
+  player plays.
+- « Facile » looks two moves ahead and often plays at random, « Moyen » six moves, and
+  « Difficile » as deep as it can in 900 ms. Each level draws among the moves close to its best
+  one, so two games rarely repeat.
+- The server checks each move of the computer as the move of a second player: for the API, a
+  game against the computer is a local game.
+- The end shows the winner, « Prendre ma revanche » after a loss or « Rejouer », and the score
+  of the session at that level, which the browser forgets when the tab closes.
+- On a touch screen, a first tap aims at a column and a second one drops the token.
+
 ## Stack
 
 - [Express 5](https://expressjs.com/) serves the API, on a
