@@ -770,6 +770,183 @@ describe('the game of a seat', () => {
   });
 });
 
+describe('the last move of the opponent', () => {
+  /** The selector of the line under the status that says where the opponent played. */
+  const MOVE_LINE = '#opponent-move';
+
+  /** The board once yellow answered red in the last column: red plays next. */
+  const BOARD_AFTER_YELLOW_MOVE = [[0, 0, 0], ['red', 0, 'yellow']];
+
+  /** @returns {string[][]} The row and the column of each cell outlined as the last move. */
+  const getOutlinedCells = () => Array.from(document.querySelectorAll(`${SELECTORS.board} .cell`))
+    .filter((cellElem) => cellElem.classList.contains('is-last-move'))
+    .map(({ dataset }) => [dataset.row, dataset.column]);
+
+  /**
+   * Loads the page of the red seat, which played in the first column, then lets yellow answer.
+   * @param {object} [players] - The players of the game.
+   * @returns {Promise<FakeSocket>} The live socket.
+   */
+  const loadAfterYellowMove = async (players = BOTH_ONLINE) => {
+    const socket = await loadSeatedPage({
+      seat: 'red',
+      state: buildState({
+        you: 'red', players, board: BOARD_AFTER_RED_MOVE, lastPlayerWhoPlayed: 'red',
+      }),
+    });
+    socket.receive(buildState({
+      you: 'red', players, board: BOARD_AFTER_YELLOW_MOVE, lastPlayerWhoPlayed: 'yellow',
+    }));
+    return socket;
+  };
+
+  it('outlines the token of the opponent and says its column, on the turn of the player', async () => {
+    await loadAfterYellowMove();
+
+    expect(getOutlinedCells()).toEqual([['1', '2']]);
+    expect(getText(MOVE_LINE)).toBe('Karim a joué en colonne 3.');
+    expect(getText(SELECTORS.status)).toBe('À toi de jouer');
+  });
+
+  it('names the opponent by their color when they have no nickname', async () => {
+    await loadAfterYellowMove({ red: BOTH_ONLINE.red, yellow: { nickname: null, online: true } });
+
+    expect(getText(MOVE_LINE)).toBe('Jaune a joué en colonne 3.');
+  });
+
+  it('lets screen readers hear the move once, from the hidden line before the status', async () => {
+    await loadAfterYellowMove();
+    const lineElem = document.querySelector(MOVE_LINE);
+
+    expect(getText(SELECTORS.lastMove)).toBe('Karim a joué colonne 3, ligne 2.');
+    expect(lineElem.getAttribute('aria-hidden')).toBe('true');
+    expect(lineElem.closest('[aria-live], [role="status"], [role="alert"]')).toBeNull();
+  });
+
+  it('gives no outline to the moves of the player, and takes the last one away', async () => {
+    const socket = await loadAfterYellowMove();
+
+    socket.receive(buildState({
+      you: 'red', board: [[0, 0, 0], ['red', 'red', 'yellow']], lastPlayerWhoPlayed: 'red',
+    }));
+
+    expect(getOutlinedCells()).toEqual([]);
+    expect(getText(MOVE_LINE)).toBe('');
+    expect(getText(SELECTORS.lastMove)).toBe('Tu as joué colonne 2, ligne 2.');
+  });
+
+  it('keeps the aim of the opponent on their turn, with no line of a move', async () => {
+    const socket = await loadAfterYellowMove();
+    socket.receive(buildState({
+      you: 'red', board: [[0, 0, 0], ['red', 'red', 'yellow']], lastPlayerWhoPlayed: 'red',
+    }));
+
+    socket.receive({ type: 'aim', seat: 'yellow', column: 1 });
+
+    expect(getText('#opponent-aim')).toBe('Karim vise la colonne 1');
+    expect(document.querySelector('#opponent-aim').hidden).toBe(false);
+    expect(getText(MOVE_LINE)).toBe('');
+  });
+
+  it('moves the outline to the next move of the opponent', async () => {
+    const socket = await loadAfterYellowMove();
+    socket.receive(buildState({
+      you: 'red', board: [[0, 0, 0], ['red', 'red', 'yellow']], lastPlayerWhoPlayed: 'red',
+    }));
+
+    socket.receive(buildState({
+      you: 'red', board: [['yellow', 0, 0], ['red', 'red', 'yellow']], lastPlayerWhoPlayed: 'yellow',
+    }));
+
+    expect(getOutlinedCells()).toEqual([['0', '0']]);
+    expect(getText(MOVE_LINE)).toBe('Karim a joué en colonne 1.');
+  });
+
+  it('keeps the outline when only the presence of the opponent changes', async () => {
+    const socket = await loadAfterYellowMove();
+
+    socket.receive(buildState({
+      you: 'red', players: GUEST_AWAY, board: BOARD_AFTER_YELLOW_MOVE, lastPlayerWhoPlayed: 'yellow',
+    }));
+
+    expect(getOutlinedCells()).toEqual([['1', '2']]);
+    expect(getText(MOVE_LINE)).toBe('Karim a joué en colonne 3.');
+  });
+
+  it('shows no outline after a reload, until the next move of the opponent', async () => {
+    const socket = await loadSeatedPage({
+      seat: 'red',
+      state: buildState({ you: 'red', board: BOARD_AFTER_YELLOW_MOVE, lastPlayerWhoPlayed: 'yellow' }),
+    });
+
+    expect(getOutlinedCells()).toEqual([]);
+    expect(getText(MOVE_LINE)).toBe('');
+
+    socket.receive(buildState({
+      you: 'red', board: [[0, 0, 0], ['red', 'red', 'yellow']], lastPlayerWhoPlayed: 'red',
+    }));
+    socket.receive(buildState({
+      you: 'red', board: [[0, 0, 'yellow'], ['red', 'red', 'yellow']], lastPlayerWhoPlayed: 'yellow',
+    }));
+
+    expect(getOutlinedCells()).toEqual([['0', '2']]);
+  });
+
+  it('outlines the move that the opponent played while the socket reopened, alone', async () => {
+    const socket = await loadAfterYellowMove();
+    socket.receive(buildState({
+      you: 'red', board: [[0, 0, 0], ['red', 'red', 'yellow']], lastPlayerWhoPlayed: 'red',
+    }));
+    vi.useFakeTimers();
+    socket.drop(1006);
+    vi.advanceTimersByTime(1000);
+    FakeSocket.last.open();
+
+    FakeSocket.last.receive(buildState({
+      you: 'red', board: [[0, 'yellow', 0], ['red', 'red', 'yellow']], lastPlayerWhoPlayed: 'yellow',
+    }));
+
+    expect(getOutlinedCells()).toEqual([['0', '1']]);
+  });
+
+  it('shows no outline when the board changed by more than one move', async () => {
+    const socket = await loadAfterYellowMove();
+
+    socket.receive(buildState({
+      you: 'red', board: [['yellow', 0, 0], ['red', 'red', 'yellow']], lastPlayerWhoPlayed: 'yellow',
+    }));
+
+    expect(getOutlinedCells()).toEqual([]);
+    expect(getText(MOVE_LINE)).toBe('');
+  });
+
+  it('leaves the end of the game to the rings of the winning line', async () => {
+    const socket = await loadAfterYellowMove();
+
+    socket.receive(buildState({
+      you: 'red',
+      board: [[0, 0, 'yellow'], ['red', 0, 'yellow']],
+      lastPlayerWhoPlayed: 'yellow',
+      game: {
+        state: 'won', winner: 'yellow', winningCells: [{ row: 0, column: 2 }, { row: 1, column: 2 }],
+      },
+    }));
+
+    expect(getText(SELECTORS.status)).toBe('Karim a gagné');
+    expect(getOutlinedCells()).toEqual([]);
+    expect(getText(MOVE_LINE)).toBe('');
+  });
+
+  it('starts a rematch with no outline', async () => {
+    const socket = await loadAfterYellowMove();
+
+    socket.receive(buildState({ you: 'yellow', round: 2 }));
+
+    expect(getOutlinedCells()).toEqual([]);
+    expect(getText(MOVE_LINE)).toBe('');
+  });
+});
+
 describe('the connection of the seat', () => {
   it('says that it reconnects, and locks the board until it is live again', async () => {
     const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });

@@ -308,6 +308,39 @@ export const getDroppedCell = ({ previousBoard, board }) => {
 };
 
 /**
+ * Finds the token that the other side played last, the computer or the online opponent, which
+ * the board outlines until the next move.
+ * @param {object} params
+ * @param {object} [params.previousGame] - The game shown before, none for the first one, such as
+ *   after a reload.
+ * @param {object} params.game - The game shown now, with its `board` and its `state`.
+ * @param {string} params.seat - The color of the other side, such as `yellow`.
+ * @param {{ rowIndex: number, columnIndex: number } | null} [params.previousCell] - The cell
+ *   outlined before, which a board that did not change keeps.
+ * @returns {{ rowIndex: number, columnIndex: number } | null} The cell of the token that the
+ *   other side added, the cell outlined before when the board did not change, or `null`: once the
+ *   game is over, for a move of the player, for another game, or for a board that changed by more
+ *   than one token.
+ * @example findLastMoveCell({ previousGame, game, seat: 'yellow' })
+ *   // { rowIndex: 5, columnIndex: 3 }, when yellow just played there
+ */
+export const findLastMoveCell = ({
+  previousGame, game, seat, previousCell = null,
+}) => {
+  const isSameGame = Boolean(previousGame) && previousGame.id === game?.id;
+  if (!isSameGame || isGameOver(game)) return null;
+
+  const droppedCell = getDroppedCell({ previousBoard: previousGame.board, board: game.board });
+  if (!droppedCell) {
+    const isSameBoard = getBoardKey(previousGame.board) === getBoardKey(game.board);
+    return isSameBoard ? previousCell : null;
+  }
+
+  const token = game.board[droppedCell.rowIndex][droppedCell.columnIndex];
+  return token === seat ? droppedCell : null;
+};
+
+/**
  * Finds the players that the status of a game names: the one whose turn it is, the winner, or
  * both players of a draw.
  * @param {object} [game] - The game status, with its `state`, `players`, `lastPlayerWhoPlayed`

@@ -72,6 +72,10 @@ game.
 
 - Each move shows up on both screens at once, and the player who waits sees the column that the
   other one aims at, such as "Karim vise la colonne 3".
+- On the turn of the player, the token that the opponent played last gets a dashed outline, and a
+  line under the status says its column, such as « Karim a joué en colonne 5. », with the color of
+  an opponent who gave no nickname. The outline goes with the next move and at the end of the
+  round; after a reload, it comes back with the opponent's next move.
 - On a touch screen, a first tap on a column aims at it, and a second one drops the token.
 - Each browser keeps the key of its seat: a reload, or a lost connection that the page opens
   again by itself after 1, 2, 4 and then 8 seconds, gets the seat back.
@@ -179,9 +183,11 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   WebSocket with `public/live-client.js`, and draws its views with `public/online-views.js`, its
   player cards with `public/online-players.js` and its texts with `public/online-texts.js`. It
   reuses the board, the status, the cards, the messages and the rules dialog of the local game,
-  and `public/online.css` styles its views, the end of a round, the rematch and the quit
-  included. Its constants and its copy live in `public/online-constants.js`, apart from
-  `public/constants.js`, so the local game loads none of its modules.
+  and the outline of the last move of the computer game, which `findLastMoveCell` of
+  `public/utils.js` finds by comparing the boards, and `public/online.css` styles its views, the
+  end of a round, the rematch and the quit included. Its constants and its copy live in
+  `public/online-constants.js`, apart from `public/constants.js`, so the local game loads none of
+  its modules.
 - The game against the computer loads `public/computer.js`, which plays a local game of the API
   and sends the computer's moves with its color. It reuses the board, the status, the cards and
   the rules dialog of the local game. `public/computer-player.js` runs the search of

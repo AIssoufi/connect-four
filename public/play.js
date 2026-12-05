@@ -14,7 +14,9 @@ import {
 } from './aim.js';
 import { getErrorMessage } from './api.js';
 import { renderMessage } from './banner.js';
-import { renderAim, renderBoard, renderControlPanel } from './board.js';
+import {
+  renderAim, renderBoard, renderControlPanel, renderLastMoveOutline,
+} from './board.js';
 import { setText } from './dom.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
 import { createAimSender, createLiveClient, isStateMessage } from './live-client.js';
@@ -23,9 +25,9 @@ import {
 } from './online-api.js';
 import {
   getForfeitTexts, getInviteLink, getOnlineMoveText, getOnlineStatusText, getOpponentAimText,
-  getOpponentLeftTitle, getOpponentSeat, getQuitDialogText, getRematchDeclinedMessage,
-  getRematchOffer, getRematchTexts, getRoundResult, getScoreTexts, getTouchAimHint, isForfeit,
-  isScoreShown, isSeatOnline,
+  getOpponentLeftTitle, getOpponentMoveLine, getOpponentSeat, getQuitDialogText,
+  getRematchDeclinedMessage, getRematchOffer, getRematchTexts, getRoundResult, getScoreTexts,
+  getTouchAimHint, isForfeit, isScoreShown, isSeatOnline,
 } from './online-texts.js';
 import {
   closeOpponentDialog, closeQuitDialog, isDialogOpen, openOpponentDialog, openQuitDialog,
@@ -40,7 +42,7 @@ import {
 import { renderStatus } from './status.js';
 import { getMoveRefusal } from './texts.js';
 import {
-  getBoardKey, getNextPlayer, getPositionNumber, isGameOver,
+  findLastMoveCell, getBoardKey, getNextPlayer, getPositionNumber, isGameOver,
 } from './utils.js';
 import { getWinningCells } from './winning-cells.js';
 
@@ -61,6 +63,12 @@ let lastState = null;
 
 /** The column where the opponent aims, from 0, `null` while they aim at none. */
 let opponentAimIndex = null;
+
+/**
+ * The cell of the token that the opponent played last, which the board outlines until the next
+ * move, `null` on their turn, once the game is over, and after a reload until their next move.
+ */
+let opponentMoveCell = null;
 
 /** The column that a first tap aimed at on a touch screen, which a second tap plays. */
 let touchAimIndex = null;
@@ -166,6 +174,21 @@ const showOpponentAim = () => {
   renderOpponentAim({ text, seat: getOpponentSeat(getYou()) });
 };
 
+/**
+ * Outlines the token that the opponent played last, and says its column in the line under the
+ * status, which screen readers skip: they hear the move from the hidden line before the status.
+ */
+const showOpponentMove = () => {
+  const { you, players } = lastState;
+  renderLastMoveOutline(opponentMoveCell);
+  setText({
+    selector: ONLINE_SELECTORS.opponentMove,
+    text: getOpponentMoveLine({
+      players, seat: getOpponentSeat(you), columnIndex: opponentMoveCell?.columnIndex ?? null,
+    }),
+  });
+};
+
 /** Shows the hint of a touch screen: tap the column aimed at again to play it. */
 const showTouchHint = () => {
   const hasTouchAim = isOwnTurn() && Number.isInteger(touchAimIndex);
@@ -218,13 +241,14 @@ const renderOnlineStatus = () => {
 };
 
 /**
- * Shows the game of the last `state`: the board, whose columns take a move only on the turn of
- * the player and while the socket is live, the status, the player cards, the aims and the end of
- * the round.
+ * Shows the game of the last `state`: the board with the outline of the opponent's last token,
+ * whose columns take a move only on the turn of the player and while the socket is live, the
+ * status, the player cards, the aims and the end of the round.
  */
 const renderGame = () => {
   const { game, you, players } = lastState;
   renderBoard({ board: game.board, winningCells: getWinningCells(game) });
+  showOpponentMove();
   renderControlPanel({ game, seat: isLive() ? you : null });
   renderOnlineStatus();
   renderOnlinePlayerCards({ game, you, players });
@@ -343,6 +367,12 @@ const onState = (message) => {
   const hasMoved = getBoardKey(previousState?.game.board) !== getBoardKey(message.game.board);
   const hadRoundEndFocus = isFocusInRoundEnd();
   lastState = message;
+  opponentMoveCell = findLastMoveCell({
+    previousGame: previousState?.game,
+    game: message.game,
+    seat: getOpponentSeat(message.you),
+    previousCell: opponentMoveCell,
+  });
   isMovePending = false;
   isRematchPending = false;
   if (hasMoved || isOpponentAway(message)) opponentAimIndex = null;

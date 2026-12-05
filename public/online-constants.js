@@ -192,6 +192,7 @@ export const ONLINE_SELECTORS = {
   connectionStatus: '#connection-status',
   copyStatus: '#copy-status',
   opponentAim: '#opponent-aim',
+  opponentMove: '#opponent-move',
   touchHint: '#touch-hint',
   opponentDialog: '#opponent-dialog',
   opponentDialogTitle: '#opponent-dialog-title',
@@ -288,6 +289,12 @@ export const PLAYER_WON_TEXT = '{name} a gagné';
 
 /** The pill under the status while the opponent aims at a column. */
 export const OPPONENT_AIM_TEXT = '{name} vise la colonne {number}';
+
+/**
+ * The line under the status, on the turn of the player, that says where the opponent played last:
+ * `{name}` is their nickname, `{column}` the number of the column, from 1.
+ */
+export const OPPONENT_MOVE_LINE_TEXT = '{name} a joué en colonne {column}.';
 
 /** The hint under the board once a tap aimed at a column, which a second tap plays. */
 export const TOUCH_AIM_HINT = 'Touche encore la colonne {number} pour lâcher ton jeton.';

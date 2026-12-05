@@ -32,7 +32,8 @@ import { startRules } from './rules-dialog.js';
 import { renderStatus } from './status.js';
 import { getMoveRefusal } from './texts.js';
 import {
-  getBoardKey, getDroppedCell, getNextPlayer, getPositionNumber, isColumnFull, isGameOver,
+  findLastMoveCell, getBoardKey, getDroppedCell, getNextPlayer, getPositionNumber, isColumnFull,
+  isGameOver,
 } from './utils.js';
 import { getWinningCells } from './winning-cells.js';
 
@@ -162,27 +163,6 @@ const countResult = (game) => {
 };
 
 /**
- * Finds the computer's token that the new board adds, which the board outlines on the turn of
- * the player, until the next move.
- * @param {object} params
- * @param {object} [params.previousGame] - The game shown before.
- * @param {object} params.game - The game status that the API returned.
- * @returns {{ rowIndex: number, columnIndex: number } | null} The cell of the token played by the
- *   computer, the cell outlined before when the board did not change, or `null`.
- */
-const findComputerMoveCell = ({ previousGame, game }) => {
-  if (isGameOver(game) || previousGame?.id !== game.id) return null;
-
-  const droppedCell = getDroppedCell({ previousBoard: previousGame.board, board: game.board });
-  if (!droppedCell) {
-    return getBoardKey(previousGame.board) === getBoardKey(game.board) ? computerMoveCell : null;
-  }
-
-  const token = game.board[droppedCell.rowIndex][droppedCell.columnIndex];
-  return token === colors.computer ? droppedCell : null;
-};
-
-/**
  * Picks a free column when the search gives none, which never happens on a board of the API.
  * @param {Array<Array<string|number>>} board - The board, top row first.
  * @returns {number} The first free column from the center.
@@ -245,7 +225,9 @@ const updateGame = (game) => {
   const droppedCell = previousGame?.id === game.id
     ? getDroppedCell({ previousBoard: previousGame.board, board: game.board })
     : null;
-  computerMoveCell = findComputerMoveCell({ previousGame, game });
+  computerMoveCell = findLastMoveCell({
+    previousGame, game, seat: colors.computer, previousCell: computerMoveCell,
+  });
   currentGame = game;
   if (!isYourTurn(game)) touchAimIndex = null;
 

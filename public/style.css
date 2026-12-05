@@ -395,7 +395,8 @@ p {
   box-shadow: 0 0 0 2px var(--color-bg);
 }
 
-.status-detail {
+.status-detail,
+.last-move-line {
   max-width: 640px;
   font-size: 15px;
   color: var(--color-text-secondary);
@@ -885,6 +886,22 @@ p {
 }
 
 /*
+ * The line under the status that says where that token went, « L’ordinateur a joué en colonne 5. »
+ * or « Karim a joué en colonne 5. ». It keeps its room while the game is played, so that the board
+ * does not move when it shows, and leaves it to the score once the game is over.
+ */
+.last-move-line,
+.last-move-line:empty {
+  display: block;
+  min-height: 1lh;
+}
+
+[data-state="won"] .last-move-line,
+[data-state="draw"] .last-move-line {
+  display: none;
+}
+
+/*
  * Forced colors, such as a high contrast theme of Windows, replace the backgrounds and the
  * shadows that draw the holes and the tokens, which all turned into the same plain circle. There,
  * each hole gets a thin ring of the text color, and the tokens keep colors of the system: red is
@@ -1110,7 +1127,8 @@ kbd {
     --glow-ratio: 0.75;
   }
 
-  .status-detail {
+  .status-detail,
+  .last-move-line {
     font-size: 16px;
   }
 

@@ -5,10 +5,10 @@ import {
   CONNECTING_TEXT, END_REASONS, FORFEIT_EYEBROW_TEXT, FORFEIT_LOSS_DETAIL_TEXT,
   FORFEIT_WIN_DETAIL_TEXT, INVITE_CODE_LABEL, INVITED_BY_TEXT, INVITED_TEXT, JOIN_DETAIL_BY_TEXT,
   JOIN_DETAIL_TEXT, LABEL_PART_SEPARATOR, LIVE_PILL_TEXT, LIVE_STATUSES, LIVE_WITH_TEXT,
-  ONLINE_CARD_LABEL_PARTS, OPPONENT_AIM_TEXT, OPPONENT_LEFT_TITLE, OPPONENT_OFFLINE_CHIP_TEXT,
-  OFFER_REMATCH_TEXT, OPPONENT_OFFLINE_PILL_TEXT, OPPONENT_QUIT_TEXT, OPPONENT_THINKING_TEXT,
-  PLAY_PATH_PREFIX, PLAYER_MOVE_TEXT, PLAYER_WON_TEXT, PRESENCE_TEXTS, QUIT_DIALOG_TEXT,
-  RECONNECTING_TEXT, REMATCH_DECLINED_MESSAGE,
+  ONLINE_CARD_LABEL_PARTS, OPPONENT_AIM_TEXT, OPPONENT_LEFT_TITLE, OPPONENT_MOVE_LINE_TEXT,
+  OPPONENT_OFFLINE_CHIP_TEXT, OFFER_REMATCH_TEXT, OPPONENT_OFFLINE_PILL_TEXT, OPPONENT_QUIT_TEXT,
+  OPPONENT_THINKING_TEXT, PLAY_PATH_PREFIX, PLAYER_MOVE_TEXT, PLAYER_WON_TEXT, PRESENCE_TEXTS,
+  QUIT_DIALOG_TEXT, RECONNECTING_TEXT, REMATCH_DECLINED_MESSAGE,
   REMATCH_NOTE_THEY_START, REMATCH_NOTE_YOU_START, REMATCH_OFFER_THEY_START, REMATCH_OFFER_TITLE,
   REMATCH_OFFER_YOU_START, ROUND_RESULTS, SCORE_LABEL, SCORE_TEXT, SEATS, THEIR_TURN_PILL_TEXT,
   TOUCH_AIM_HINT, WAITING_FOR_PLAYER_TEXT, WAITING_FOR_REMATCH_TEXT, YOU_QUIT_TEXT, YOU_WON_TEXT,
@@ -270,6 +270,28 @@ export const getOpponentAimText = ({ players, seat, columnIndex }) => {
   return fillText({
     template: OPPONENT_AIM_TEXT,
     values: { name: getSeatName({ players, seat }), number: getPositionNumber(columnIndex) },
+  });
+};
+
+/**
+ * Writes the line under the status that says where the opponent played last, beside the outline
+ * of their token. Screen readers hear the move from the hidden line before the status instead.
+ * @param {object} params
+ * @param {object} [params.players] - The players of the game.
+ * @param {string} params.seat - The seat of the opponent.
+ * @param {number|null} params.columnIndex - The column of their last token, from 0, or `null`.
+ * @returns {string} The line, with their nickname or else their color, such as
+ *   `Karim a joué en colonne 5.`, empty without a column or for a negative one.
+ * @example getOpponentMoveLine({ players: { yellow: null }, seat: 'yellow', columnIndex: 4 })
+ *   // 'Jaune a joué en colonne 5.'
+ */
+export const getOpponentMoveLine = ({ players, seat, columnIndex }) => {
+  const isColumn = Number.isInteger(columnIndex) && columnIndex >= 0;
+  if (!isColumn) return '';
+
+  return fillText({
+    template: OPPONENT_MOVE_LINE_TEXT,
+    values: { name: getSeatName({ players, seat }), column: getPositionNumber(columnIndex) },
   });
 };
 
