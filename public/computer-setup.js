@@ -302,11 +302,25 @@ const onSetupSubmit = (event) => {
 };
 
 /**
+ * Tells whether a click asks the browser to open a link elsewhere, in a new tab or window, as a
+ * middle click or a click with Ctrl, Cmd, Shift or Alt does.
+ * @param {MouseEvent} event - The click.
+ * @returns {boolean} `true` when the browser should follow the link of the control itself.
+ */
+const isOpenElsewhereClick = (event) => event.button > 0
+  || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+
+/**
  * Opens the setup dialog with the last setup checked, as a modal one where the browser can: it
- * keeps the focus inside, and Escape closes it. The dialog is built the first time.
+ * keeps the focus inside, and Escape closes it. The dialog is built the first time. A link that
+ * opens it, such as the mode of the home page, does not navigate, unless the click asks for
+ * another tab.
  * @param {MouseEvent} event - The click on a control that opens it.
  */
 const openSetup = (event) => {
+  if (isOpenElsewhereClick(event)) return;
+
+  event.preventDefault();
   if (!dialogElem) {
     dialogElem = buildDialog();
     dialogElem.addEventListener('click', onDialogClick);

@@ -4,12 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Puissance 4 dans le navigateur, sans compte : jouez à deux sur le même écran, ou envoyez un lien à un ami.">
+  <meta name="description" content="Puissance 4 dans le navigateur, sans compte : jouez contre l’ordinateur, à deux sur le même écran, ou envoyez un lien à un ami.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Puissance 4">
   <meta property="og:locale" content="fr_FR">
   <meta property="og:title" content="Puissance 4">
-  <meta property="og:description" content="Puissance 4 dans le navigateur, sans compte : jouez à deux sur le même écran, ou envoyez un lien à un ami.">
+  <meta property="og:description" content="Puissance 4 dans le navigateur, sans compte : jouez contre l’ordinateur, à deux sur le même écran, ou envoyez un lien à un ami.">
   <meta property="og:url" content="https://connect-four.issoufi.fr/">
   <meta property="og:image" content="https://connect-four.issoufi.fr/link-preview.png">
   <meta property="og:image:width" content="1200">
@@ -24,6 +24,7 @@
   <link rel="stylesheet" type="text/css" href="/style.css">
   <link rel="stylesheet" type="text/css" href="/home.css">
   <link rel="stylesheet" type="text/css" href="/rules.css">
+  <link rel="stylesheet" type="text/css" href="/computer-setup.css">
 </head>
 
 <body>
@@ -57,6 +58,14 @@
       <path d="m8 7-5 5 5 5"/>
       <path d="m16 7 5 5-5 5"/>
     </symbol>
+    <symbol id="icon-chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="6" y="6" width="12" height="12" rx="2"/>
+      <rect x="9.5" y="9.5" width="5" height="5" rx="1"/>
+      <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>
+    </symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m9 6 6 6-6 6"/>
+    </symbol>
   </svg>
 
   <header class="site-header">
@@ -85,33 +94,55 @@
 
   <main class="home">
     <div class="home-intro">
-      <p class="home-badge"><span class="home-badge-dot" aria-hidden="true"></span>Nouveau&nbsp;: jouez à distance</p>
+      <p class="home-badge"><span class="home-badge-dot" aria-hidden="true"></span>Nouveau&nbsp;: à distance et contre l’ordinateur</p>
       <h1 class="home-title">Alignez quatre jetons. <span class="home-title-line">Ici, ou à distance.</span></h1>
-      <p class="home-lead">Une partie se lance en un clic, sans compte. Jouez à deux sur le même écran, ou envoyez un lien à un ami.</p>
+      <p class="home-lead">Une partie se lance en un clic, sans compte. Jouez contre l’ordinateur, à deux sur le même écran, ou envoyez un lien à un ami.</p>
 
       <div class="field home-nickname">
         <label class="field-label" for="nickname">Ton pseudo <span class="field-optional">(facultatif)</span></label>
         <input id="nickname" class="text-field" type="text" name="nickname" maxlength="20" autocomplete="nickname" spellcheck="false" placeholder="Ex. Issoufi">
       </div>
 
-      <div class="mode-cards">
-        <section class="mode-card mode-card-online" aria-labelledby="online-title">
-          <span class="mode-icon" aria-hidden="true">
-            <svg class="icon" focusable="false"><use href="#icon-link"/></svg>
-          </span>
-          <h2 id="online-title" class="mode-title">À distance</h2>
-          <p class="mode-text">Envoie un lien&nbsp;: ton adversaire joue depuis son téléphone ou son ordinateur.</p>
-          <a id="create-game" class="button button-primary mode-button" href="/online/new">Créer une partie</a>
-        </section>
-        <section class="mode-card" aria-labelledby="local-title">
-          <span class="mode-icon" aria-hidden="true">
-            <svg class="icon" focusable="false"><use href="#icon-users"/></svg>
-          </span>
-          <h2 id="local-title" class="mode-title">Sur cet écran</h2>
-          <p class="mode-text">Deux joueurs, un seul appareil, chacun son tour.</p>
-          <a class="button button-secondary mode-button" href="/local">Jouer ici</a>
-        </section>
-      </div>
+      <nav class="mode-list" aria-label="Modes de jeu">
+        <ul class="mode-items" role="list">
+          <li>
+            <a id="online-mode" class="mode-row mode-row-raised" href="/online/new" aria-labelledby="online-title" aria-describedby="online-text">
+              <span class="mode-icon" aria-hidden="true">
+                <svg class="icon" focusable="false"><use href="#icon-link"/></svg>
+              </span>
+              <span class="mode-body">
+                <span id="online-title" class="mode-title">À distance</span>
+                <span id="online-text" class="mode-text">Envoie un lien, ton adversaire joue de chez lui.</span>
+              </span>
+              <svg class="icon mode-chevron" aria-hidden="true" focusable="false"><use href="#icon-chevron"/></svg>
+            </a>
+          </li>
+          <li>
+            <a id="computer-mode" class="mode-row" href="/computer" aria-haspopup="dialog" aria-labelledby="computer-title" aria-describedby="computer-text" data-open-computer-setup>
+              <span class="mode-icon" aria-hidden="true">
+                <svg class="icon" focusable="false"><use href="#icon-chip"/></svg>
+              </span>
+              <span class="mode-body">
+                <span id="computer-title" class="mode-title">Contre l’ordinateur</span>
+                <span id="computer-text" class="mode-text">Trois niveaux, du débutant au coriace.</span>
+              </span>
+              <svg class="icon mode-chevron" aria-hidden="true" focusable="false"><use href="#icon-chevron"/></svg>
+            </a>
+          </li>
+          <li>
+            <a id="local-mode" class="mode-row" href="/local" aria-labelledby="local-title" aria-describedby="local-text">
+              <span class="mode-icon" aria-hidden="true">
+                <svg class="icon" focusable="false"><use href="#icon-users"/></svg>
+              </span>
+              <span class="mode-body">
+                <span id="local-title" class="mode-title">Sur cet écran</span>
+                <span id="local-text" class="mode-text">Deux joueurs, un seul appareil, chacun son tour.</span>
+              </span>
+              <svg class="icon mode-chevron" aria-hidden="true" focusable="false"><use href="#icon-chevron"/></svg>
+            </a>
+          </li>
+        </ul>
+      </nav>
 
       <p class="home-links">
         <a class="home-link" href="/code">

@@ -5,9 +5,11 @@ How the game behaves, how it is built, and how to run, test and change it.
 
 ## How to play
 
-The home page offers the two ways to play: « À distance », from two devices (see
-[Play online](#play-online)), and « Sur cet écran », the game at `/local`. It also keeps on the
-device the nickname typed there, for the next online game.
+The home page offers the three ways to play: « À distance », from two devices (see
+[Play online](#play-online)), « Contre l’ordinateur », which opens the setup of a game against
+the computer (see [Play against the computer](#play-against-the-computer)), and « Sur cet
+écran », the game at `/local`. It also keeps on the device the nickname typed there, for the
+next online game.
 
 At `/local`, two players share the same screen and take turns, red first. Click one of the
 seven dashed circles above the board to drop a token of the current player in that column: it
@@ -57,7 +59,7 @@ The page can also be played on a phone, with the keyboard alone and with a scree
 
 ## Play online
 
-Two players can also play from two devices. « Créer une partie » on the home page opens
+Two players can also play from two devices. « À distance » on the home page opens
 `/online/new`, which creates a game and shows its link and its 6 character code, to send to the
 other player. Whoever opens the link sees who invites them, can give a nickname, and takes the
 yellow seat; the host plays red and starts. A third visitor finds the game unavailable, with a way
@@ -91,11 +93,12 @@ game.
 
 ## Play against the computer
 
-`/computer` plays a game against the computer. Its setup, which « Changer de niveau » opens from
-the game, chooses the level, « Facile », « Moyen » or « Difficile », and who starts, « Moi »,
-« L’ordinateur » or « Au hasard », and keeps the choice on the device for the next time. The one
-who starts plays red. The address holds the setup, such as `/computer?level=moyen&first=me`, so
-a reload starts a new game with it.
+`/computer` plays a game against the computer. Its setup, which « Contre l’ordinateur » opens
+from the home page and « Changer de niveau » from the game, chooses the level, « Facile »,
+« Moyen » or « Difficile », and who starts, « Moi », « L’ordinateur » or « Au hasard », and
+keeps the choice on the device for the next time. The one who starts plays red. The address
+holds the setup, such as `/computer?level=moyen&first=me`, so a reload starts a new game with
+it.
 
 - The computer thinks in the browser, in a Web Worker, so the page never freezes: « L’ordinateur
   réfléchit », then its token drops no sooner than half a second after the last one landed.
@@ -148,10 +151,11 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   (`routes/notFoundPage.js`, styled by `public/not-found.css`) the same Content-Security-Policy
   and Referrer-Policy as the files.
 - The files of `public/` serve the pages by their names: `/` is `public/index.html`, the home
-  page, whose `public/home.js` keeps the nickname with `public/seat-store.js` and whose
-  `public/home.css` styles it; `/local` is `public/local.html`, the game on one screen; `/code`
-  is `public/code.html`, whose `public/code.js` reads the code with `public/code-entry.js`, opens
-  the game with `public/navigation.js`, and whose `public/code.css` draws its field as six tiles
+  page, whose `public/home.js` keeps the nickname with `public/seat-store.js` and opens the
+  setup of a game against the computer, and whose `public/home.css` styles it; `/local` is
+  `public/local.html`, the game on one screen; `/code` is `public/code.html`, whose
+  `public/code.js` reads the code with `public/code-entry.js`, opens the game with
+  `public/navigation.js`, and whose `public/code.css` draws its field as six tiles
   ([decision 0014](decisions/0014-type-the-code-in-one-field-drawn-as-six-tiles.md)); `/computer`
   is `public/computer.html`, the game against the computer.
 - The local game loads `public/main.js` as an ES module, which runs the game. It draws the
@@ -185,9 +189,10 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   where the browser refuses the worker. `public/computer-settings.js` reads the level and who
   starts from the address and `localStorage`, and keeps the score in `sessionStorage`.
   `public/computer-setup.js` builds the setup dialog the first time that a control with
-  `data-open-computer-setup` opens it. `public/computer-texts.js` writes the texts,
+  `data-open-computer-setup` opens it, there and on the home page, and
+  `public/computer-setup.css` styles it. `public/computer-texts.js` writes the texts,
   `public/computer-timing.js` reads the length of a drop from the motion tokens, and
-  `public/computer.css` styles the page and the dialog. Its constants, its levels and its copy live
+  `public/computer.css` styles the page. Its constants, its levels and its copy live
   in `public/computer-constants.js`
   ([decision 0019](decisions/0019-search-the-computer-moves-in-a-web-worker.md)).
 - `public/tokens.css` holds the design tokens (fonts, colors, radii, shadows, board geometry and

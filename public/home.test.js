@@ -116,12 +116,122 @@ describe('the nickname of the home page', () => {
   });
 });
 
-describe('the links of the home page', () => {
-  it('lead to the ways to play and to the code of a game', async () => {
+describe('the modes of the home page', () => {
+  /** The three ways to play, in their order: their title, their line and where they lead. */
+  const MODES = [
+    { title: 'À distance', text: 'Envoie un lien, ton adversaire joue de chez lui.', href: '/online/new' },
+    { title: 'Contre l’ordinateur', text: 'Trois niveaux, du débutant au coriace.', href: '/computer' },
+    { title: 'Sur cet écran', text: 'Deux joueurs, un seul appareil, chacun son tour.', href: '/local' },
+  ];
+
+  /** @returns {HTMLAnchorElement[]} The links of the modes, in their order. */
+  const getModeLinks = () => [...document.querySelectorAll('nav[aria-label="Modes de jeu"] li > a')];
+
+  /**
+   * @param {object} params
+   * @param {Element} params.elem - An element.
+   * @param {string} params.attribute - An attribute of it that holds the id of another element.
+   * @returns {string|undefined} The text of that other element.
+   */
+  const readNamedText = ({ elem, attribute }) => document.getElementById(
+    elem.getAttribute(attribute),
+  )?.textContent;
+
+  /**
+   * Clicks a link as a mouse does, and stops the navigation, which jsdom cannot do.
+   * @param {object} params
+   * @param {HTMLAnchorElement} params.linkElem - The link.
+   * @param {object} [params.keys] - The keys held, such as `{ ctrlKey: true }`.
+   * @returns {boolean} Whether the browser would follow the link: no script prevented it.
+   */
+  const clickLink = ({ linkElem, keys = {} }) => {
+    let isFollowed = false;
+    const recordClick = (event) => {
+      isFollowed = !event.defaultPrevented;
+      event.preventDefault();
+    };
+    document.addEventListener('click', recordClick);
+    linkElem.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...keys }));
+    document.removeEventListener('click', recordClick);
+    return isFollowed;
+  };
+
+  /** @returns {HTMLDialogElement|null} The setup of a game against the computer. */
+  const getSetupDialog = () => document.querySelector('.setup-dialog');
+
+  afterEach(() => {
+    getSetupDialog()?.remove();
+  });
+
+  it('lists the three ways to play in their order, each link named by its title', async () => {
     await loadPage();
 
-    expect(getHref('#create-game')).toBe('/online/new');
-    expect(getHref('.mode-card:not(.mode-card-online) .mode-button')).toBe('/local');
+    expect(getModeLinks().map((linkElem) => ({
+      title: readNamedText({ elem: linkElem, attribute: 'aria-labelledby' }),
+      text: readNamedText({ elem: linkElem, attribute: 'aria-describedby' }),
+      href: linkElem.getAttribute('href'),
+    }))).toEqual(MODES);
+  });
+
+  it('puts the three links in one list, in the order of the keyboard', async () => {
+    await loadPage();
+    const listElem = document.querySelector('nav[aria-label="Modes de jeu"] ul');
+
+    expect(listElem.getAttribute('role')).toBe('list');
+    expect(listElem.children).toHaveLength(MODES.length);
+    expect(getModeLinks().filter((linkElem) => linkElem.hasAttribute('tabindex'))).toEqual([]);
+  });
+
+  it('raises the online mode alone', async () => {
+    await loadPage();
+
+    expect(getModeLinks().map((linkElem) => linkElem.classList.contains('mode-row-raised')))
+      .toEqual([true, false, false]);
+  });
+
+  it('opens the setup of a game against the computer from its mode, without leaving the page', async () => {
+    await loadPage();
+    const [, computerLinkElem] = getModeLinks();
+
+    expect(clickLink({ linkElem: computerLinkElem })).toBe(false);
+    expect(computerLinkElem.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(getSetupDialog().hasAttribute('open')).toBe(true);
+    expect(readNamedText({ elem: getSetupDialog(), attribute: 'aria-labelledby' }))
+      .toBe('Contre l’ordinateur');
+  });
+
+  it('gives the focus back to the mode of the computer once the setup closes', async () => {
+    await loadPage();
+    const [, computerLinkElem] = getModeLinks();
+    computerLinkElem.focus();
+    clickLink({ linkElem: computerLinkElem });
+
+    getSetupDialog().querySelector('.setup-close').click();
+
+    expect(getSetupDialog().hasAttribute('open')).toBe(false);
+    expect(document.activeElement).toBe(computerLinkElem);
+  });
+
+  it.each(['ctrlKey', 'metaKey', 'shiftKey', 'altKey'])('lets a click with %s open /computer elsewhere', async (key) => {
+    await loadPage();
+    const [, computerLinkElem] = getModeLinks();
+
+    expect(clickLink({ linkElem: computerLinkElem, keys: { [key]: true } })).toBe(true);
+    expect(getSetupDialog()).toBeNull();
+  });
+
+  it.each([0, 2])('leaves the link of mode %i to the browser', async (index) => {
+    await loadPage();
+
+    expect(clickLink({ linkElem: getModeLinks()[index] })).toBe(true);
+    expect(getSetupDialog()).toBeNull();
+  });
+});
+
+describe('the links of the home page', () => {
+  it('lead to the code of a game and to the home page', async () => {
+    await loadPage();
+
     expect(getHref('.home-link')).toBe('/code');
     expect(getHref('.brand')).toBe('/');
   });
