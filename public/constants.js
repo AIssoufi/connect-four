@@ -139,11 +139,21 @@ export const AIM_CLASS_NAMES = {
 /** The class name of the cell whose token falls from the column strip. */
 export const DROPPING_CELL_CLASS_NAME = 'is-dropping';
 
-/** The class names of a player card: the player to play, the winner, and an online player away. */
+/**
+ * The class name of the cell of the token that the other side played last, the computer or the
+ * online opponent, which a dashed outline marks until the next move.
+ */
+export const LAST_MOVE_CELL_CLASS_NAME = 'is-last-move';
+
+/**
+ * The class names of a player card: the player to play, the winner, an online player away, and
+ * the computer, whose token wears a chip badge.
+ */
 export const PLAYER_CARD_CLASS_NAMES = {
   turn: 'is-turn',
   winner: 'is-winner',
   offline: 'is-offline',
+  computer: 'is-computer',
 };
 
 /**

@@ -3,13 +3,15 @@
 # responses of the Worker, the API routes. Each policy also sets the directives that default-src
 # does not cover: no other site may frame the pages, change their base URL or receive their forms.
 # The live socket of an online game opens on this host: connect-src 'self' covers its wss: URL,
-# and writes it out although default-src would cover it. HSTS covers this host alone for a year:
-# no includeSubDomains, no preload. The rules of a path join those of /*, so /api/v1/* keeps it.
+# and writes it out although default-src would cover it. So does worker-src 'self', for the Web
+# Worker that searches the moves of the computer on /computer. HSTS covers this host alone for
+# a year: no includeSubDomains, no preload. The rules of a path join those of /*, so /api/v1/*
+# keeps it.
 /*
   X-Content-Type-Options: nosniff
   Strict-Transport-Security: max-age=31536000
   Referrer-Policy: strict-origin-when-cross-origin
-  Content-Security-Policy: default-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
 

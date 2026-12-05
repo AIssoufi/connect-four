@@ -33,8 +33,11 @@ const OPENER_POLICY = 'same-origin';
 const SHARED_HEADERS = [NOSNIFF, HSTS, PERMISSIONS_POLICY, OPENER_POLICY];
 /** The directives that `default-src` does not cover, which both policies end with. */
 const NO_FALLBACK_DIRECTIVES = "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
-/** The policy of the pages, which writes out that the live socket opens on this host alone. */
-const SITE_ONLY_POLICY = `default-src 'self'; connect-src 'self'; ${NO_FALLBACK_DIRECTIVES}`;
+/**
+ * The policy of the pages, which writes out that the live socket opens on this host alone, and so
+ * does the Web Worker of the computer player.
+ */
+const SITE_ONLY_POLICY = `default-src 'self'; connect-src 'self'; worker-src 'self'; ${NO_FALLBACK_DIRECTIVES}`;
 const API_DOCS_POLICY = "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; "
   + `style-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; ${NO_FALLBACK_DIRECTIVES}`;
 /** The npm package of Swagger UI that the API docs page loads from jsDelivr. */
@@ -58,9 +61,9 @@ const REPOSITORY_URL = 'https://github.com/AIssoufi/connect-four';
 /** The name of the GitHub button for screen readers: its label, then what it links to. */
 const GITHUB_BUTTON_NAME = 'GitHub, code source du jeu';
 /** The pages with a GitHub button in their header: all but the page that joins by a code. */
-const GITHUB_BUTTON_ROUTES = ['/', '/local', '/p/K7M2QX'];
+const GITHUB_BUTTON_ROUTES = ['/', '/local', '/computer', '/p/K7M2QX'];
 /** Every page of the site, the page of an online game included. */
-const PAGE_ROUTES = ['/', '/local', '/code', '/p/K7M2QX'];
+const PAGE_ROUTES = ['/', '/local', '/computer', '/code', '/p/K7M2QX'];
 /** The page of the API docs, which the home page links to. */
 const API_DOCS_ROUTE = '/api/v1/';
 /** The label of the link of the home page to the API docs. */
@@ -87,6 +90,9 @@ const SITE_PAGES = [
     name: 'the game on one screen', route: '/local', title: 'Puissance 4 · Sur cet écran', script: 'main.js',
   },
   {
+    name: 'the game against the computer', route: '/computer', title: 'Puissance 4 · Contre l’ordinateur', script: 'computer.js',
+  },
+  {
     name: 'the page that joins a game by its code', route: '/code', title: 'Puissance 4 · Rejoindre une partie', script: '/code.js',
   },
 ];
@@ -105,6 +111,7 @@ const LINK_PREVIEW_SIZE = { width: 1200, height: 630 };
 const LINK_PREVIEW_PAGES = [
   { name: 'the home page', route: '/', url: `${SITE_ORIGIN}/` },
   { name: 'the game on one screen', route: '/local', url: `${SITE_ORIGIN}/local` },
+  { name: 'the game against the computer', route: '/computer', url: `${SITE_ORIGIN}/computer` },
   { name: 'the page that joins a game by its code', route: '/code', url: `${SITE_ORIGIN}/code` },
   { name: 'the page of an online game', route: '/p/K7M2QX', url: undefined },
 ];

@@ -269,3 +269,27 @@ The files of `public/` serve the three pages by their names, without a line of t
 How it was measured: as in the previous step, on Node.js 26.14.0.
 
 Decision: [0014. Type the code in one field drawn as six tiles](decisions/0014-type-the-code-in-one-field-drawn-as-six-tiles.md)
+
+## 2026: playing against the computer
+
+A player alone could only play both colors on one screen. `/computer` now opens a game against
+the computer, at three levels, where the player chooses who starts
+([#188](https://github.com/AIssoufi/connect-four/issues/188)). The computer searches its moves
+in a Web Worker of the browser, and plays them through the API as the second player of a local
+game, so the server checks each one and nothing of the Worker changed. Each level draws among
+the moves close to its best one, so two games rarely repeat.
+
+| Figure | Before (`a488b3c`) | After |
+| --- | --- | --- |
+| Pages | 4 | 5 |
+| Weight of the computer page | none | 431,820 bytes in 36 files, 245,853 gzipped |
+| Weight of the local page | 330,084 bytes in 27 files, 215,557 gzipped | 335,142 bytes in 27 files, 217,117 gzipped |
+| Search of « Difficile » | none | 900 ms at most, at least 10 plies |
+| Tests | 1777, in 49 files | 2031, in 57 files |
+| Uploaded bundle | 1252.65 KiB, 315.96 KiB gzipped | 1252.65 KiB, 315.96 KiB gzipped |
+| Vulnerabilities of `pnpm audit` | 1 low, `minimatch` through ESLint | 1 low, `minimatch` through ESLint |
+
+How it was measured: as in the previous steps, on Node.js 26.14.0; the weight of the computer
+page includes the worker and the search that it loads on the computer's first turn.
+
+Decision: [0019. Search the computer's moves in a Web Worker](decisions/0019-search-the-computer-moves-in-a-web-worker.md)

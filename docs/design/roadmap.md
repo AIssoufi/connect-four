@@ -145,7 +145,9 @@ API, and the page plays its second player.
 - The search: a pure module, `public/computer-search.js`, run by a module Web Worker,
   `public/computer-worker.js`, so the page never freezes. Bitboards, negamax with alpha-beta
   pruning, a transposition table, and iterative deepening under a time budget. The three levels
-  are constants of `public/constants.js`, and `public/_headers` writes out `worker-src 'self'`.
+  are constants of `public/computer-constants.js`, with the copy of the page as for the online
+  game, and `public/_headers` writes out `worker-src 'self'`. Each level draws among the moves
+  within a margin of its best one, so that two games rarely repeat (decision 0019).
 - The computer's moves go through `POST /game/{gameId}/play` with its color, no sooner than
   500 ms after the player's token has landed. The page stops the worker of a game that it leaves.
 - The game (22, 23): « L'ordinateur réfléchit », the player card of the computer, and the outline

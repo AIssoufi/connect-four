@@ -4,8 +4,8 @@ import {
 } from 'vitest';
 import {
   AIM_CLASS_NAMES, CELL_CLASS_NAME, COLUMN_PICKER_CLASS_NAME, CURRENT_PLAYER_CLASS_PREFIX,
-  DROPPING_CELL_CLASS_NAME, ROW_CLASS_NAME, SELECTORS, STYLE_PROPERTIES, TAB_INDEX,
-  TOKEN_CLASS_NAME, WINNING_CELL_CLASS_NAME,
+  DROPPING_CELL_CLASS_NAME, LAST_MOVE_CELL_CLASS_NAME, ROW_CLASS_NAME, SELECTORS, STYLE_PROPERTIES,
+  TAB_INDEX, TOKEN_CLASS_NAME, WINNING_CELL_CLASS_NAME,
 } from './constants.js';
 import { getCellLabel, getColumnLabel } from './texts.js';
 
@@ -375,5 +375,53 @@ describe('renderControlPanel', () => {
       [TAB_INDEX.reachable, TAB_INDEX.skipped].map(String),
     );
     expect(getPlayArea().className).toBe(`${CURRENT_PLAYER_CLASS_PREFIX}yellow`);
+  });
+});
+
+describe('renderLastMoveOutline', () => {
+  /** @returns {string[][]} The row and the column of each cell outlined as the last move. */
+  const getOutlinedCells = () => getCells()
+    .filter((cellElem) => cellElem.classList.contains(LAST_MOVE_CELL_CLASS_NAME))
+    .map(({ dataset }) => [dataset.row, dataset.column]);
+
+  beforeEach(() => {
+    boardModule.renderBoard({ board: BOARD_AFTER_RED_MOVE, winningCells: [] });
+  });
+
+  it('outlines the cell of the last move', () => {
+    boardModule.renderLastMoveOutline({ rowIndex: 1, columnIndex: 0 });
+
+    expect(getOutlinedCells()).toEqual([['1', '0']]);
+  });
+
+  it('moves the outline to the next move', () => {
+    boardModule.renderLastMoveOutline({ rowIndex: 1, columnIndex: 0 });
+    boardModule.renderLastMoveOutline({ rowIndex: 1, columnIndex: 2 });
+
+    expect(getOutlinedCells()).toEqual([['1', '2']]);
+  });
+
+  it.each([
+    ['no cell', undefined],
+    ['null', null],
+    ['a cell out of the board', { rowIndex: 4, columnIndex: 9 }],
+  ])('takes the outline away for %s', (name, cell) => {
+    boardModule.renderLastMoveOutline({ rowIndex: 1, columnIndex: 0 });
+    boardModule.renderLastMoveOutline(cell);
+
+    expect(getOutlinedCells()).toEqual([]);
+  });
+
+  it('keeps the outline when the board is drawn again', () => {
+    boardModule.renderLastMoveOutline({ rowIndex: 1, columnIndex: 0 });
+    boardModule.renderBoard({ board: BOARD_AFTER_RED_MOVE, winningCells: [] });
+
+    expect(getOutlinedCells()).toEqual([['1', '0']]);
+  });
+
+  it('does nothing on a page without a board', () => {
+    document.body.innerHTML = '';
+
+    expect(() => boardModule.renderLastMoveOutline({ rowIndex: 1, columnIndex: 0 })).not.toThrow();
   });
 });

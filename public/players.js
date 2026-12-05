@@ -15,7 +15,8 @@ import {
  * @param {(cardState: { player: string, tokensLeft: number, isTurn: boolean,
  *   isWinner: boolean }) => object} params.getTexts - Writes the texts of a card, as
  *   `getPlayerCardTexts` does. The texts of an online card also say whether the card is the one
- *   of the player, and whether its player is online.
+ *   of the player, and whether its player is online; those of a game against the computer
+ *   say whether the card is the computer's.
  */
 export const renderCardsFromTexts = ({ game, getTexts }) => {
   const nextPlayer = isGameOver(game) ? null : getNextPlayer(game);
@@ -34,6 +35,7 @@ export const renderCardsFromTexts = ({ game, getTexts }) => {
     cardElem.classList.toggle(PLAYER_CARD_CLASS_NAMES.turn, isTurn);
     cardElem.classList.toggle(PLAYER_CARD_CLASS_NAMES.winner, isWinner);
     cardElem.classList.toggle(PLAYER_CARD_CLASS_NAMES.offline, texts.isOnline === false);
+    cardElem.classList.toggle(PLAYER_CARD_CLASS_NAMES.computer, texts.isComputer === true);
     setText({ root: cardElem, selector: SELECTORS.playerName, text: texts.name });
     setText({ root: cardElem, selector: SELECTORS.playerTokens, text: texts.tokens });
     setText({ root: cardElem, selector: SELECTORS.playerChipLine, text: texts.chipLine });
