@@ -4,7 +4,7 @@
 
 # Puissance 4
 
-**Connect Four in the browser, on one screen or with a friend online, in real time.**
+**Connect Four in the browser: against the computer, on one screen, or with a friend online in real time.**
 
 [**Play now**](https://connect-four.issoufi.fr) · [API docs](https://connect-four.issoufi.fr/api/v1/) · [Status](https://issoufi-fr.betteruptime.com/) · [Design decisions](docs/decisions/)
 
@@ -17,6 +17,7 @@
 
 ## What it does
 
+- **Play against the computer**, at three levels. It searches in a Web Worker, so the page never freezes while it thinks.
 - **Play on one screen or online.** Create a game, send the link or the 6 character code, and your friend joins from a phone or a laptop. No account.
 - **Real time.** Each move shows up on the other screen at once, and you can see which column your opponent is aiming at before they play.
 - **Built to last a whole evening.** Rematch with the colors swapped, a running score, and a game that survives a lost connection: come back with the same link.
@@ -47,6 +48,7 @@ flowchart LR
 
 - **One Durable Object per game.** It holds the moves, runs them one after the other so two quick moves never clash, and pushes each one to both players over a WebSocket. It sleeps between moves, so an idle game costs nothing, and deletes itself 7 days after the last move.
 - **Moves are checked on the server.** Each player gets a secret seat key when joining: nobody can play the other side's tokens.
+- **The computer thinks in the browser.** A negamax search with alpha-beta pruning on bitboards, in a Web Worker, plays its moves through the same API as a second player, so the server still checks each one and the free plan's CPU limit never applies.
 - **No framework, no build step.** The page is plain HTML, CSS and JavaScript ES modules, loaded as they are. A deliberate choice, recorded in [decision 0010](docs/decisions/0010-split-the-page-script-into-es-modules-without-a-build-step.md).
 - **The game engine knows nothing of the web.** The rules in `app/` run the same in the tests, in the API and in the Durable Object.
 - **Secure by default.** A strict Content Security Policy, HTTPS only, and a rate limit on new games per network.
@@ -56,7 +58,7 @@ flowchart LR
 | Runtime | Cloudflare Workers, Durable Objects with SQLite |
 | API | Express 5, documented in OpenAPI 3.1 |
 | Front end | HTML, CSS, JavaScript modules, no build |
-| Tests | Vitest and jsdom, 1598 tests, run on Node.js 22, 24 and 26 |
+| Tests | Vitest and jsdom, 2081 tests, run on Node.js 22, 24 and 26 |
 | Quality | ESLint 10, Redocly CLI, Conventional Commits checked in CI |
 | Hosting cost | 0 €, on the Cloudflare free plan |
 
