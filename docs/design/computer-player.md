@@ -1,8 +1,9 @@
 # Playing against the computer: technical proposal
 
-A proposal for ticket 9 of [roadmap.md](roadmap.md), from screens 21 to 24. The ticket records
-the decision in `docs/decisions/` with the options it turned down, and updates this page where it
-finds a better way.
+A proposal for ticket 9 of [roadmap.md](roadmap.md), from screens 21 to 24.
+[#188](https://github.com/AIssoufi/connect-four/issues/188) built it: [decision
+0019](../decisions/0019-search-the-computer-moves-in-a-web-worker.md) records the options it
+turned down and the figures, and this page says what was built where it found a better way.
 
 ## Where the computer thinks
 
@@ -22,33 +23,38 @@ today. The server keeps checking every move, and the API does not change.
 modules in `public/`, beside the others and with no dependency:
 
 - **`public/computer-search.js`**: a pure ES module. The board as two bitboards, one per player,
-  in 49 bits (7 columns of 6 cells and a sentinel bit), in `BigInt` or in two 32-bit halves,
-  whichever the ticket measures faster. Negamax with alpha-beta pruning, the center columns tried
-  first, a transposition table, and iterative deepening under a time budget.
+  in 49 bits (7 columns of 6 cells and a sentinel bit), each in two 32-bit halves, 11 times faster
+  than `BigInt`. Negamax with alpha-beta pruning, the center columns tried first, a transposition
+  table, and iterative deepening under a time budget.
 - **`public/computer-worker.js`**: a module Web Worker that receives the board, the color to play
   and the level, and answers with a column. The page never freezes while the computer thinks.
-- The page converts the board of the API (`GET /game/{gameId}/status`) to the bitboards, so the
-  search never trusts its own copy of the game.
+- **`public/computer-player.js`**: drives the worker from the page, one search at a time. Where
+  the browser refuses the worker, it loads the search in the page with `import()`.
+- The search converts the board of the API (`GET /game/{gameId}/status`) to the bitboards, so it
+  never trusts its own copy of the game, and refuses a board that no game reaches.
 
 The Content-Security-Policy needs `worker-src 'self'` for the Web Worker, written out in
 `public/_headers`.
 
 ## Levels
 
-| Level | Search | Character |
-| --- | --- | --- |
-| Facile | 2 plies, then a random move among those that do not lose at once, 1 time in 3 | Wins when you leave a threat open, and lets you win often |
-| Moyen | 6 plies | Blocks every threat it can see and builds its own |
-| Difficile | iterative deepening for 900 ms, at least 10 plies | Strong; never called « imbattable » on screen |
+| Level | Search | Margin | Character |
+| --- | --- | --- | --- |
+| Facile | 2 plies, then a random move among those that do not lose at once, 1 time in 3 | 16 | Wins when you leave a threat open, and lets you win often |
+| Moyen | 6 plies | 8 | Blocks every threat it can see and builds its own |
+| Difficile | iterative deepening for 900 ms, at least 10 plies | 6 | Strong; never called « imbattable » on screen |
 
 - The tokens keep the contrast of `public/tokens.css`: where the screens 21 to 24 draw lighter
   markers or board lines than the tokens decided since (`--token-marker`, `--color-board-line`),
   the tokens win.
 - The evaluation counts the windows of four cells that a player can still fill, weighted by how
   many of them the player already holds, and favors the center column.
-- Among moves of the same score, the computer picks one at random, so two games never repeat move
-  for move.
-- The levels are constants of `public/constants.js`, so a later tuning changes one place.
+- The computer picks at random among the columns that score at most the margin of its level below
+  the best one, so that two games rarely repeat. A random pick among the columns of the best
+  score alone, as first proposed here, was not enough: the evaluation seldom gives two columns the
+  same score, so every level opened in the center column and answered each move the same way. A
+  win, or a forced loss, ignores the margin.
+- The levels are constants of `public/computer-constants.js`, so a later tuning changes one place.
 
 ## The game
 
@@ -60,21 +66,29 @@ The Content-Security-Policy needs `worker-src 'self'` for the Web Worker, writte
   again.
 - **Timing**: the computer's token drops no sooner than 500 ms after the player's token has
   landed. Without that pause, the computer seems to play before the player saw their own move.
-- **Last move**: the page marks the computer's last token and says its column in the status, as
-  [README.md](README.md#board) describes.
+- **Last move**: the page outlines the computer's last token and says its column in a line under
+  the status, as [README.md](README.md#board) describes, until the player plays. The line for
+  screen readers says the column and the row of each move.
+- **Touch**: a first tap on a column aims at it, and a second one drops the token; the line under
+  the board says so.
 - **New game or leaving**: the page stops the worker of a game it leaves (`worker.terminate()`),
   so a late answer never plays in a new game.
-- **Score**: per level, in `sessionStorage`.
+- **Score**: per level, in `sessionStorage`. Its pill shows from the first game that ends in the
+  session at that level, then stays through the next games.
+- **Changer de niveau**: opens the setup of screen 21 from the page, as a link under the board
+  while a game is played, and as a button beside « Rejouer » or « Prendre ma revanche » once it
+  ends.
 
 ## Tests
 
-- `computer-search.js` in Vitest, with no browser: it wins in one move when it can, blocks a win in one,
-  sees a win in three at the medium level, never plays a full column, and answers within its time
-  budget on an empty board and on a busy one.
+- `computer-search.js` in Vitest, with no browser, at each level and for 10 random seeds: it wins in
+  one move when it can, blocks a win in one, never plays a full column, varies its first move, and
+  answers within its time budget on an empty board and on a busy one. It sees a win in three at
+  the medium level.
 - A match of 20 games between the hard and the easy level that the hard level wins at least
   18 times, so a regression of the search fails the CI. A fixed random seed keeps it repeatable.
 - The page in jsdom with a fake worker: the thinking state, the 500 ms pause, the computer's move
-  sent to the API with its color, and a new game during a search.
+  sent to the API with its color, a new game during a search, the end of a game and its score.
 
 ## What this adds to the other documents
 

@@ -115,14 +115,15 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   favicon and the API docs) before the Worker runs. `public/.assetsignore` keeps the tests of the
   page helpers and their helpers of `public/test-utils/` out of it.
 - `public/_headers` adds security headers to these files. Its Content-Security-Policy only allows
-  the site itself, its WebSocket included (`connect-src 'self'`), and forbids other sites to
-  frame the pages, and `/api/v1/` has its own to load
-  Swagger UI from jsDelivr. Its Strict-Transport-Security keeps browsers on HTTPS for a year, for
-  this host alone. Its Permissions-Policy turns off the camera, the microphone, the geolocation,
-  payments and USB, and its Cross-Origin-Opener-Policy `same-origin` keeps the pages apart from
-  the windows of other sites. The answers of the Worker do not get these headers: the Express app
-  sends them only `X-Content-Type-Options`, `Strict-Transport-Security`, `Permissions-Policy` and
-  `Cross-Origin-Opener-Policy`, and its HTML `404` page
+  the site itself, its WebSocket (`connect-src 'self'`) and the Web Worker of the computer
+  (`worker-src 'self'`) included, and forbids other sites to frame the pages, and `/api/v1/`
+  has its own to load Swagger UI from jsDelivr. Its Strict-Transport-Security keeps browsers on
+  HTTPS for a year, for this host alone. Its Permissions-Policy turns off the camera, the
+  microphone, the geolocation, payments and USB, and its Cross-Origin-Opener-Policy
+  `same-origin` keeps the pages apart from the windows of other sites. The answers of the Worker
+  do not get these headers: the Express app sends them only `X-Content-Type-Options`,
+  `Strict-Transport-Security`, `Permissions-Policy` and `Cross-Origin-Opener-Policy`, and its
+  HTML `404` page
   (`routes/notFoundPage.js`, styled by `public/not-found.css`) the same Content-Security-Policy
   and Referrer-Policy as the files.
 - The files of `public/` serve the pages by their names: `/` is `public/index.html`, the home
@@ -130,7 +131,8 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   `public/home.css` styles it; `/local` is `public/local.html`, the game on one screen; `/code`
   is `public/code.html`, whose `public/code.js` reads the code with `public/code-entry.js`, opens
   the game with `public/navigation.js`, and whose `public/code.css` draws its field as six tiles
-  ([decision 0014](decisions/0014-type-the-code-in-one-field-drawn-as-six-tiles.md)).
+  ([decision 0014](decisions/0014-type-the-code-in-one-field-drawn-as-six-tiles.md)); `/computer`
+  is `public/computer.html`, the game against the computer.
 - The local game loads `public/main.js` as an ES module, which runs the game. It draws the
   board, the column buttons and the token aimed at with `public/board.js`, the status with
   `public/status.js`, the player cards with `public/players.js` and the messages with
@@ -138,8 +140,8 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   `public/aim.js`, moves the focus between the columns, or to them from the rest of the page,
   with `public/keyboard.js`, and calls the API through `public/api.js`. These modules import
   their rules from `public/utils.js` and the winning cells from `public/winning-cells.js`, write
-  their texts with `public/texts.js` from the copy of `public/constants.js`, and change a text
-  with `public/dom.js`.
+  their texts with `public/texts.js` from the copy of `public/constants.js`, and change a text,
+  or build an element or an icon, with `public/dom.js`.
 - The local game and the home page build the rules dialog with `public/rules-dialog.js`, from
   the copy and the steps of `public/constants.js`, the first time that a control with
   `data-open-rules` opens it. `public/board-picture.js` draws the board of each step with the
@@ -155,6 +157,18 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   and `public/online.css` styles its views, the end of a round, the rematch and the quit
   included. Its constants and its copy live in `public/online-constants.js`, apart from
   `public/constants.js`, so the local game loads none of its modules.
+- The game against the computer loads `public/computer.js`, which plays a local game of the API
+  and sends the computer's moves with its color. It reuses the board, the status, the cards and
+  the rules dialog of the local game. `public/computer-player.js` runs the search of
+  `public/computer-search.js` in the Web Worker of `public/computer-worker.js`, or in the page
+  where the browser refuses the worker. `public/computer-settings.js` reads the level and who
+  starts from the address and `localStorage`, and keeps the score in `sessionStorage`.
+  `public/computer-setup.js` builds the setup dialog the first time that a control with
+  `data-open-computer-setup` opens it. `public/computer-texts.js` writes the texts,
+  `public/computer-timing.js` reads the length of a drop from the motion tokens, and
+  `public/computer.css` styles the page and the dialog. Its constants, its levels and its copy live
+  in `public/computer-constants.js`
+  ([decision 0019](decisions/0019-search-the-computer-moves-in-a-web-worker.md)).
 - `public/tokens.css` holds the design tokens (fonts, colors, radii, shadows, board geometry and
   motion) and `public/style.css` lays out the page from them, as described by the screens of
   [docs/design/](design/README.md). The fonts are served from `public/fonts/`, under the SIL
@@ -267,11 +281,13 @@ its title unless a bot opened it, with commitlint (see [Commit messages](#commit
 
 `.github/workflows/live-check.yml` runs `scripts/live-check.sh` against the live site:
 
-- it requests the home page, the local game at `/local`, the page of a code at `/code`, the page
-  of online games at `/online/new` (whose script creates the game, so the request starts none),
-  the API docs and every file of this site that they load (the `src` and `href` attributes of
-  the served pages, then the modules that each script imports, read from the served files;
-  Swagger UI on jsDelivr is left out), then `/api/v1/openapi.yaml`, and fails when one of them
+- it requests the home page, the local game at `/local`, the page of a code at `/code`, the game
+  against the computer at `/computer`, the page of online games at `/online/new` (whose script
+  creates the game, so the request starts none), the API docs and every file of this site that
+  they load (the `src` and `href` attributes of the served pages, then the modules that each
+  script imports, with `import` or `import()`, and the files that it names with `new URL()`,
+  such as the module of the Web Worker, read from the served files; Swagger UI on jsDelivr is
+  left out), then `/api/v1/openapi.yaml`, and fails when one of them
   does not answer 200;
 - every day at 06:17 UTC, the full check then starts a game, reads its status and plays a first
   move;

@@ -280,4 +280,15 @@ module.exports = [
     files: ['public/*.js', 'public/test-utils/*.js'],
     languageOptions: { sourceType: 'module' },
   },
+  // The search of the computer player keeps the board in bitboards, which only bitwise operators
+  // read and write fast enough: decision 0019.
+  {
+    files: ['public/computer-search.js'],
+    rules: { 'no-bitwise': 'off' },
+  },
+  // The search runs in a Web Worker, which has no window and no document.
+  {
+    files: ['public/computer-worker.js'],
+    languageOptions: { globals: globals.worker },
+  },
 ];

@@ -3,7 +3,7 @@ import {
   beforeEach, describe, expect, it,
 } from 'vitest';
 import { PLAYER_CARD_CLASS_NAMES, SELECTORS, STYLE_PROPERTIES } from './constants.js';
-import { renderPlayerCards } from './players.js';
+import { renderCardsFromTexts, renderPlayerCards } from './players.js';
 
 const PLAYERS = ['red', 'yellow'];
 
@@ -119,5 +119,48 @@ describe('renderPlayerCards', () => {
     document.querySelector(SELECTORS.tokensBarFill).remove();
 
     expect(() => renderPlayerCards(PLAYING_GAME)).not.toThrow();
+  });
+});
+
+describe('renderCardsFromTexts', () => {
+  /**
+   * Writes the texts of a card where yellow is the computer.
+   * @param {{ player: string }} cardState - The state of the card.
+   * @returns {object} Its texts.
+   */
+  const getTexts = ({ player }) => ({
+    name: player === 'yellow' ? 'Ordinateur' : 'Toi',
+    label: player,
+    pill: '',
+    tokens: '',
+    chipLine: '',
+    isComputer: player === 'yellow',
+  });
+
+  it('marks the card of the computer, and only that one', () => {
+    renderCardsFromTexts({ game: PLAYING_GAME, getTexts });
+
+    expect(readCard('yellow').classes).toContain(PLAYER_CARD_CLASS_NAMES.computer);
+    expect(readCard('red').classes).not.toContain(PLAYER_CARD_CLASS_NAMES.computer);
+  });
+
+  it('takes the mark away when the computer changes sides', () => {
+    renderCardsFromTexts({ game: PLAYING_GAME, getTexts });
+    renderCardsFromTexts({
+      game: PLAYING_GAME,
+      getTexts: (cardState) => ({ ...getTexts(cardState), isComputer: cardState.player === 'red' }),
+    });
+
+    expect(readCard('yellow').classes).not.toContain(PLAYER_CARD_CLASS_NAMES.computer);
+    expect(readCard('red').classes).toContain(PLAYER_CARD_CLASS_NAMES.computer);
+  });
+
+  it('marks no card whose texts do not say', () => {
+    renderCardsFromTexts({
+      game: PLAYING_GAME,
+      getTexts: (cardState) => ({ ...getTexts(cardState), isComputer: 'yes' }),
+    });
+
+    expect(readCard('yellow').classes).not.toContain(PLAYER_CARD_CLASS_NAMES.computer);
   });
 });

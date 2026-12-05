@@ -1,7 +1,7 @@
 import {
   AIM_CLASS_NAMES, COLUMN_PICKER_CLASS_NAME, CURRENT_PLAYER_CLASS_PREFIX,
-  DROPPING_CELL_CLASS_NAME, PICKER_TOKEN_CLASS_NAME, PLAYER_COLOR_NAMES, ROW_CLASS_NAME,
-  SELECTORS, STYLE_PROPERTIES, TOKEN_CLASS_NAME, VISUALLY_HIDDEN_CLASS_NAME,
+  DROPPING_CELL_CLASS_NAME, LAST_MOVE_CELL_CLASS_NAME, PICKER_TOKEN_CLASS_NAME, PLAYER_COLOR_NAMES,
+  ROW_CLASS_NAME, SELECTORS, STYLE_PROPERTIES, TOKEN_CLASS_NAME, VISUALLY_HIDDEN_CLASS_NAME,
   WINNING_CELL_CLASS_NAME,
 } from './constants.js';
 import { getFocusedColumnIndex } from './keyboard.js';
@@ -113,6 +113,25 @@ export const renderBoard = ({ board, winningCells }) => {
 
   drawnBoardKey = boardKey;
   drawnBoard = board;
+};
+
+/**
+ * Marks with a dashed outline the token that the other side played last, the computer or the
+ * online opponent, so that the player sees where it went; the outline of any other cell goes.
+ * Call it after `renderBoard`, which redraws the classes of the cells of a new board.
+ * @param {{ rowIndex: number, columnIndex: number } | null} cell - The cell of that token, top
+ *   row first, or `null` to mark none, such as on the turn of the other side or once the game is
+ *   over.
+ */
+export const renderLastMoveOutline = (cell) => {
+  const boardElem = document.querySelector(SELECTORS.board);
+  if (!boardElem) return;
+
+  const markedElem = cell ? getCellElem({ boardElem, ...cell }) : undefined;
+  boardElem.querySelectorAll(`.${LAST_MOVE_CELL_CLASS_NAME}`).forEach((cellElem) => {
+    if (cellElem !== markedElem) cellElem.classList.remove(LAST_MOVE_CELL_CLASS_NAME);
+  });
+  markedElem?.classList.add(LAST_MOVE_CELL_CLASS_NAME);
 };
 
 /**

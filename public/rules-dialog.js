@@ -3,13 +3,11 @@ import {
   CLOSE_ICON_PATHS, RULES_ACTIONS, RULES_CLASS_NAMES, RULES_IDS, RULES_OPENER_SELECTOR,
   RULES_STEPS, RULES_TEXTS,
 } from './constants.js';
+import { createElem, createIcon } from './dom.js';
 import { fillText } from './texts.js';
 
-/** The namespace of the elements of an SVG icon. */
-const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-
-/** The size of the box that draws the icon of « Fermer ». */
-const ICON_VIEW_BOX = '0 0 24 24';
+/** The width of the lines of the cross of « Fermer ». */
+const CLOSE_ICON_STROKE_WIDTH = 2.2;
 
 /** The selector of the buttons of the dialog, by their action. */
 const ACTION_SELECTOR = '[data-rules-action]';
@@ -22,21 +20,6 @@ let currentStepIndex = 0;
 
 /** The control that opened the dialog, which gets the focus back once it closes. */
 let openerElem = null;
-
-/**
- * Creates an element with its class names, and its text.
- * @param {object} params
- * @param {string} params.tagName - The tag of the element.
- * @param {string} [params.className] - Its class names.
- * @param {string} [params.text] - Its text.
- * @returns {HTMLElement} The element.
- */
-const createElem = ({ tagName, className, text }) => {
-  const elem = document.createElement(tagName);
-  if (className) elem.className = className;
-  if (text !== undefined) elem.textContent = text;
-  return elem;
-};
 
 /**
  * Creates a button of the dialog, which runs its action on a click.
@@ -54,23 +37,11 @@ const createButton = ({ className, action, text }) => {
 };
 
 /** @returns {SVGSVGElement} The cross of « Fermer ». */
-const buildCloseIcon = () => {
-  const iconElem = document.createElementNS(SVG_NAMESPACE, 'svg');
-  iconElem.setAttribute('class', RULES_CLASS_NAMES.closeIcon);
-  iconElem.setAttribute('viewBox', ICON_VIEW_BOX);
-  iconElem.setAttribute('fill', 'none');
-  iconElem.setAttribute('stroke', 'currentColor');
-  iconElem.setAttribute('stroke-width', '2.2');
-  iconElem.setAttribute('stroke-linecap', 'round');
-  iconElem.setAttribute('aria-hidden', 'true');
-  iconElem.setAttribute('focusable', 'false');
-  CLOSE_ICON_PATHS.forEach((pathData) => {
-    const pathElem = document.createElementNS(SVG_NAMESPACE, 'path');
-    pathElem.setAttribute('d', pathData);
-    iconElem.append(pathElem);
-  });
-  return iconElem;
-};
+const buildCloseIcon = () => createIcon({
+  className: RULES_CLASS_NAMES.closeIcon,
+  paths: CLOSE_ICON_PATHS,
+  strokeWidth: CLOSE_ICON_STROKE_WIDTH,
+});
 
 /**
  * Builds the top of the dialog: a handle on a phone, the title, the goal of the game, and

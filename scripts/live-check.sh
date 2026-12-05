@@ -12,12 +12,15 @@
 set -euo pipefail
 
 readonly DEFAULT_HOST='connect-four.issoufi.fr'
-# The home page, then the pages that public/local.html and public/code.html serve.
+# The home page, then the pages that public/local.html, public/code.html and public/computer.html
+# serve.
 readonly PAGE_TITLE='<title>Puissance 4</title>'
 readonly LOCAL_PAGE_PATH='local'
 readonly LOCAL_PAGE_TITLE='<title>Puissance 4 · Sur cet écran</title>'
 readonly CODE_PAGE_PATH='code'
 readonly CODE_PAGE_TITLE='<title>Puissance 4 · Rejoindre une partie</title>'
+readonly COMPUTER_PAGE_PATH='computer'
+readonly COMPUTER_PAGE_TITLE='<title>Puissance 4 · Contre l’ordinateur</title>'
 # The page that the Worker serves at /online/new and /p/{code}.
 readonly ONLINE_PAGE_PATH='online/new'
 readonly ONLINE_PAGE_TITLE='<title>Puissance 4 · Partie à distance</title>'
@@ -96,9 +99,13 @@ resolve() {
 }
 
 # The files left to request, from the src and href attributes of the pages, then from the
-# modules that each script imports, read from the served files so that the list follows the
-# deployment.
+# modules that each script imports, statically or with import(), and the files that it names
+# with new URL(), such as the module of a Web Worker, read from the served files so that the
+# list follows the deployment.
 pending=()
+# A file that a script loads, its path in the second group: from '…', import '…', import('…') or
+# new URL('…', import.meta.url).
+readonly FILE_REFERENCE="(from|import\(?|URL\()[[:space:]]*['\"]([^'\"]+)['\"]"
 
 # Adds to pending the files of this site that a page loads, and fails when it loads none.
 # Usage: queue_page_files <path of the page, without a leading slash> <body of the page>
@@ -134,6 +141,7 @@ check_page() {
 check_page '' "$PAGE_TITLE"
 check_page "$LOCAL_PAGE_PATH" "$LOCAL_PAGE_TITLE"
 check_page "$CODE_PAGE_PATH" "$CODE_PAGE_TITLE"
+check_page "$COMPUTER_PAGE_PATH" "$COMPUTER_PAGE_TITLE"
 check_page "$ONLINE_PAGE_PATH" "$ONLINE_PAGE_TITLE"
 
 echo "GET $base_url/api/v1/ answers 200"
@@ -152,8 +160,8 @@ while (( ${#pending[@]} > 0 )); do
   [[ $file == *.js ]] || continue
   while IFS= read -r specifier; do
     pending+=("$(resolve "$file" "$specifier")")
-  done < <(grep --only-matching --extended-regexp "(from|import)[[:space:]]*['\"][^'\"]+['\"]" \
-    <<< "$body" | sed -E "s/^(from|import)[[:space:]]*['\"](.*)['\"]$/\2/")
+  done < <(grep --only-matching --extended-regexp "$FILE_REFERENCE" <<< "$body" \
+    | sed -E "s/^$FILE_REFERENCE\$/\2/")
 done
 
 echo "GET $base_url/api/v1/openapi.yaml answers 200"

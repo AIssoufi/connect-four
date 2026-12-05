@@ -80,6 +80,8 @@
   --color-surface-raised: #141B2F;   /* the card of the player to play */
   --color-surface-control: #141B30;  /* secondary buttons, kbd */
   --color-surface-dialog: #121931;   /* dialogs and bottom sheets */
+  --color-surface-selected: #18203A; /* the checked level card */
+  --color-surface-icon: #1E2744;     /* the box of an icon, the chip badge of the computer */
   --color-board: #161E36;
   --color-hole: #070A14;             /* an empty cell */
 

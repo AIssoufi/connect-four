@@ -1,9 +1,9 @@
-import { PLAYER_CLASS_SUFFIX, PLAYER_COLOR_NAMES, PLAYER_TOKEN_CLASS_SUFFIX } from './constants.js';
+import { PLAYER_TOKEN_CLASS_SUFFIX } from './constants.js';
 import {
   END_REASON_ATTRIBUTE, END_REASONS, ONLINE_CLASS_NAMES, ONLINE_SELECTORS, ONLINE_VIEW_ATTRIBUTE,
   ONLINE_VIEWS, PRESENCE_TEXTS, ROUND_RESULT_ATTRIBUTE, SEATS,
 } from './online-constants.js';
-import { setText } from './dom.js';
+import { setPlayerClass, setText } from './dom.js';
 import {
   getCodeLabel, getConnectionTexts, getJoinTexts, getSeatName, getShownLink, isSeatOnline,
 } from './online-texts.js';
@@ -17,20 +17,6 @@ import {
 const toggleShown = ({ selector, isShown }) => {
   const elem = document.querySelector(selector);
   if (elem) elem.hidden = !isShown;
-};
-
-/**
- * Gives an element the class of one player, such as `red-player`, and takes those of the others
- * away.
- * @param {object} params
- * @param {Element|null} params.elem - The element, if the page has it.
- * @param {string} params.seat - The seat of the player, such as `red`.
- * @param {string} [params.suffix] - The end of the class, `-player` by default.
- */
-const setPlayerClass = ({ elem, seat, suffix = PLAYER_CLASS_SUFFIX }) => {
-  Object.keys(PLAYER_COLOR_NAMES).forEach((player) => {
-    elem?.classList.toggle(`${player}${suffix}`, player === seat);
-  });
 };
 
 /**

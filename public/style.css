@@ -406,6 +406,84 @@ p {
   display: none;
 }
 
+/* Three dots that blink in turn, while the page waits for a player or for the computer. */
+.waiting-dots {
+  display: inline-flex;
+  gap: 4px;
+  vertical-align: middle;
+}
+
+.waiting-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: waiting-dot 1.2s ease-in-out infinite;
+}
+
+.waiting-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.waiting-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes waiting-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+
+  40% {
+    opacity: 1;
+  }
+}
+
+/* The score pill of a session: the player first, then the opponent, each with a dot. */
+.score-pill {
+  margin-top: 4px;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.score-player {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.score-name {
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.score-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--player-color);
+}
+
+.score-value {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
 /* A message banner: an icon, the message and an optional button, in the color of its tone. */
 .message-slot {
   width: min(100%, 520px);
@@ -797,6 +875,16 @@ p {
 }
 
 /*
+ * The token that the other side played last, the computer or the online opponent: a dashed
+ * outline, which falls with it, until the next move (screen 23). The script takes it away once
+ * the game is over, where the rings of the winning line take over.
+ */
+.cell.is-last-move .token {
+  outline: 2px dashed color-mix(in srgb, var(--color-text) 75%, transparent);
+  outline-offset: calc(var(--cell-size) * 0.08);
+}
+
+/*
  * Forced colors, such as a high contrast theme of Windows, replace the backgrounds and the
  * shadows that draw the holes and the tokens, which all turned into the same plain circle. There,
  * each hole gets a thin ring of the text color, and the tokens keep colors of the system: red is
@@ -1024,6 +1112,20 @@ kbd {
 
   .status-detail {
     font-size: 16px;
+  }
+
+  .score-pill {
+    padding: 8px 18px;
+    gap: 14px;
+  }
+
+  .score-player {
+    gap: 8px;
+    font-size: 15px;
+  }
+
+  .score-value {
+    font-size: 22px;
   }
 
   [data-state="won"] .game-status,
