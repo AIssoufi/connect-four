@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   getCodeLabel, getConnectionTexts, getForfeitTexts, getInviteLink, getJoinTexts,
   getOnlineMoveText, getOnlinePlayerCardTexts, getQuitDialogText, isForfeit,
-  getOnlineStatusText, getOpponentAimText, getOpponentLeftTitle, getOpponentSeat, getSeatName,
+  getOnlineStatusText, getOpponentAimText, getOpponentLeftTitle, getOpponentMoveLine,
+  getOpponentSeat, getSeatName,
   getRematchDeclinedMessage, getRematchOffer, getRematchTexts, getRoundResult, getScoreTexts,
   getShownLink, getTouchAimHint, isScoreShown, isSeatOnline,
 } from './online-texts.js';
@@ -238,6 +239,28 @@ describe('getOpponentAimText and getTouchAimHint', () => {
 
   it('tells the player to tap the column again', () => {
     expect(getTouchAimHint(2)).toBe('Touche encore la colonne 3 pour lâcher ton jeton.');
+  });
+});
+
+describe('getOpponentMoveLine', () => {
+  it('names the opponent and the column of their last token, numbered from 1', () => {
+    expect(getOpponentMoveLine({ players: PLAYERS, seat: 'yellow', columnIndex: 4 }))
+      .toBe('Karim a joué en colonne 5.');
+    expect(getOpponentMoveLine({ players: PLAYERS, seat: 'red', columnIndex: 0 }))
+      .toBe('Issoufi a joué en colonne 1.');
+  });
+
+  it.each([
+    ['without a nickname', NAMELESS_PLAYERS],
+    ['with an empty nickname', { yellow: { nickname: '', online: true } }],
+    ['without players', undefined],
+  ])('names the opponent by their color %s', (name, players) => {
+    expect(getOpponentMoveLine({ players, seat: 'yellow', columnIndex: 4 }))
+      .toBe('Jaune a joué en colonne 5.');
+  });
+
+  it.each([null, undefined, -1, 1.5, '2', Number.NaN])('writes nothing for the column %s', (columnIndex) => {
+    expect(getOpponentMoveLine({ players: PLAYERS, seat: 'yellow', columnIndex })).toBe('');
   });
 });
 

@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
-  countPlayedTokens, countPlayerTokens, getBoardKey, getCellClassName, getColumnTabIndex,
-  getDroppedCell, getLandingRowIndex, getNextColumnIndex, getNextPlayer, getPlayerColorName,
-  getPluralText, getPositionNumber, getStatusPlayers, getTokensLeft, getTokensPerPlayer, hasOwnKey,
-  isBoardSize, isColumnFull, isDrawableBoard, isGameOver, isGameStatus,
+  countPlayedTokens, countPlayerTokens, findLastMoveCell, getBoardKey, getCellClassName,
+  getColumnTabIndex, getDroppedCell, getLandingRowIndex, getNextColumnIndex, getNextPlayer,
+  getPlayerColorName, getPluralText, getPositionNumber, getStatusPlayers, getTokensLeft,
+  getTokensPerPlayer, hasOwnKey, isBoardSize, isColumnFull, isDrawableBoard, isGameOver,
+  isGameStatus,
 } from './utils.js';
 
 const PLAYERS = ['red', 'yellow'];
@@ -421,6 +422,82 @@ describe('getDroppedCell', () => {
 
     expect(getDroppedCell({ previousBoard, board: [['red', 0], [0, 0]] }))
       .toEqual({ rowIndex: 0, columnIndex: 0 });
+  });
+});
+
+describe('findLastMoveCell', () => {
+  /** The game once yellow played in the last column, on the turn of red. */
+  const AFTER_YELLOW = { ...GAME, board: [['red', 0, 0], ['yellow', 'red', 'yellow']] };
+
+  /** The cell of that token of yellow. */
+  const YELLOW_CELL = { rowIndex: 1, columnIndex: 2 };
+
+  it('finds the token that the other side added', () => {
+    expect(findLastMoveCell({ previousGame: GAME, game: AFTER_YELLOW, seat: 'yellow' }))
+      .toEqual(YELLOW_CELL);
+  });
+
+  it('finds none for a token of the player', () => {
+    expect(findLastMoveCell({ previousGame: GAME, game: AFTER_YELLOW, seat: 'red' })).toBeNull();
+  });
+
+  it('keeps the cell outlined before while the board does not change', () => {
+    expect(findLastMoveCell({
+      previousGame: AFTER_YELLOW, game: { ...AFTER_YELLOW }, seat: 'yellow', previousCell: YELLOW_CELL,
+    })).toEqual(YELLOW_CELL);
+    expect(findLastMoveCell({ previousGame: AFTER_YELLOW, game: AFTER_YELLOW, seat: 'yellow' }))
+      .toBeNull();
+  });
+
+  it('finds none without a game before, such as after a reload', () => {
+    expect(findLastMoveCell({ game: AFTER_YELLOW, seat: 'yellow', previousCell: YELLOW_CELL }))
+      .toBeNull();
+    expect(findLastMoveCell({ previousGame: null, game: AFTER_YELLOW, seat: 'yellow' })).toBeNull();
+  });
+
+  it('finds none once the game is over, where the rings of the line take over', () => {
+    const wonGame = { ...AFTER_YELLOW, state: 'won', winner: 'yellow' };
+
+    expect(findLastMoveCell({ previousGame: GAME, game: wonGame, seat: 'yellow' })).toBeNull();
+    const drawnGame = { ...AFTER_YELLOW, state: 'draw' };
+    expect(findLastMoveCell({
+      previousGame: AFTER_YELLOW, game: drawnGame, seat: 'yellow', previousCell: YELLOW_CELL,
+    })).toBeNull();
+  });
+
+  it('finds none for another game, or a board that changed by more than one token', () => {
+    const emptyGame = { ...GAME, board: [[0, 0, 0], [0, 0, 0]] };
+
+    expect(findLastMoveCell({
+      previousGame: { ...GAME, id: 'other' }, game: AFTER_YELLOW, seat: 'yellow',
+    })).toBeNull();
+    expect(findLastMoveCell({
+      previousGame: emptyGame, game: AFTER_YELLOW, seat: 'yellow', previousCell: YELLOW_CELL,
+    })).toBeNull();
+    expect(findLastMoveCell({
+      previousGame: AFTER_YELLOW, game: emptyGame, seat: 'yellow', previousCell: YELLOW_CELL,
+    })).toBeNull();
+  });
+
+  it('compares games without an id by their boards alone, as an online game', () => {
+    const onlineGame = { state: 'playing', board: GAME.board };
+
+    expect(findLastMoveCell({
+      previousGame: onlineGame, game: { ...onlineGame, board: AFTER_YELLOW.board }, seat: 'yellow',
+    })).toEqual(YELLOW_CELL);
+  });
+
+  it.each([
+    ['no game', undefined],
+    ['a game without a board', { state: 'playing' }],
+    ['a board of another size', { ...GAME, board: [['yellow', 0], [0, 0]] }],
+  ])('finds none for %s', (name, game) => {
+    expect(findLastMoveCell({ previousGame: GAME, game, seat: 'yellow' })).toBeNull();
+  });
+
+  it('finds none for a seat that is no player', () => {
+    expect(findLastMoveCell({ previousGame: GAME, game: AFTER_YELLOW, seat: undefined }))
+      .toBeNull();
   });
 });
 

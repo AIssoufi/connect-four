@@ -510,6 +510,14 @@
   font-weight: 600;
 }
 
+/*
+ * On the turn of the opponent, the line of their last move is empty: the pill of their aim takes its
+ * room, right under the status, so that the board moves as little as it can.
+ */
+.game-status:has(.aim-pill:not([hidden])) .last-move-line:empty {
+  display: none;
+}
+
 .online-game .play-hint-touch:empty {
   display: none;
 }

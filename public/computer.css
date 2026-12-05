@@ -50,21 +50,6 @@
   height: 6px;
 }
 
-/*
- * The line of the computer's last move keeps its room while the game is played, so that the board
- * does not move when it shows, and leaves it to the score once the game is over.
- */
-.computer-move,
-.computer-move:empty {
-  display: block;
-  min-height: 1lh;
-}
-
-[data-state="won"] .computer-move,
-[data-state="draw"] .computer-move {
-  display: none;
-}
-
 /* The score pill takes the place of the line of the winning cells, which screen readers keep. */
 .computer-game #game-detail {
   position: absolute;
