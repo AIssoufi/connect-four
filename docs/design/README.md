@@ -1,13 +1,16 @@
 # Design of the redesign
 
 This folder is the source of truth for the look of the game: the redesign of the local game, the
-rules panel, and online play. The owner validated these screens on 2026-12-03, before any code.
+rules panel, online play, and the game against the computer. The owner validated these screens on
+2026-12-03, before any code, then on 2026-12-05 those of the computer player (21 to 24) and a new
+home page (07).
 
 | File | What it holds |
 | --- | --- |
 | [`screens/`](screens/) | One PNG per screen, the target to match |
 | [`reference/`](reference/) | The same screens as static HTML pages, with the exact values of every color, size and spacing |
 | [`online-play.md`](online-play.md) | The technical proposal for online play, server and client |
+| [`computer-player.md`](computer-player.md) | The technical proposal for playing against the computer |
 | [`roadmap.md`](roadmap.md) | The tickets of the redesign, in order |
 
 Open a page of `reference/` in a browser from the repository: it loads the fonts of
@@ -16,6 +19,22 @@ mockup; the page builds the same look from the tokens and the class names of
 [Tokens](#tokens) and [Components](#components), in `public/` style sheets.
 
 The names in the screens (Issoufi, Karim), the code `7KQ4M2` and the move numbers are examples.
+
+A screen keeps the values of the day it was drawn, and the screens of 2026-12-05 reuse the
+mockups of 2026-12-03. Where a screen differs from this page, this page wins: it follows the
+decisions taken since. The screens still draw:
+
+- the markers of the tokens at 32 % black for the dot and 28 % for the ring, where
+  `--token-marker` and `--token-marker-ring` give 55 %;
+- the dashed circles of the column strip in `#1C2440` or `#2A3456` and the holes without a rim,
+  where both take `--color-board-line` (see [Board](#board));
+- a placeholder GitHub icon that links to the profile of the owner, and none in the header of 23,
+  where every header has the official mark and links to the repository (see
+  [Other pieces](#other-pieces));
+- a home page without « Documentation de l’API » (see
+  [Steps that the screens do not draw](#steps-that-the-screens-do-not-draw));
+- placeholders in `#6B7494`, where [Input](#other-pieces) takes `--color-text-muted`, and the line
+  of the red chip to play in `#FF8FA3` (23), where every chip takes the color of its player.
 
 ## Principles
 
@@ -109,7 +128,7 @@ the screens are yellow because yellow plays next; a red turn uses `rgba(255, 77,
 | Dialog title | display | 28 to 34 px / 700 | « Comment jouer » |
 | Status, mobile | display | 28 px / 700 | « À toi de jouer » |
 | Player name | display | 22 px / 700 (15 px / 700 Inter in mobile chips) | « Jaune » |
-| Card title | display | 20 px / 700 | « À distance » |
+| Card title | display | 18 to 20 px / 700 | « À distance » in the mode list, « Moyen » in a level card |
 | Lead text | body | 16 to 18 px / 400, line height 1.5, secondary color | |
 | Body, buttons | body | 15 px / 600 (700 for primary buttons) | |
 | Small text | body | 13 to 14 px / 400, muted color | « 17 jetons restants » |
@@ -127,9 +146,9 @@ Space Grotesk 700 from each page.
 
 ## Components
 
-Each component is a set of CSS classes, built from the tokens, and a JavaScript module of
-`public/components/` when it needs a script. The screens are modules of `public/screens/`.
-[`online-play.md`](online-play.md) proposes this layout; its ticket records it in a decision.
+Each component is a set of CSS classes, built from the tokens, and a JavaScript module when it
+needs a script. Every module sits at the root of `public/`, beside the entry module of each page,
+with no folder: [`online-play.md`](online-play.md#pages) gives this layout.
 
 ### Board
 
@@ -157,6 +176,13 @@ behavior, its labels and its keyboard stay.
 - **Opponent's aim (online)**: on your screen, while the opponent hovers a column, that column
   shows their token, band and landing ring, exactly as a local hover, and the status adds
   « Karim vise la colonne 3 ». The strip stays disabled for you.
+- **Last move** ([`23`](screens/23-computer-game-mobile.png)): the token that the other side
+  played last, the computer or the online opponent, gets a 2 px dashed outline of `--color-text`
+  at 75 %, 8 % of the cell away from the token, until the next move. Your own tokens never get
+  it, and it goes at the end of the game, where the win rings take over (24). The optional line
+  of the status block says where it went: « L’ordinateur a joué en colonne 5. », online « Karim a
+  joué en colonne 5. ». The hidden line for screen readers stays as it is, so a screen reader
+  hears the move once.
 
 ### Player card
 
@@ -171,8 +197,10 @@ border. It shows a 44 px token, the name, a line of small text, and one of these
 | Online | a 7 px `--color-online` dot and « En ligne » | 11 |
 | Offline | a dashed border, the token at 35 % opacity, « Hors ligne » in muted text | 13 |
 | You (online) | « (toi) » after the name, or « Toi · 17 jetons » | 09, 11 |
+| Computer | named « Ordinateur », a 24 px chip badge at the bottom right of its token (16 px in the mobile chip), its level in the pill (« Moyen ») or in the line of small text (« Moyen · 17 jetons »); the player facing it is « Toi » | 22, 23 |
 
-Local games show a bar of the tokens left (6 px, the player's color, over `--color-border`).
+Local games and games against the computer show a bar of the tokens left (6 px, the player's
+color, over `--color-border`).
 Mobile: two chips side by side, 12 px padding, `--radius-lg`, a 28 px token, the name in 15 px
 and one line of 12 px.
 
@@ -231,6 +259,17 @@ inner outline of today.
   `inputmode="text"`, `maxlength="6"`, `autocapitalize="characters"`, drawn as the tiles; the
   current tile gets a 2 px `--color-text` border and a 4 px ring at 10 %.
 - **Kbd**: 24 to 26 px high, `--radius-xs`, the secondary control look, 12 px / 600.
+- **Mode list** ([`07`](screens/07-home.png)): one link per mode, in a list: a 44 px icon, the
+  title in display 18 px, a line of 14 px in the secondary color, and a chevron. The online mode
+  is raised, as the online card of today: `--color-surface-raised`, a border of `--color-text` at
+  28 % and `--shadow-card-lift`. It replaces the two mode cards of the home page.
+- **Level cards** ([`21`](screens/21-computer-setup.png)): three radio buttons drawn as cards,
+  each with a strength icon of three bars, one, two or three of them lit, its name and a line.
+  The checked card gets a 2 px `--color-text` border, a 4 px ring of `--color-text` at 8 % and a
+  check. They are real `<input type="radio">` in a `<fieldset>` with its `<legend>` (« Niveau »).
+- **Segmented control** ([`21`](screens/21-computer-setup.png)): the same radio buttons in a
+  row, in a `--color-bg` track; the checked one takes the look of the primary button. « Qui
+  commence ? » uses it.
 
 ## Screens
 
@@ -242,7 +281,7 @@ inner outline of today.
 | 04 | [Local draw, mobile](screens/04-local-draw-mobile.png) | local | A full board |
 | 05 | [Error messages](screens/05-error-messages.png) | both | The four banners |
 | 06 | [Board](screens/06-board-component.png) | both | The board alone |
-| 07 | [Home](screens/07-home.png) | both | Mode choice, nickname, code, rules |
+| 07 | [Home](screens/07-home.png) | both | Three modes, nickname, code, rules |
 | 08 | [Join by link, mobile](screens/08-join-by-link-mobile.png) | online | The guest opens the link |
 | 09 | [Invite](screens/09-invite.png) | online | The host waits, with the link and the code |
 | 10 | [Online game, guest](screens/10-online-game-guest-mobile.png) | online | The guest's turn, a token ready to drop |
@@ -256,6 +295,10 @@ inner outline of today.
 | 18 | [Quit confirmation](screens/18-quit-confirm.png) | online | « Quitter la partie ? » |
 | 19 | [Join by code, mobile](screens/19-join-by-code-mobile.png) | online | Typing the code |
 | 20 | [Game unavailable, mobile](screens/20-game-unavailable-mobile.png) | online | A full, finished or expired game |
+| 21 | [Computer setup](screens/21-computer-setup.png) | computer | The level and who starts, over the home page |
+| 22 | [Computer game, desktop](screens/22-computer-game-desktop.png) | computer | The computer thinks |
+| 23 | [Computer game, mobile](screens/23-computer-game-mobile.png) | computer | Your turn, the computer's last move outlined |
+| 24 | [Computer win, mobile](screens/24-computer-loss-mobile.png) | computer | The computer won, the score of the session |
 
 Every page also works at the other width: the desktop pages are fluid down to 360 px, and the
 mobile screens are the phone layout of the same pages.
@@ -284,6 +327,11 @@ mobile screens are the phone layout of the same pages.
 | Opening a link (08) | « Connexion à la partie… » with the three dots, until the server answers |
 | Connection lost on your side | The presence pill turns `--color-warning`: « Reconnexion… »; moves are disabled until it is back |
 | « Nouvelle partie », local | Starts a new game at once, as today: both players are at the same screen |
+| Computer setup (21) | A dialog on desktop, a bottom sheet on mobile. It opens on the last level and the last choice of who starts, kept in `localStorage`: « Moyen » and « Moi » the first time |
+| « Qui commence ? » (21) | The line under it follows the choice: « Tu joueras les rouges. », « Tu joueras les jaunes. » or « Les couleurs seront tirées au sort. » |
+| The computer's move (22) | Its token drops no sooner than 500 ms after the player's token has landed |
+| End of a game against the computer (24) | « Tu as gagné », « L’ordinateur a gagné » or « Match nul »; « Prendre ma revanche » after a loss and « Rejouer » otherwise, with the same level and the same choice of who starts (« Au hasard » draws again) |
+| Score against the computer (24) | Per level, for the session, in `sessionStorage` |
 
 ### Motion
 
@@ -304,6 +352,7 @@ text in its final words. A few rules:
 - « tu » to the player, as in the screens.
 - The typographic apostrophe `’` and a non-breaking space before `:`, `?` and `!`.
 - The names of the players replace the colors in online games: « Au tour de Karim ». Local
-  games keep « Au tour de jaune ».
+  games keep « Au tour de jaune ». A game against the computer names its players « Toi » and
+  « Ordinateur »: « À toi de jouer », « L’ordinateur réfléchit ».
 - A nickname is optional, 1 to 20 characters, trimmed; without one, a player is named after
   their color (« Rouge », « Jaune »).

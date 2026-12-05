@@ -21,16 +21,18 @@ step:
 
 | Path | File | Screens |
 | --- | --- | --- |
-| `/` | `public/index.html` | 07 home, 14 and 15 rules |
+| `/` | `public/index.html` | 07 home, 14 and 15 rules, 21 computer setup |
 | `/local` | `public/local.html` | 01 to 05, the local game |
 | `/online/new` | `public/play.html`, served by the Worker | 09 invite (it creates the game when it opens) |
 | `/code` | `public/code.html` | 19 join by code |
 | `/p/{code}` | `public/play.html`, served by the Worker | 08 join, 09 invite, 10 to 13, 16 to 18, 20 |
+| `/computer` | `public/computer.html` | 22 to 24, the game against the computer, and 21 when « Changer de niveau » opens the setup ([computer-player.md](computer-player.md)) |
 
-Workers Static Assets serves `index.html` at `/`, `local.html` at `/local` and `code.html` at
-`/code` by itself, as decision 0014 records. `/online/new` and `/p/{code}` have no file of their
-own: the Worker answers both with `play.html`, through an `ASSETS` binding (`"binding": "ASSETS"`
-in the `assets` block of `wrangler.jsonc`), as decision 0013 records.
+Workers Static Assets serves `index.html` at `/`, `local.html` at `/local`, `code.html` at
+`/code` and `computer.html` at `/computer` by itself, as decision 0014 records for the first
+three. `/online/new` and `/p/{code}` have no file of their own: the Worker answers both with
+`play.html`, through an `ASSETS` binding (`"binding": "ASSETS"` in the `assets` block of
+`wrangler.jsonc`), as decision 0013 records.
 `play.html` reads the path: at `/online/new` it creates the game, then replaces the address with
 `/p/{code}`, so a reload finds the game instead of creating another one; at `/p/{code}` it reads
 the code.
@@ -39,19 +41,20 @@ the code.
 the new pages, and the `404` page links to `/` and `/local`.
 
 The scripts keep the layout of decision 0010 (ES modules, no bundler). The page of online games
-([#158](https://github.com/AIssoufi/connect-four/issues/158)) adds its modules beside the others,
-`play.js` as its entry; the home page
-([#159](https://github.com/AIssoufi/connect-four/issues/159)) may move them into folders once
-there are several pages:
+([#158](https://github.com/AIssoufi/connect-four/issues/158)) added its modules beside the
+others, `play.js` as its entry, and the home page
+([#159](https://github.com/AIssoufi/connect-four/issues/159)) kept that layout rather than the
+folders first proposed here: every file sits at the root of `public/`, and the game against the
+computer adds its own the same way.
 
 ```text
 public/
   tokens.css, style.css         the tokens, then the shared rules
-  online.css                    the views of play.html
+  home.css, online.css, ...     the rules of one page or one dialog
   fonts/                        the self-hosted fonts
-  components/                   board, player card, banner, dialog, button helpers
-  screens/                      one module per page: home, local, code, play
-  api.js, constants.js, ...     as today
+  index.html, local.html, ...   the pages
+  home.js, main.js, play.js...  the entry module of each page, main.js for the local game
+  board.js, status.js, ...      the modules that the pages share
 ```
 
 ## Short codes and online games
