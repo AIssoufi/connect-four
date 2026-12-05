@@ -15,8 +15,9 @@ Every ticket also meets these, so they are not repeated below:
 - `pnpm lint` and `pnpm test` pass, with tests for the new behavior.
 - A choice with alternatives gets its record in `docs/decisions/`, and a change of the stack its
   step in `docs/evolution.md`, with figures.
-- The README keeps the structure of `readme-target.md`; the ticket updates the
-  sections it changes.
+- The README keeps the structure that ticket 8 gave it, as
+  [docs/ai-workflow/design.md](../ai-workflow/design.md#the-readme) says; the ticket updates the
+  sections it changes. Tickets 1 to 8 followed `readme-target.md`, which ticket 8 removed.
 
 ## 1. Restyle the local game
 
@@ -126,3 +127,40 @@ Priority P2. Depends on 5, and on 6 and 7 for its pictures.
   same game, under 5 MB. Images at 2× for sharp screens, compressed.
 - The content that leaves the README moves, unchanged in substance, to `docs/api.md`,
   `docs/development.md` and `docs/deployment.md`; the links that pointed to its sections follow.
+
+## 9. Play against the computer
+
+Priority P1. Screens 21 to 24. Depends on 1 to 5, which shipped. Its technical proposal is
+[computer-player.md](computer-player.md).
+
+The server and the API do not change: a game against the computer is a local game of the current
+API, and the page plays its second player.
+
+- The setup (21): the level cards « Facile », « Moyen » and « Difficile », and « Qui commence ? »
+  with « Moi », « L'ordinateur » and « Au hasard ». A dialog on desktop and a bottom sheet on
+  mobile, which remembers the last choice in `localStorage`. « Changer de niveau » opens it from
+  the game.
+- `public/computer.html` at `/computer?level=moyen&first=me`: a reload keeps the settings and
+  starts a new game.
+- The search: a pure module, `public/computer-search.js`, run by a module Web Worker,
+  `public/computer-worker.js`, so the page never freezes. Bitboards, negamax with alpha-beta
+  pruning, a transposition table, and iterative deepening under a time budget. The three levels
+  are constants of `public/constants.js`, and `public/_headers` writes out `worker-src 'self'`.
+- The computer's moves go through `POST /game/{gameId}/play` with its color, no sooner than
+  500 ms after the player's token has landed. The page stops the worker of a game that it leaves.
+- The game (22, 23): « L'ordinateur réfléchit », the player card of the computer, and the outline
+  of its last move with « L'ordinateur a joué en colonne 5. ».
+- The end (24): « Tu as gagné », « L'ordinateur a gagné » or « Match nul », « Prendre ma
+  revanche » or « Rejouer », and the score of the session, per level.
+- The tests: the search without a browser, a match of 20 games that « Difficile » wins at least
+  18 times against « Facile », and the page in jsdom with a fake worker.
+
+Three tickets follow this one and depend on it:
+
+- the mode list of the home page (07), with its pill and its lead text:
+  [#189](https://github.com/AIssoufi/connect-four/issues/189);
+- the outline of the online opponent's last move:
+  [#190](https://github.com/AIssoufi/connect-four/issues/190);
+- the README, its tagline, a bullet in *What it does* and one in *How it is built*, and its
+  pictures of the home page, once the two others shipped:
+  [#191](https://github.com/AIssoufi/connect-four/issues/191).

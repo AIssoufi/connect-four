@@ -1,0 +1,135 @@
+# Playing against the computer: technical proposal
+
+A proposal for ticket 9 of [roadmap.md](roadmap.md), from screens 21 to 24. The ticket records
+the decision in `docs/decisions/` with the options it turned down, and updates this page where it
+finds a better way.
+
+## Where the computer thinks
+
+In the browser of the player, never in the Worker:
+
+- The Workers Free plan gives a request about 10 ms of CPU time: too little for the medium and
+  hard levels, which search for up to a second.
+- In the browser, the search costs the site nothing and can take its time.
+
+The game itself stays a local game of the current API. The page plays the computer's moves with
+`POST /game/{gameId}/play` and the computer's color, as it plays the second player of a local game
+today. The server keeps checking every move, and the API does not change.
+
+## The search
+
+`app/engine.js` is CommonJS and written for clarity, not speed, so the computer gets its own
+modules in `public/`, beside the others and with no dependency:
+
+- **`public/computer-search.js`**: a pure ES module. The board as two bitboards, one per player,
+  in 49 bits (7 columns of 6 cells and a sentinel bit), in `BigInt` or in two 32-bit halves,
+  whichever the ticket measures faster. Negamax with alpha-beta pruning, the center columns tried
+  first, a transposition table, and iterative deepening under a time budget.
+- **`public/computer-worker.js`**: a module Web Worker that receives the board, the color to play
+  and the level, and answers with a column. The page never freezes while the computer thinks.
+- The page converts the board of the API (`GET /game/{gameId}/status`) to the bitboards, so the
+  search never trusts its own copy of the game.
+
+The Content-Security-Policy needs `worker-src 'self'` for the Web Worker, written out in
+`public/_headers`.
+
+## Levels
+
+| Level | Search | Character |
+| --- | --- | --- |
+| Facile | 2 plies, then a random move among those that do not lose at once, 1 time in 3 | Wins when you leave a threat open, and lets you win often |
+| Moyen | 6 plies | Blocks every threat it can see and builds its own |
+| Difficile | iterative deepening for 900 ms, at least 10 plies | Strong; never called « imbattable » on screen |
+
+- The tokens keep the contrast of `public/tokens.css`: where the screens 21 to 24 draw lighter
+  markers or board lines than the tokens decided since (`--token-marker`, `--color-board-line`),
+  the tokens win.
+- The evaluation counts the windows of four cells that a player can still fill, weighted by how
+  many of them the player already holds, and favors the center column.
+- Among moves of the same score, the computer picks one at random, so two games never repeat move
+  for move.
+- The levels are constants of `public/constants.js`, so a later tuning changes one place.
+
+## The game
+
+- **Page**: `public/computer.html` at `/computer?level=moyen&first=me`, with `first` one of
+  `me`, `computer` or `random`. The setup of screen 21 opens this address; a reload keeps the
+  settings and starts a new game.
+- **Who starts**: « Moi », « L'ordinateur » or « Au hasard ». The one who starts plays red, as in
+  every game. « Prendre ma revanche » and « Rejouer » keep the same choice; « Au hasard » draws
+  again.
+- **Timing**: the computer's token drops no sooner than 500 ms after the player's token has
+  landed. Without that pause, the computer seems to play before the player saw their own move.
+- **Last move**: the page marks the computer's last token and says its column in the status, as
+  [README.md](README.md#board) describes.
+- **New game or leaving**: the page stops the worker of a game it leaves (`worker.terminate()`),
+  so a late answer never plays in a new game.
+- **Score**: per level, in `sessionStorage`.
+
+## Tests
+
+- `computer-search.js` in Vitest, with no browser: it wins in one move when it can, blocks a win in one,
+  sees a win in three at the medium level, never plays a full column, and answers within its time
+  budget on an empty board and on a busy one.
+- A match of 20 games between the hard and the easy level that the hard level wins at least
+  18 times, so a regression of the search fails the CI. A fixed random seed keeps it repeatable.
+- The page in jsdom with a fake worker: the thinking state, the 500 ms pause, the computer's move
+  sent to the API with its color, and a new game during a search.
+
+## What this adds to the other documents
+
+The ticket that brings these screens into the repository applies these changes, in its own words
+where the documents moved on since 2026-12-05.
+
+**`docs/design/README.md`**
+
+- In the table of files: `computer-player.md`, the technical proposal for playing against the
+  computer.
+- **Board**: a **last move** outline. The token played last by the other side, the computer or
+  the online opponent, gets a 2 px dashed outline of `--color-text` at 75 %, offset by 8 % of the
+  cell, until the next move (screen 23). The visible status line says where it went:
+  « L'ordinateur a joué en colonne 5. »; the line for screen readers stays as it is.
+- **Player card**, a state **Computer**: named « Ordinateur », a 24 px chip badge at the bottom
+  right of its token (16 px on mobile), its level in the pill or in the small text (22, 23).
+- **Other pieces**:
+  - **Mode list** (07): one link per mode, a 44 px icon, a title in display 18 px, a line of
+    14 px and a chevron. The online mode is raised (`--color-surface-raised`, a 28 %
+    `--color-text` border, the card shadow). It replaces the two mode cards of the home page.
+  - **Level cards** (21): three radio buttons drawn as cards, with a strength icon of three bars
+    (1, 2 or 3 lit). The checked card gets a 2 px `--color-text` border, a 4 px ring at 8 % and a
+    check. Real `<input type="radio">` in a `<fieldset>` with its `<legend>`.
+  - **Segmented control** (21): the same radio buttons in a row inside a `--color-bg` track; the
+    checked one takes the primary look.
+- **Screens**: 07 becomes « Three modes, nickname, code, rules »; add 21 to 24 (computer setup,
+  computer game on desktop while it thinks, computer game on mobile on your turn, computer win on
+  mobile).
+- **Steps that the screens do not draw**: the setup remembers the last level and who started in
+  `localStorage` (« Moyen » and « Moi » the first time), as a dialog on desktop and a bottom sheet
+  on mobile; the line under « Qui commence ? » follows the choice (« Tu joueras les rouges. »,
+  « Tu joueras les jaunes. », « Les couleurs seront tirées au sort. »); the 500 ms pause; the end
+  texts « Tu as gagné », « L'ordinateur a gagné », « Match nul », with « Prendre ma revanche »
+  after a loss and « Rejouer » otherwise; the score of the session per level in
+  `sessionStorage`.
+
+**Home page (07)**: the pill becomes « Nouveau : à distance et contre l'ordinateur », the lead
+text « Jouez contre l'ordinateur, à deux sur le même écran, ou envoyez un lien à un ami. », and
+the mode list takes the place of the two cards, in this order: « À distance », « Contre
+l'ordinateur », « Sur cet écran ».
+
+**`docs/design/online-play.md`**: a row in the table of pages, `/computer`, `public/computer.html`,
+screens 22 to 24.
+
+**`docs/design/roadmap.md`**: a ticket 9, « Play against the computer », priority P1, screens 21
+to 24 and the computer row of 07, with the content of this page.
+
+**`README.md`**, in its sections as they are:
+
+- The tagline: « Connect Four in the browser: against the computer, on one screen, or with a
+  friend online in real time. »
+- **What it does**, first bullet: « **Play against the computer**, at three levels. It searches in
+  a Web Worker, so the page never freezes while it thinks. »
+- **How it is built**, a bullet: « **The computer thinks in the browser.** A negamax search with
+  alpha-beta pruning on bitboards, in a Web Worker, plays its moves through the same API as a
+  second player, so the server still checks each one and the free plan's CPU limit never
+  applies. »
+- Its pictures, taken again where the home page shows.
