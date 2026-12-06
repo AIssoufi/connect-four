@@ -3,7 +3,10 @@
 [Reviews and quality][reviews-and-quality] describes the two reviewers, the check of the
 master and the auditor. In this repository:
 
-- **Conventions reviewer**: checks every change against the shared skills and rules.
+- **Conventions reviewer**: checks every change against the shared skills and rules. It refuses a
+  pull request that switches a check off, or adds an exception to stylelint or to the tests,
+  that the owner did not ask for: see
+  [Design and code stay the same](design.md#design-and-code-stay-the-same).
 - **Visual tester**: runs the game with `pnpm dev` (`wrangler dev`) and opens the URL that its
   `Ready on` line prints: <http://localhost:8787>, or another free port when another worktree
   holds 8787. It checks the page and the API docs at four widths. It is skipped when a change
