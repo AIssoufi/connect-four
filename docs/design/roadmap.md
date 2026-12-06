@@ -181,7 +181,7 @@ what each decision asks. Five tickets, in this order; each names the decisions i
 
 ### 10.1 The tokens of the design system
 
-C2, C3, J1, M5, M6, and C5, C6, M7, M8, S1, S2, C7, M9, J4, S3 from [the questions
+C2, C3, J1, M5, M6, and C5, C6, M7, M8, S1, S2, C7, M9, J4, S3, M10 from [the questions
 document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM) (in French). C1 and T14 land here too,
 since the rule of stylelint refuses what they remove.
 
@@ -201,9 +201,11 @@ since the rule of stylelint refuses what they remove.
   included (C5, C7). No presence dot glows,
   « En ligne » included (C6). The home title takes `--text-3xl` up to 959 px wide, then
   `--text-4xl` from 960 px (M8).
-- On hover and keyboard focus, each row of the mode list rises one level of background and its
-  chevron slides `--space-1` to the right, but stays still under reduced motion (M9). Every icon
-  box of the list takes `--color-surface-accent`, as screen 07 draws it.
+- On hover and keyboard focus, the two flat rows of the mode list take `--color-surface-raised`,
+  and the border of the online row goes from `--alpha-line` to `--alpha-dash`; every chevron
+  slides `--space-1` to the right, but stays still under reduced motion (M9, M10). Every icon box
+  of the list takes `--color-surface-accent`, as screen 07 draws it, and that color never fills a
+  row.
 - **stylelint** joins `pnpm run lint`, with a rule of the project, `connect-four/design-tokens`:
   in `public/*.css`, outside `public/tokens.css`, a `color`, `background`, `border-color`,
   `outline-color`, `fill`, `stroke`, `box-shadow`, `font-size`, `border-radius`, `gap`, `padding`,

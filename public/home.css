@@ -79,7 +79,7 @@
     background-color var(--motion-fast) ease-out;
 }
 
-/* On hover and keyboard focus, a row rises one level of background (M9). */
+/* On hover and keyboard focus, a flat row rises one level of background (M9). */
 .mode-row:hover,
 .mode-row:focus-visible {
   border-color: var(--color-border-strong);
@@ -92,10 +92,11 @@
   box-shadow: var(--shadow-card-lift);
 }
 
+/* The raised row keeps its background: --color-surface-accent never fills a row (M10). */
 .mode-row-raised:hover,
 .mode-row-raised:focus-visible {
-  border-color: color-mix(in srgb, var(--color-text) var(--alpha-line), transparent);
-  background: var(--color-surface-accent);
+  border-color: color-mix(in srgb, var(--color-text) var(--alpha-dash), transparent);
+  background: var(--color-surface-raised);
 }
 
 .mode-icon {

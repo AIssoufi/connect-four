@@ -264,12 +264,12 @@ inner outline of today.
   « Contre l’ordinateur », « Sur cet écran » (T13). Each has a 44 px icon in a
   `--color-surface-accent` box, the title in display `--text-lg`, a line of `--text-sm` in the
   secondary color, and a chevron. The online mode is raised: `--color-surface-raised`, a border of
-  `--color-text` at `--alpha-line` and `--shadow-card-lift`. No « Nouveau » badge (T14). On hover
-  and keyboard focus, a row rises one level of background: the two flat rows take
-  `--color-surface-raised` and a `--color-border-strong` border, the raised row
-  `--color-surface-accent` and keeps its border at `--alpha-line`. The chevron of every row slides
-  `--space-1` to the right over `--motion-fast`, and stays still under reduced motion; the focus
-  keeps its outline (M9).
+  `--color-text` at `--alpha-line` and `--shadow-card-lift`. No « Nouveau » badge (T14). Hover and
+  keyboard focus: the two flat rows take `--color-surface-raised` and a `--color-border-strong`
+  border; the online row keeps `--color-surface-raised` and its `--color-text` border goes from
+  `--alpha-line` to `--alpha-dash`. On all three, the chevron slides `--space-1` to the right, not
+  under reduced motion. The icon box stays `--color-surface-accent` in every state: that color
+  never fills a row (M9, M10).
 - **Level cards** ([`21`](screens/21-computer-setup.png)): three radio buttons drawn as cards,
   each with a strength icon of three bars, one, two or three of them lit, its name and a line.
   The checked card takes `--color-surface-accent`, a 2 px `--color-text` border, a ring of
