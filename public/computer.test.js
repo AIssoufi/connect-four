@@ -276,7 +276,7 @@ describe('the turn of the computer', () => {
     ]);
     expect(getText(SELECTORS.status)).toBe('À toi de jouer');
     expect(getText(COMPUTER_SELECTORS.lastMoveLine)).toBe('L’ordinateur a joué en colonne 5.');
-    expect(getText(SELECTORS.lastMove)).toBe('L’ordinateur a joué colonne 5, ligne 6.');
+    expect(getText(SELECTORS.lastMove)).toBe('L’ordinateur a joué en colonne 5, ligne 6.');
     expect(getOutlinedCells().map((cellElem) => [cellElem.dataset.row, cellElem.dataset.column]))
       .toEqual([['5', '4']]);
     expect(getPicker(0).getAttribute('aria-disabled')).toBe('false');
@@ -290,7 +290,7 @@ describe('the turn of the computer', () => {
 
     expect(getOutlinedCells()).toEqual([]);
     expect(getText(COMPUTER_SELECTORS.lastMoveLine)).toBe('');
-    expect(getText(SELECTORS.lastMove)).toBe('Tu as joué colonne 1, ligne 6.');
+    expect(getText(SELECTORS.lastMove)).toBe('Tu as joué en colonne 1, ligne 6.');
   });
 
   it('sends nothing for a click on its turn', async () => {
@@ -368,14 +368,14 @@ describe('a new game', () => {
 });
 
 describe('the end of a game', () => {
-  it('offers a revenge once the computer won, and counts the score of the session', async () => {
+  it('offers « Rejouer » once the computer won (T6), and counts the score of the session', async () => {
     await loadPage({ search: '?level=moyen&first=me', game: gameAfter('010101') });
     await playColumn({ columnIndex: 5, game: gameAfter('0101015') });
     await letComputerPlay({ columnIndex: 1, game: gameAfter('01010151', YELLOW_COLUMN_WIN) });
 
     expect(getText(SELECTORS.status)).toBe('L’ordinateur a gagné');
     expect(getText(SELECTORS.moveNumber)).toBe('Partie terminée · Niveau moyen');
-    expect(getText(COMPUTER_SELECTORS.replayLabel)).toBe('Prendre ma revanche');
+    expect(getText(SELECTORS.replayButton).trim()).toBe('Rejouer');
     expect(getOutlinedCells()).toEqual([]);
     expect(getText(COMPUTER_SELECTORS.lastMoveLine)).toBe('');
     const pillElem = document.querySelector(COMPUTER_SELECTORS.scorePill);
@@ -394,7 +394,7 @@ describe('the end of a game', () => {
     await playColumn({ columnIndex: 0, game: gameAfter('0101010', RED_COLUMN_WIN) });
 
     expect(getText(SELECTORS.status)).toBe('Tu as gagné');
-    expect(getText(COMPUTER_SELECTORS.replayLabel)).toBe('Rejouer');
+    expect(getText(SELECTORS.replayButton).trim()).toBe('Rejouer');
     expect(getText(COMPUTER_SELECTORS.scoreValue)).toBe('1\u00a0: 0');
 
     fetchGame.mockResolvedValueOnce(gameResponse({ ...gameAfter(''), id: 'def' }));
@@ -443,7 +443,7 @@ describe('a touch screen', () => {
     await loadPage({ search: '?level=moyen&first=me', game: gameAfter('') });
 
     expect(getText(COMPUTER_SELECTORS.touchHint))
-      .toBe('Touche une colonne, puis touche-la encore pour lâcher ton jeton.');
+      .toBe('Touche une colonne pour viser, puis touche-la encore pour jouer.');
 
     tap(2);
     await settle();
@@ -457,7 +457,7 @@ describe('a touch screen', () => {
 
     expect(getSentMoves()).toEqual([{ playerId: 'red', column: 3 }]);
     expect(getText(COMPUTER_SELECTORS.touchHint))
-      .toBe('Touche une colonne, puis touche-la encore pour lâcher ton jeton.');
+      .toBe('Touche une colonne pour viser, puis touche-la encore pour jouer.');
   });
 
   it('aims at another column with a tap on it', async () => {

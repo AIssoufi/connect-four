@@ -2,12 +2,26 @@
 
 [Back to the README](../README.md)
 
+- [Online](#online)
 - [Against the computer](#against-the-computer)
 - [On one screen](#on-one-screen)
-- [Online](#online)
 - [Rules and help](#rules-and-help)
 - [Accessibility](#accessibility)
 - [On a phone](#on-a-phone)
+
+## Online
+
+<table>
+  <tr>
+    <td><img src="readme/features/invite.png" alt="The invitation with the link to share and the code"></td>
+    <td width="30%"><img src="readme/features/join.png" alt="The invitation opened on a phone"></td>
+  </tr>
+</table>
+
+- **A link or a 6 character code.** No account; a nickname if you want one.
+- **Live.** Each move shows on both screens, and you see the column your opponent is aiming at.
+- **Lost connection?** The game waits, and the same link brings you back to your seat.
+- **Rematch** with the colors swapped and the score kept; **quit** and the other player wins by forfeit.
 
 ## Against the computer
 
@@ -25,20 +39,6 @@
 - **Preview before you play**, with a mouse or the keyboard: the token waits above the column and a ring marks the cell where it will land.
 - **The winning line lights up**, the other tokens fade.
 - **One click for a new game.**
-
-## Online
-
-<table>
-  <tr>
-    <td><img src="readme/features/invite.png" alt="The invitation with the link to share and the code"></td>
-    <td width="30%"><img src="readme/features/join.png" alt="The invitation opened on a phone"></td>
-  </tr>
-</table>
-
-- **A link or a 6 character code.** No account; a nickname if you want one.
-- **Live.** Each move shows on both screens, and you see the column your opponent is aiming at.
-- **Lost connection?** The game waits, and the same link brings you back to your seat.
-- **Rematch** with the colors swapped and the score kept; **quit** and the other player wins by forfeit.
 
 ## Rules and help
 

@@ -407,7 +407,7 @@ describe('a visitor of the link of a game', () => {
     expect(fetchApi).toHaveBeenCalledWith(`/online/${CODE}`, undefined);
     expect(getView()).toBe('join');
     expect(getText('#join-title')).toBe('Issoufi t’invite à une partie');
-    expect(getText('#join-detail')).toBe('Tu joueras les jetons jaunes. Issoufi commence avec les rouges.');
+    expect(getText('#join-detail')).toBe('Tu joueras les jaunes. Issoufi commence avec les rouges.');
     expect(getText('#join-host-name')).toBe('Issoufi');
     expect(getText('#join-host-presence')).toBe('En ligne');
     expect(document.querySelector('#nickname').value).toBe('Karim');
@@ -698,7 +698,7 @@ describe('the game of a seat', () => {
     }));
 
     const moveElem = document.querySelector(SELECTORS.lastMove);
-    expect(getText(SELECTORS.lastMove)).toBe('Issoufi a joué colonne 1, ligne 2.');
+    expect(getText(SELECTORS.lastMove)).toBe('Issoufi a joué en colonne 1, ligne 2.');
     expect(getText(SELECTORS.status)).toBe('À toi de jouer');
     expect(document.querySelector('[aria-live]').contains(moveElem)).toBe(true);
     expect(moveElem.classList.contains('visually-hidden')).toBe(true);
@@ -711,7 +711,7 @@ describe('the game of a seat', () => {
       you: 'red', board: [[0, 0, 0], [0, 'red', 0]], lastPlayerWhoPlayed: 'red',
     }));
 
-    expect(getText(SELECTORS.lastMove)).toBe('Tu as joué colonne 2, ligne 2.');
+    expect(getText(SELECTORS.lastMove)).toBe('Tu as joué en colonne 2, ligne 2.');
   });
 
   it('does not repeat a move when only the presence of the opponent changes', async () => {
@@ -731,7 +731,7 @@ describe('the game of a seat', () => {
     await Promise.resolve();
 
     expect(records).toEqual([]);
-    expect(getText(SELECTORS.lastMove)).toBe('Tu as joué colonne 1, ligne 2.');
+    expect(getText(SELECTORS.lastMove)).toBe('Tu as joué en colonne 1, ligne 2.');
   });
 
   it('ignores an aim that is not the one of the opponent', async () => {
@@ -822,7 +822,7 @@ describe('the last move of the opponent', () => {
     await loadAfterYellowMove();
     const lineElem = document.querySelector(MOVE_LINE);
 
-    expect(getText(SELECTORS.lastMove)).toBe('Karim a joué colonne 3, ligne 2.');
+    expect(getText(SELECTORS.lastMove)).toBe('Karim a joué en colonne 3, ligne 2.');
     expect(lineElem.getAttribute('aria-hidden')).toBe('true');
     expect(lineElem.closest('[aria-live], [role="status"], [role="alert"]')).toBeNull();
   });
@@ -836,7 +836,7 @@ describe('the last move of the opponent', () => {
 
     expect(getOutlinedCells()).toEqual([]);
     expect(getText(MOVE_LINE)).toBe('');
-    expect(getText(SELECTORS.lastMove)).toBe('Tu as joué colonne 2, ligne 2.');
+    expect(getText(SELECTORS.lastMove)).toBe('Tu as joué en colonne 2, ligne 2.');
   });
 
   it('keeps the aim of the opponent on their turn, with no line of a move', async () => {
@@ -1015,14 +1015,17 @@ describe('an opponent who leaves', () => {
     socket.receive(buildState({ you: 'red', players: GUEST_AWAY }));
 
     expect(getText(SELECTORS.status)).toBe('À toi de jouer');
-    expect(getText('#connection-pill')).toBe('Connexion interrompue');
+    expect(getText('#connection-pill')).toBe('Karim hors ligne');
     expect(document.querySelector('#player-yellow').classList.contains('is-offline')).toBe(true);
     const dialogElem = document.querySelector('#opponent-dialog');
     vi.advanceTimersByTime(OPPONENT_LEFT_DIALOG_DELAY_MS - 1);
     expect(dialogElem.hasAttribute('open')).toBe(false);
     vi.advanceTimersByTime(1);
     expect(dialogElem.hasAttribute('open')).toBe(true);
-    expect(getText('#opponent-dialog-title')).toBe('Karim s’est déconnecté');
+    expect(getText('#opponent-dialog-title')).toBe('Karim a perdu la connexion');
+    expect(getText('#opponent-dialog-text')).toBe(
+      'La partie est sauvegardée. Karim peut revenir avec le même lien, et vous reprendrez là où vous en étiez.',
+    );
 
     socket.receive(buildState({ you: 'red' }));
 
@@ -1050,7 +1053,7 @@ describe('an opponent who leaves', () => {
       you: 'red', players: GUEST_AWAY, board: BOARD_AFTER_RED_MOVE, lastPlayerWhoPlayed: 'red',
     }));
 
-    expect(getText(SELECTORS.status)).toBe('En attente de Karim');
+    expect(getText(SELECTORS.status)).toBe('En attente de Karim…');
   });
 
   it('copies the link again from the dialog', async () => {
@@ -1419,7 +1422,7 @@ describe('quitting a game', () => {
     expect(dialogElem.hasAttribute('open')).toBe(true);
     expect(getText('#quit-dialog-title')).toBe('Quitter la partie\u00a0?');
     expect(getText('#quit-dialog-text'))
-      .toBe('Karim sera prévenu et gagnera par abandon. Cette partie ne pourra pas reprendre.');
+      .toBe('Karim gagnera la partie par abandon. Elle ne pourra pas reprendre.');
 
     document.querySelector('#stay-in-game').click();
 
@@ -1457,7 +1460,7 @@ describe('quitting a game', () => {
 
     openQuitDialog();
 
-    expect(getText('#quit-dialog-text')).toMatch(/^Jaune sera prévenu/);
+    expect(getText('#quit-dialog-text')).toMatch(/^Jaune gagnera la partie par abandon/);
   });
 
   it('quits with « Quitter »: sends the quit, forgets the seat, and lets the link lead home', async () => {
@@ -1537,7 +1540,7 @@ describe('quitting a game', () => {
 
     expect(getText('#move-number')).toBe('Partie terminée');
     expect(getText(SELECTORS.status)).toBe('Karim a quitté la partie');
-    expect(getText('#game-detail')).toBe('Tu gagnes par abandon. La victoire compte dans votre score.');
+    expect(getText('#game-detail')).toBe('Tu gagnes par abandon. La victoire compte dans ton score.');
     expect(document.body.getAttribute('data-end-reason')).toBe('forfeit');
     expect(document.body.dataset.result).toBe('win');
     expect(document.querySelector('#forfeit-icon').classList.contains('red-player')).toBe(true);

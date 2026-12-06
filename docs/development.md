@@ -115,8 +115,8 @@ it.
   one, so two games rarely repeat.
 - The server checks each move of the computer as the move of a second player: for the API, a
   game against the computer is a local game.
-- The end shows the winner, « Prendre ma revanche » after a loss or « Rejouer », and the score
-  of the session at that level, which the browser forgets when the tab closes.
+- The end shows the winner, « Rejouer », and the score of the session at that level, which the
+  browser forgets when the tab closes.
 - On a touch screen, a first tap aims at a column and a second one drops the token.
 
 ## Stack
@@ -274,6 +274,10 @@ does not take yet: each one says when to remove it.
 - the header of every page (`public/header.test.js`): it reads every HTML page of `public/` and
   the page not found, and fails on a page without the common header, or whose header shows its
   items in another order than `docs/design/README.md` gives;
+- the texts of the game (`public/copy.test.js`): it reads every string of `public/constants.js`,
+  `public/online-constants.js` and `public/computer-constants.js`, and the texts and labels of
+  every page, and fails on a text that says « vous » to the player, writes `'` or a plain space
+  before `:` `?` `!` `;`, or uses a word of the « Not » column of `docs/design/copy-guide.md`;
 - the page scripts (`public/main.test.js`, `public/play.test.js`, `public/home.test.js`,
   `public/code.test.js`, `public/not-found.test.js`), each run on the elements of its page in a
   [jsdom](https://github.com/jsdom/jsdom) document with a fake `fetch`;

@@ -250,11 +250,20 @@ until the designer decides. Screens 01 to 26.
 
 ### 10.3 The texts
 
-T1 to T15. All screens.
+T1 to T15, and T17 from [the questions
+document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM) (in French), whose proposal applies
+until the designer decides. All screens.
 
 - Every text follows [`copy-guide.md`](copy-guide.md): « tu » everywhere, links and the 18
   messages included, `’`, the non-breaking spaces, the neutral words for the opponent, one word
-  for each thing, the fixed lines of its table.
+  for each thing, the fixed lines of its table. The picture of the link previews,
+  `public/link-preview.png`, takes the new title and text of the home page.
+- The texts that a screen draws take its words: the invitation (09), the joining player (08),
+  the opponent offline (13), the quit dialog (18) and the goal of the rules (14).
+- The names that screen readers hear on the cards say « victoire », the word of the pill, rather
+  than « gagnant » (T17).
+- The line under the board of the local game and step 1 of the rules wait for 10.5, which makes
+  a tap aim: until then, the local game plays on the first tap and says so.
 - The mode list and the home text take one order: « À distance », « Contre l’ordinateur »,
   « Sur cet écran » (T13). The badge « Nouveau » goes (T14).
 - **The copy test**, `public/copy.test.js`: it reads every string of `public/constants.js` and

@@ -11,9 +11,9 @@ const NOT_FOUND_PAGE = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Cette page de Puissance 4 n'existe pas.">
+  <meta name="description" content="Cette page de Puissance 4 n’existe pas.">
   <meta name="robots" content="noindex">
-  <title>Page introuvable - Puissance 4</title>
+  <title>Puissance 4 · Page introuvable</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" type="text/css" href="/tokens.css">
   <link rel="stylesheet" type="text/css" href="/style.css">

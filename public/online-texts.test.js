@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   getCodeLabel, getConnectionTexts, getForfeitTexts, getInviteLink, getJoinTexts,
   getOnlineMoveText, getOnlinePlayerCardTexts, getQuitDialogText, isForfeit,
-  getOnlineStatusText, getOpponentAimText, getOpponentLeftTitle, getOpponentMoveLine,
+  getOnlineStatusText, getOpponentAimText, getOpponentLeftTexts, getOpponentMoveLine,
   getOpponentSeat, getSeatName,
   getRematchDeclinedMessage, getRematchOffer, getRematchTexts, getRoundResult, getScoreTexts,
   getShownLink, getTouchAimHint, isScoreShown, isSeatOnline,
@@ -67,22 +67,22 @@ describe('getOnlineMoveText', () => {
   it('names the opponent by their nickname, then the column and the row', () => {
     expect(getOnlineMoveText({
       board: BOARD, rowIndex: 1, columnIndex: 0, you: 'yellow', players: PLAYERS,
-    })).toBe('Issoufi a joué colonne 1, ligne 2.');
+    })).toBe('Issoufi a joué en colonne 1, ligne 2.');
   });
 
   it('tells the player their own move', () => {
     expect(getOnlineMoveText({
       board: BOARD, rowIndex: 1, columnIndex: 2, you: 'yellow', players: PLAYERS,
-    })).toBe('Tu as joué colonne 3, ligne 2.');
+    })).toBe('Tu as joué en colonne 3, ligne 2.');
   });
 
   it('names an opponent without a nickname by their color', () => {
     expect(getOnlineMoveText({
       board: BOARD, rowIndex: 1, columnIndex: 0, you: 'yellow', players: NAMELESS_PLAYERS,
-    })).toBe('Rouge a joué colonne 1, ligne 2.');
+    })).toBe('Rouge a joué en colonne 1, ligne 2.');
     expect(getOnlineMoveText({
       board: BOARD, rowIndex: 1, columnIndex: 2, you: 'red',
-    })).toBe('Jaune a joué colonne 3, ligne 2.');
+    })).toBe('Jaune a joué en colonne 3, ligne 2.');
   });
 
   it.each([
@@ -110,12 +110,12 @@ describe('getOnlineStatusText', () => {
     const players = { ...PLAYERS, yellow: { nickname: 'Karim', online: false } };
 
     expect(getOnlineStatusText({ game: PLAYING_GAME, you: 'red', players }))
-      .toBe('En attente de Karim');
+      .toBe('En attente de Karim…');
   });
 
   it('names an opponent without a nickname by their color', () => {
     expect(getOnlineStatusText({ game: PLAYING_GAME, you: 'red', players: NAMELESS_PLAYERS }))
-      .toBe('En attente de Jaune');
+      .toBe('En attente de Jaune…');
   });
 
   it.each([
@@ -187,7 +187,7 @@ describe('getOnlinePlayerCardTexts', () => {
   it('names the winner', () => {
     expect(getOnlinePlayerCardTexts({
       seat: 'red', you: 'red', players: PLAYERS, tokensLeft: 17, isWinner: true,
-    })).toMatchObject({ label: 'Issoufi, toi, rouge, gagnant', pill: 'Gagnant' });
+    })).toMatchObject({ label: 'Issoufi, toi, rouge, victoire', pill: 'Victoire' });
   });
 
   it.each([
@@ -223,7 +223,7 @@ describe('getConnectionTexts', () => {
 
   it('warns that the opponent is offline', () => {
     expect(getConnectionTexts({ status: 'live', you: 'red', players: NAMELESS_PLAYERS }))
-      .toEqual({ pill: 'Connexion interrompue', chip: 'Jaune est hors ligne', isWarning: true });
+      .toEqual({ pill: 'Jaune hors ligne', chip: 'Jaune est hors ligne', isWarning: true });
   });
 });
 
@@ -268,7 +268,7 @@ describe('getJoinTexts', () => {
   it('names the host who gave a nickname', () => {
     expect(getJoinTexts(PLAYERS)).toEqual({
       title: 'Issoufi t’invite à une partie',
-      detail: 'Tu joueras les jetons jaunes. Issoufi commence avec les rouges.',
+      detail: 'Tu joueras les jaunes. Issoufi commence avec les rouges.',
       hostName: 'Issoufi',
     });
   });
@@ -279,16 +279,25 @@ describe('getJoinTexts', () => {
   ])('invites without a name for %s', (_case, players) => {
     expect(getJoinTexts(players)).toEqual({
       title: 'On t’invite à une partie',
-      detail: 'Tu joueras les jetons jaunes. Ton adversaire commence avec les rouges.',
+      detail: 'Tu joueras les jaunes. Ton adversaire commence avec les rouges.',
       hostName: 'Rouge',
     });
   });
 });
 
 describe('the texts of the invitation', () => {
-  it('titles the dialog of an opponent who left', () => {
-    expect(getOpponentLeftTitle({ players: PLAYERS, seat: 'yellow' }))
-      .toBe('Karim s’est déconnecté');
+  it('names the opponent who left in the title and the text of its dialog (screen 13)', () => {
+    expect(getOpponentLeftTexts({ players: PLAYERS, seat: 'yellow' })).toEqual({
+      title: 'Karim a perdu la connexion',
+      text: 'La partie est sauvegardée. Karim peut revenir avec le même lien, et vous reprendrez là où vous en étiez.',
+    });
+  });
+
+  it('names an opponent without a nickname by their color in its dialog', () => {
+    expect(getOpponentLeftTexts({ players: NAMELESS_PLAYERS, seat: 'yellow' }).title)
+      .toBe('Jaune a perdu la connexion');
+    expect(getOpponentLeftTexts({ players: undefined, seat: 'yellow' }).text)
+      .toMatch(/^La partie est sauvegardée\. Jaune peut revenir/);
   });
 
   it('builds the link of the game, and shows it without its protocol', () => {
@@ -456,7 +465,7 @@ describe('the texts of a quit', () => {
       .toEqual({
         eyebrow: 'Partie terminée',
         status: 'Issoufi a quitté la partie',
-        detail: 'Tu gagnes par abandon. La victoire compte dans votre score.',
+        detail: 'Tu gagnes par abandon. La victoire compte dans ton score.',
       });
   });
 
@@ -490,7 +499,7 @@ describe('the texts of a quit', () => {
     ['a guest without a nickname', 'red', NAMELESS_PLAYERS, 'Jaune'],
   ])('names %s in the confirmation', (_case, you, players, name) => {
     expect(getQuitDialogText({ you, players }))
-      .toBe(`${name} sera prévenu et gagnera par abandon. Cette partie ne pourra pas reprendre.`);
+      .toBe(`${name} gagnera la partie par abandon. Elle ne pourra pas reprendre.`);
   });
 
   it('shows no score once a player quit', () => {

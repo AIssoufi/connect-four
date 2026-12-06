@@ -124,14 +124,13 @@ const buildStep = ({ step, index, count }) => {
 };
 
 /**
- * Builds the keys of the game, as the hint under the board writes them: « Au clavier : ← →
- * choisir, Entrée jouer ».
+ * Builds the keys of the game, as the hint under the board writes them (T10): « ← → choisir une
+ * colonne · Entrée jouer ».
  * @returns {HTMLParagraphElement} The keys.
  */
 const buildKeys = () => {
   const keysElem = createElem({ tagName: 'p', className: RULES_CLASS_NAMES.keys });
   keysElem.append(
-    RULES_TEXTS.keysIntro,
     createElem({ tagName: 'kbd', text: RULES_TEXTS.previousKey }),
     createElem({ tagName: 'kbd', text: RULES_TEXTS.nextKey }),
     RULES_TEXTS.chooseKeys,
@@ -142,7 +141,7 @@ const buildKeys = () => {
 };
 
 /**
- * Builds the bottom of the dialog: the keys and « C'est parti » on a wide screen; on a narrow
+ * Builds the bottom of the dialog: the keys and « C’est parti » on a wide screen; on a narrow
  * one, a dot per step, « Passer » and « Suivant ».
  * @param {number} count - The number of steps.
  * @returns {HTMLElement} The footer.
@@ -197,7 +196,7 @@ const buildDialog = () => {
 };
 
 /**
- * Shows a step on a narrow screen, with its dot, and turns « Suivant » into « C'est parti » on the
+ * Shows a step on a narrow screen, with its dot, and turns « Suivant » into « C’est parti » on the
  * last one.
  * @param {number} index - The index of the step, from 0.
  */

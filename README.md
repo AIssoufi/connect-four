@@ -4,7 +4,7 @@
 
 # Puissance 4
 
-**Connect Four in the browser: against the computer, on one screen, or online with a friend.**
+**Connect Four in the browser: online with a friend, against the computer, or on one screen.**
 
 [**Play now**](https://connect-four.issoufi.fr) &nbsp;·&nbsp; [Features](docs/features.md) &nbsp;·&nbsp; [Architecture](docs/architecture.md) &nbsp;·&nbsp; [API](https://connect-four.issoufi.fr/api/v1/) &nbsp;·&nbsp; [Decisions](docs/decisions/)
 
@@ -23,6 +23,11 @@
 <table>
   <tr>
     <td width="33%" valign="top">
+      <img src="docs/readme/mode-online.png" alt="The invitation screen with the link and the six character code">
+      <h3>Online</h3>
+      Send a link or a 6 character code. Moves appear on both screens at once. No account.
+    </td>
+    <td width="33%" valign="top">
       <img src="docs/readme/mode-computer.png" alt="A game against the computer on a phone, the computer's last move outlined">
       <h3>Against the computer</h3>
       Three levels, from beginner to tough. It thinks in your browser and never freezes the page.
@@ -31,11 +36,6 @@
       <img src="docs/readme/mode-local.png" alt="Two players sharing one screen, yellow to play">
       <h3>On one screen</h3>
       Two players, one device, one turn each. Mouse, touch or keyboard.
-    </td>
-    <td width="33%" valign="top">
-      <img src="docs/readme/mode-online.png" alt="The invitation screen with the link and the six character code">
-      <h3>Online</h3>
-      Send a link or a 6 character code. Moves appear on both screens at once. No account.
     </td>
   </tr>
 </table>

@@ -27,7 +27,7 @@ import {
 } from './online-api.js';
 import {
   getForfeitTexts, getInviteLink, getOnlineMoveText, getOnlineStatusText, getOpponentAimText,
-  getOpponentLeftTitle, getOpponentMoveLine, getOpponentSeat, getQuitDialogText,
+  getOpponentLeftTexts, getOpponentMoveLine, getOpponentSeat, getQuitDialogText,
   getRematchDeclinedMessage, getRematchOffer, getRematchTexts, getRoundResult, getScoreTexts,
   getTouchAimHint, isForfeit, isScoreShown, isSeatOnline,
 } from './online-texts.js';
@@ -353,7 +353,7 @@ const watchOpponent = (previousState) => {
 
   opponentLeftTimer = setTimeout(() => {
     opponentLeftTimer = null;
-    openOpponentDialog(getOpponentLeftTitle({
+    openOpponentDialog(getOpponentLeftTexts({
       players: lastState.players, seat: getOpponentSeat(getYou()),
     }));
   }, OPPONENT_LEFT_DIALOG_DELAY_MS);

@@ -196,6 +196,7 @@ export const ONLINE_SELECTORS = {
   touchHint: '#touch-hint',
   opponentDialog: '#opponent-dialog',
   opponentDialogTitle: '#opponent-dialog-title',
+  opponentDialogText: '#opponent-dialog-text',
   resendLinkButton: '#resend-link',
   resendLinkLabel: '#resend-link .button-label',
   scorePill: '#score-pill',
@@ -258,7 +259,7 @@ export const LIVE_WITH_TEXT = 'Connecté en direct avec {name}';
 export const RECONNECTING_TEXT = 'Reconnexion…';
 
 /** The connection pill of the header while the opponent is offline. */
-export const OPPONENT_OFFLINE_PILL_TEXT = 'Connexion interrompue';
+export const OPPONENT_OFFLINE_PILL_TEXT = '{name} hors ligne';
 
 /** The connection chip under the board while the opponent is offline. */
 export const OPPONENT_OFFLINE_CHIP_TEXT = '{name} est hors ligne';
@@ -273,13 +274,13 @@ export const OPPONENT_THINKING_TEXT = '{name} réfléchit';
  * A move of the player, which screen readers hear before the status: `{column}` and `{row}` are
  * the numbers of the cell, from 1 for the left column and the top row.
  */
-export const YOUR_MOVE_TEXT = 'Tu as joué colonne {column}, ligne {row}.';
+export const YOUR_MOVE_TEXT = 'Tu as joué en colonne {column}, ligne {row}.';
 
 /** A move of the opponent, as `YOUR_MOVE_TEXT`: `{name}` is their nickname. */
-export const PLAYER_MOVE_TEXT = '{name} a joué colonne {column}, ligne {row}.';
+export const PLAYER_MOVE_TEXT = '{name} a joué en colonne {column}, ligne {row}.';
 
 /** The status of an online game whose next move is the opponent's, while they are offline. */
-export const WAITING_FOR_PLAYER_TEXT = 'En attente de {name}';
+export const WAITING_FOR_PLAYER_TEXT = 'En attente de {name}…';
 
 /** The status of an online game that the player won. */
 export const YOU_WON_TEXT = 'Tu as gagné';
@@ -319,7 +320,7 @@ export const ONLINE_CARD_LABEL_PARTS = {
   you: 'toi',
   yourTurn: 'à ton tour',
   theirTurn: 'à son tour',
-  winner: 'gagnant',
+  winner: 'victoire',
   online: 'en ligne',
   offline: 'hors ligne',
 };
@@ -349,13 +350,19 @@ export const INVITED_BY_TEXT = '{name} t’invite à une partie';
 export const INVITED_TEXT = 'On t’invite à une partie';
 
 /** The text of the invitation, by the nickname of the host. */
-export const JOIN_DETAIL_BY_TEXT = 'Tu joueras les jetons jaunes. {name} commence avec les rouges.';
+export const JOIN_DETAIL_BY_TEXT = 'Tu joueras les jaunes. {name} commence avec les rouges.';
 
 /** The text of the invitation of a host without a nickname. */
-export const JOIN_DETAIL_TEXT = 'Tu joueras les jetons jaunes. Ton adversaire commence avec les rouges.';
+export const JOIN_DETAIL_TEXT = 'Tu joueras les jaunes. Ton adversaire commence avec les rouges.';
 
 /** The title of the dialog shown while the opponent is offline. */
-export const OPPONENT_LEFT_TITLE = '{name} s’est déconnecté';
+export const OPPONENT_LEFT_TITLE = '{name} a perdu la connexion';
+
+/**
+ * The text of the dialog shown while the opponent is offline (screen 13): « vous » speaks to the
+ * two players together, as the copy guide allows.
+ */
+export const OPPONENT_LEFT_TEXT = 'La partie est sauvegardée. {name} peut revenir avec le même lien, et vous reprendrez là où vous en étiez.';
 
 /** The message shown when a move cannot reach the server while the page reconnects. */
 export const MOVE_NOT_SENT_MESSAGE = 'Connexion perdue\u00a0: rejoue ce coup une fois reconnecté.';
@@ -367,7 +374,7 @@ export const REMATCH_NOT_SENT_MESSAGE = 'Connexion perdue\u00a0: réessaie une f
 export const QUIT_NOT_SENT_MESSAGE = 'Connexion perdue\u00a0: réessaie de quitter une fois reconnecté.';
 
 /** The text of the confirmation of the quit, by the name of the opponent. */
-export const QUIT_DIALOG_TEXT = '{name} sera prévenu et gagnera par abandon. Cette partie ne pourra pas reprendre.';
+export const QUIT_DIALOG_TEXT = '{name} gagnera la partie par abandon. Elle ne pourra pas reprendre.';
 
 /** The line above the status of a game that a player quit, without the count of its moves. */
 export const FORFEIT_EYEBROW_TEXT = 'Partie terminée';
@@ -376,7 +383,7 @@ export const FORFEIT_EYEBROW_TEXT = 'Partie terminée';
 export const OPPONENT_QUIT_TEXT = '{name} a quitté la partie';
 
 /** The line under it, for the player who wins by forfeit. */
-export const FORFEIT_WIN_DETAIL_TEXT = 'Tu gagnes par abandon. La victoire compte dans votre score.';
+export const FORFEIT_WIN_DETAIL_TEXT = 'Tu gagnes par abandon. La victoire compte dans ton score.';
 
 /** The status of a game that the player quit, which another tab of their seat may show. */
 export const YOU_QUIT_TEXT = 'Tu as quitté la partie';
