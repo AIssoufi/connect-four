@@ -136,7 +136,15 @@ with no folder: [`online-play.md`](online-play.md#pages) gives this layout.
 The page [`/design`](https://connect-four.issoufi.fr/design) of the site, outside its navigation,
 shows each component below in its states, built by the modules and taken from the pages of
 `public/`, never copied, each with the stylesheets of its page and the tokens it uses (step 11.1
-of the [roadmap](roadmap.md)).
+of the [roadmap](roadmap.md)). Its tab says « Puissance 4 · Composants », and « Composants » is
+its eyebrow and title. The names of the components, of their states and of their tokens stay in
+English, the words that the design and the code share, each marked `lang="en"` so that a
+screen reader speaks them in English (T18); the texts inside the components are those of the
+game. Under the common header without an action, one section per component, in the order of
+step 11.1: its name, its states side by side, each with its name under it in muted `--text-xs`,
+then the tokens it uses in muted mono `--text-xs`. The board keeps its full width, 582 px, and
+the dialog is drawn open in place, without its scrim (M15). The designer draws the screen of this
+page from it.
 
 ### Board
 
@@ -235,7 +243,7 @@ inner outline of today.
   their end included; « Annuler » on the host's invitation; « Quitter » in an online game and at
   its end, with the confirmation of 18 while the game goes on and without it after the end. No
   action on the home page, the code, the invitation received, the game unavailable, the page not
-  found and the API documentation.
+  found, the API documentation and `/design` (M15).
 - **GitHub link**: the screens draw a placeholder icon. Use the official GitHub mark from
   <https://github.com/logos>, in `--color-text-secondary`, linking to the repository of the game,
   <https://github.com/AIssoufi/connect-four>, and named « GitHub, code source du jeu » for screen
