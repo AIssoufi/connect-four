@@ -166,3 +166,119 @@ Three tickets follow this one and depend on it:
 - the README, its tagline, a bullet in *What it does* and one in *How it is built*, and its
   pictures of the home page, once the two others shipped:
   [#191](https://github.com/AIssoufi/connect-four/issues/191).
+
+## 10. Apply the decisions of 2026-12-06
+
+Priority P1. Screens 01 to 26. Depends on 9, on
+[#189](https://github.com/AIssoufi/connect-four/issues/189) to
+[#191](https://github.com/AIssoufi/connect-four/issues/191) and on
+[#201](https://github.com/AIssoufi/connect-four/issues/201).
+
+The owner settled on 2026-12-06 the 33 differences that the audit of the live site found, in
+[the decision document](https://claude.ai/artifact/KFf1Ba4ZzTVVKK7iVKg4Xk), and
+[README.md](README.md), [`tokens.json`](tokens.json) and [`copy-guide.md`](copy-guide.md) now say
+what each decision asks. Five tickets, in this order; each names the decisions it covers.
+
+### 10.1 The tokens of the design system
+
+C2, C3, J1, M5, M6.
+
+- `public/tokens.css` declares every token of `docs/design/tokens.json`, under its name and with
+  its value, and keeps the tokens that the code owns (see [Tokens](README.md#tokens)). The five
+  surfaces and `--shadow-card-active` go, as « Renamed on 2026-12-06 » says.
+- Every rule of `public/*.css` takes its colors, font sizes, radii, spacing, tints, halos and
+  shadows from the tokens: the 29 tints through `color-mix()` and the four `--alpha-*`, the 20
+  font sizes through the eight `--text-*`, the 2, 3 and 8 px radii through `--radius-2xs` and
+  `--radius-xs`, the halos through `--glow-ratio` and `--glow-ratio-win`, none under 40 px.
+- **stylelint** joins `pnpm run lint`, with `stylelint-declaration-strict-value` or an equivalent
+  rule: in `public/*.css`, outside `public/tokens.css`, a `color`, `background`, `border-color`,
+  `outline-color`, `fill`, `stroke`, `box-shadow`, `font-size`, `border-radius`, `gap`, `padding`
+  or `margin` takes a `var()`, `0`, `inherit`, `currentColor`, `transparent` or a `calc()` of
+  tokens, nothing else. The geometry of the board, computed from its tokens, stays as it is.
+- **The tokens test**, `public/tokens.test.js`: it reads `docs/design/tokens.json` and the
+  `:root` of `public/tokens.css`, and fails on a token of the first missing from the second or
+  with another value (colors compared in lower case), and on a token of the second that the first
+  does not hold, outside `--board-*`, `--cell-*`, `--strip-*`, `--column-band-*`,
+  `--page-max-width`, `--motion-*` and `--ease-*`.
+- A decision record: why the values have one source, and why stylelint.
+
+### 10.2 One header on every page
+
+M1, M2, R3, T5, J2, M4, C4. Screens 01 to 26.
+
+- One header module, in `public/`, that every page uses, the page not found and the API
+  documentation included: the logo and « Puissance 4 », the presence pill of online games,
+  « Règles », « GitHub », then the action of the page from [Other pieces](README.md#other-pieces).
+  « Règles » opens the rules dialog on every page; « Première fois ? Voir comment jouer » goes.
+- The page to type a code loses its back arrow and puts its title in the page (19).
+- The page not found (26): the header, « Page introuvable », one sentence and « Retour à
+  l’accueil ».
+- The API documentation (25): the header, then Swagger UI in a dark theme built from the tokens;
+  its content stays in English.
+- **The header test**, `public/header.test.js`: it loads every HTML page of `public/` in jsdom and
+  fails on a page without the header, or with its items in another order.
+
+### 10.3 The texts
+
+T1 to T15. All screens.
+
+- Every text follows [`copy-guide.md`](copy-guide.md): « tu » everywhere, links and the 18
+  messages included, `’`, the non-breaking spaces, the neutral words for the opponent, one word
+  for each thing, the fixed lines of its table.
+- The mode list and the home text take one order: « À distance », « Contre l’ordinateur »,
+  « Sur cet écran » (T13). The badge « Nouveau » goes (T14).
+- **The copy test**, `public/copy.test.js`: it reads every string of `public/constants.js` and
+  the constants of the pages, and fails on « vous » or « Vous » outside the strings of the two
+  players together that the guide allows, on `'`, on a plain space before `:` `?` `!` `;`, and on
+  a word of the « Not » column of the guide.
+
+### 10.4 Cards, buttons and tokens
+
+C1, J3, M3. Screens 01, 02, 08, 09, 11, 22, 23.
+
+- One player card in the three modes (M3): the token, the name, « 17 jetons »; « Toi · 17
+  jetons » for your own card, never « (toi) »; a line of presence online; the bar of the tokens
+  left on desktop in every mode; « Victoire » as the pill of the winner.
+- « Rejoindre la partie » becomes the primary button (C1); the kind « Player » goes.
+- The local game outlines the last move and says « Rouge a joué en colonne 5. » under the status
+  (J3).
+
+### 10.5 Play by aiming the board
+
+P1, R2, T3, T4. Screens 01, 02, 14, 15.
+
+- The whole column plays: the pointer on any cell of a column aims it as its button does, and a
+  click anywhere in it plays, as [Board](README.md#board) says. The cursor is a pointer on a
+  playable column only. The cells take no focus.
+- Touch screens, in the three modes: a first tap anywhere in a column aims, a second plays.
+- The line under the board and step 1 of the rules take the texts of the copy guide.
+- Tests in jsdom: a click on a cell of each row plays in its column; nothing on a full column,
+  out of turn or after the end; a tap aims then plays.
+
+The README then takes the four answers of R1 to R4: it keeps « souvent » for Facile, drops its
+note on the single tap, says that « Règles » is on every page, and says 320 px once #201 has
+shipped.
+
+## 11. Keep design and code the same
+
+Priority P2. Depends on 10.
+
+### 11.1 The page of the components
+
+- `/design`, a page of the site, outside the navigation and with `noindex`, that shows each
+  component of [Components](README.md#components) in each of its states, built from the real
+  modules of `public/` and not from copies: the header with each action, the buttons, the
+  tokens, the player cards, the board aimed, won and full, the banners, the dialog, the mode
+  list, the level cards, the inputs. Under each, its name and its tokens.
+- The owner draws a new screen from this page; its link goes into `docs/design/README.md` and
+  into the README of the repository, under *How it is built*.
+
+### 11.2 The visual test
+
+- Playwright, in a job of the CI, captures each page of the site and `/design` at 1440 and
+  390 px, with the fonts loaded and the motion off, and compares them with the approved captures
+  of `tests/visual/`. A difference fails the job and attaches the before, the after and their
+  difference.
+- A pull request that changes the look updates the captures it changes, and the owner approves
+  them in it.
+- A decision record: why Playwright, its cost in time of CI, and what it does not catch.

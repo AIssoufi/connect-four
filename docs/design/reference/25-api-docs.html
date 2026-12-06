@@ -1,0 +1,72 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>@font-face{font-family:'Inter';font-weight:400;font-style:normal;src:url('../../../public/fonts/inter-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:500;font-style:normal;src:url('../../../public/fonts/inter-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;font-style:normal;src:url('../../../public/fonts/inter-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:700;font-style:normal;src:url('../../../public/fonts/inter-latin-700-normal.woff2') format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:500;font-style:normal;src:url('../../../public/fonts/space-grotesk-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:700;font-style:normal;src:url('../../../public/fonts/space-grotesk-latin-700-normal.woff2') format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:500;font-style:normal;src:url('../../../public/fonts/jetbrains-mono-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:700;font-style:normal;src:url('../../../public/fonts/jetbrains-mono-latin-700-normal.woff2') format('woff2')}
+body{margin:0;background:#0A0E1A}a{color:#E8ECF7}input::placeholder{color:#6B7494}</style></head><body>
+
+<div style="min-height: 920px; background: #0A0E1A; color: #E8ECF7; font-family: Inter, system-ui, sans-serif">
+  <header style="max-width: 1200px; margin: 0 auto; padding: 24px 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+    <a href="07-home.html" aria-label="Puissance 4, accueil" style="display: flex; align-items: center; gap: 12px; color: #E8ECF7; text-decoration: none">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="#FF4D6D"></circle><circle cx="26" cy="10" r="7" fill="#FFD23F"></circle><circle cx="10" cy="26" r="7" fill="#FFD23F"></circle><circle cx="26" cy="26" r="7" fill="#FF4D6D"></circle></svg>
+      <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Puissance 4</span>
+    </a>
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+      <a href="14-rules-desktop.html" style="min-height: 44px; padding: 0 14px; border-radius: 12px; display: flex; align-items: center; gap: 8px; color: #B4BBD3; text-decoration: none; font-size: 14px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8"></path><path d="M12 17h.01"></path></svg>Règles</a>
+      <a href="https://github.com/AIssoufi/connect-four" style="min-height: 44px; padding: 0 14px; border-radius: 12px; display: flex; align-items: center; gap: 8px; color: #B4BBD3; text-decoration: none; font-size: 14px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>GitHub</a>
+    </div>
+  </header>
+
+  <main style="max-width: 1200px; margin: 0 auto; padding: 16px 32px 48px; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #8A93B0">Documentation de l’API</p>
+      <h1 lang="en" style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 40px; font-weight: 700; letter-spacing: -0.02em">Puissance 4 API</h1>
+      <p lang="en" style="margin: 0; font-size: 16px; color: #B4BBD3">Version 1 · OpenAPI 3.1 · <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px">https://connect-four.issoufi.fr/api/v1/openapi.yaml</span></p>
+    </div>
+    <section lang="en" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0 0 4px; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px; font-weight: 700">Games</h2>
+        <div style="padding: 14px 16px; border-radius: 12px; background: #111729; border: 1px solid #1F2742; display: flex; align-items: center; gap: 14px">
+          <span style="min-width: 56px; padding: 4px 0; border-radius: 6px; background: rgba(61,220,151,.14); border: 1px solid rgba(61,220,151,.45); color: #3DDC97; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; text-align: center">POST</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #E8ECF7">/game</span>
+          <span style="margin-left: auto; font-size: 14px; color: #8A93B0">Start a game</span>
+        </div>
+        <div style="padding: 14px 16px; border-radius: 12px; background: #111729; border: 1px solid #1F2742; display: flex; align-items: center; gap: 14px">
+          <span style="min-width: 56px; padding: 4px 0; border-radius: 6px; background: rgba(122,162,255,.14); border: 1px solid rgba(122,162,255,.45); color: #7AA2FF; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; text-align: center">GET</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #E8ECF7">/game/{gameId}/status</span>
+          <span style="margin-left: auto; font-size: 14px; color: #8A93B0">Read a game</span>
+        </div>
+        <div style="padding: 14px 16px; border-radius: 12px; background: #111729; border: 1px solid #1F2742; display: flex; align-items: center; gap: 14px">
+          <span style="min-width: 56px; padding: 4px 0; border-radius: 6px; background: rgba(61,220,151,.14); border: 1px solid rgba(61,220,151,.45); color: #3DDC97; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; text-align: center">POST</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #E8ECF7">/game/{gameId}/play</span>
+          <span style="margin-left: auto; font-size: 14px; color: #8A93B0">Play a move</span>
+        </div>
+    </section>
+    <section lang="en" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0 0 4px; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px; font-weight: 700">Online</h2>
+        <div style="padding: 14px 16px; border-radius: 12px; background: #111729; border: 1px solid #1F2742; display: flex; align-items: center; gap: 14px">
+          <span style="min-width: 56px; padding: 4px 0; border-radius: 6px; background: rgba(61,220,151,.14); border: 1px solid rgba(61,220,151,.45); color: #3DDC97; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; text-align: center">POST</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #E8ECF7">/online</span>
+          <span style="margin-left: auto; font-size: 14px; color: #8A93B0">Create an online game</span>
+        </div>
+        <div style="padding: 14px 16px; border-radius: 12px; background: #111729; border: 1px solid #1F2742; display: flex; align-items: center; gap: 14px">
+          <span style="min-width: 56px; padding: 4px 0; border-radius: 6px; background: rgba(122,162,255,.14); border: 1px solid rgba(122,162,255,.45); color: #7AA2FF; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; text-align: center">GET</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #E8ECF7">/online/{code}</span>
+          <span style="margin-left: auto; font-size: 14px; color: #8A93B0">Read an online game</span>
+        </div>
+        <div style="padding: 14px 16px; border-radius: 12px; background: #111729; border: 1px solid #1F2742; display: flex; align-items: center; gap: 14px">
+          <span style="min-width: 56px; padding: 4px 0; border-radius: 6px; background: rgba(61,220,151,.14); border: 1px solid rgba(61,220,151,.45); color: #3DDC97; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; text-align: center">POST</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #E8ECF7">/online/{code}/join</span>
+          <span style="margin-left: auto; font-size: 14px; color: #8A93B0">Take the free seat</span>
+        </div>
+        <div style="padding: 14px 16px; border-radius: 12px; background: #111729; border: 1px solid #1F2742; display: flex; align-items: center; gap: 14px">
+          <span style="min-width: 56px; padding: 4px 0; border-radius: 6px; background: rgba(122,162,255,.14); border: 1px solid rgba(122,162,255,.45); color: #7AA2FF; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; text-align: center">GET</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #E8ECF7">/online/{code}/live</span>
+          <span style="margin-left: auto; font-size: 14px; color: #8A93B0">Open the live socket</span>
+        </div>
+    </section>
+  </main>
+</div>
+</body></html>
