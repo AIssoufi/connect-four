@@ -64,4 +64,4 @@ Three illustrated steps, from the header of each game and from the home page, an
   </tr>
 </table>
 
-Down to 360 px wide, in portrait and in landscape, with a two-tap drop online and against the computer, so a move is never played by mistake.
+Down to 320 px wide, in portrait and in landscape, with a two-tap drop online and against the computer, so a move is never played by mistake.
