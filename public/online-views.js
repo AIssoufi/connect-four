@@ -149,14 +149,6 @@ export const renderOpponentAim = ({ text, seat }) => {
 };
 
 /**
- * Shows the hint for a touch screen under the board.
- * @param {string} text - The hint, empty for none.
- */
-export const renderTouchHint = (text) => {
-  setText({ selector: ONLINE_SELECTORS.touchHint, text });
-};
-
-/**
  * @param {string} selector - The selector of a dialog.
  * @returns {boolean} Whether the page has the dialog and it is open.
  */

@@ -12,7 +12,7 @@ import {
   REMATCH_DECLINED_MESSAGE,
   REMATCH_NOTE_THEY_START, REMATCH_NOTE_YOU_START, REMATCH_OFFER_THEY_START, REMATCH_OFFER_TITLE,
   REMATCH_OFFER_YOU_START, ROUND_RESULTS, SCORE_LABEL, SCORE_TEXT, SEATS, THEIR_TURN_PILL_TEXT,
-  TOUCH_AIM_HINT, WAITING_FOR_PLAYER_TEXT, WAITING_FOR_REMATCH_TEXT, YOU_QUIT_TEXT, YOU_WON_TEXT,
+  WAITING_FOR_PLAYER_TEXT, WAITING_FOR_REMATCH_TEXT, YOU_QUIT_TEXT, YOU_WON_TEXT,
   YOUR_MOVE_TEXT, YOUR_TURN_TEXT,
 } from './online-constants.js';
 import {
@@ -316,17 +316,6 @@ export const getOpponentMoveLine = ({ players, seat, columnIndex }) => {
     values: { name: getSeatName({ players, seat }), column: getPositionNumber(columnIndex) },
   });
 };
-
-/**
- * Writes the hint shown once a tap aimed at a column, which a second tap plays.
- * @param {number} columnIndex - The index of the column, from 0.
- * @returns {string} The hint, with the column numbered from 1.
- * @example getTouchAimHint(2) // 'Touche encore la colonne 3 pour lâcher ton jeton.'
- */
-export const getTouchAimHint = (columnIndex) => fillText({
-  template: TOUCH_AIM_HINT,
-  values: { number: getPositionNumber(columnIndex) },
-});
 
 /**
  * Writes the title and the text of the invitation that a guest sees.

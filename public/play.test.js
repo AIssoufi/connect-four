@@ -199,7 +199,17 @@ const pressColumn = ({ columnIndex, pointerType = 'mouse' }) => {
 };
 
 /**
- * Sends a pointer event to a column button.
+ * @param {object} params
+ * @param {number} params.rowIndex - A row, from 0 for the top one.
+ * @param {number} params.columnIndex - A column, from 0.
+ * @returns {HTMLElement} The cell of the board.
+ */
+const getCell = ({ rowIndex, columnIndex }) => (
+  document.querySelector(SELECTORS.board).children[rowIndex].children[columnIndex]
+);
+
+/**
+ * Sends a pointer event to an element of the play area.
  * @param {object} params
  * @param {string} params.type - The type of the event.
  * @param {Element} params.target - The element under the pointer.
@@ -634,7 +644,59 @@ describe('the game of a seat', () => {
     pressColumn({ columnIndex: 2, pointerType: 'touch' });
 
     expect(getSent(socket, 'play')).toEqual([{ type: 'play', column: 3 }]);
-    expect(getText('#touch-hint')).toBe('');
+    expect(getText('#touch-hint'))
+      .toBe('Touche une colonne pour viser, puis touche-la encore pour jouer.');
+  });
+
+  it('says how to play on a touch screen before any tap (T3)', async () => {
+    await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+
+    expect(getText('#touch-hint'))
+      .toBe('Touche une colonne pour viser, puis touche-la encore pour jouer.');
+  });
+
+  it('plays the column of a cell clicked on the turn of the player (P1)', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+
+    getCell({ rowIndex: 0, columnIndex: 1 }).click();
+
+    expect(getSent(socket, 'play')).toEqual([{ type: 'play', column: 2 }]);
+  });
+
+  it('aims with a first tap on a cell, and sends that aim to the opponent (R2)', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    const cellElem = getCell({ rowIndex: 1, columnIndex: 2 });
+    const pressEvent = new Event('pointerdown', { bubbles: true });
+    Object.defineProperty(pressEvent, 'pointerType', { value: 'touch' });
+
+    cellElem.dispatchEvent(pressEvent);
+    cellElem.click();
+
+    expect(getSent(socket, 'play')).toEqual([]);
+    expect(getSent(socket, 'aim')).toEqual([{ type: 'aim', column: 3 }]);
+    expect(getText('#touch-hint')).toBe('Touche encore la colonne 3 pour lâcher ton jeton.');
+  });
+
+  it('does nothing from a cell on the turn of the opponent, without a pointer as cursor', async () => {
+    const socket = await loadSeatedPage({ seat: 'yellow', state: buildState({ you: 'yellow' }) });
+    const cellElem = getCell({ rowIndex: 1, columnIndex: 0 });
+
+    sendPointerEvent({ type: 'pointermove', target: cellElem });
+    cellElem.click();
+
+    expect(getSent(socket, 'play')).toEqual([]);
+    expect(getSent(socket, 'aim')).toEqual([]);
+    expect(document.querySelector(SELECTORS.board).classList
+      .contains(AIM_CLASS_NAMES.pointerBoard)).toBe(false);
+  });
+
+  it('shows a pointer as cursor over a cell of a column the player can play', async () => {
+    await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+
+    sendPointerEvent({ type: 'pointermove', target: getCell({ rowIndex: 0, columnIndex: 0 }) });
+
+    expect(document.querySelector(SELECTORS.board).classList
+      .contains(AIM_CLASS_NAMES.pointerBoard)).toBe(true);
   });
 
   it('moves the touch aim to another column tapped first', async () => {
@@ -651,7 +713,7 @@ describe('the game of a seat', () => {
     const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
 
     sendPointerEvent({ type: 'pointerover', target: getPickers()[1] });
-    sendPointerEvent({ type: 'pointerleave', target: document.querySelector(SELECTORS.controlPanel) });
+    sendPointerEvent({ type: 'pointerleave', target: document.querySelector(SELECTORS.playArea) });
 
     expect(getSent(socket, 'aim')).toEqual([{ type: 'aim', column: 2 }]);
     await new Promise((resolve) => { setTimeout(resolve, 120); });

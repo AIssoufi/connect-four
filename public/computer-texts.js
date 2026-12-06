@@ -238,13 +238,3 @@ export const getComputerScoreTexts = ({ score, colors }) => {
     label: fillText({ template: COMPUTER_GAME_TEXTS.scoreLabel, values }),
   };
 };
-
-/**
- * Writes the hint of a touch screen once the player aimed at a column with a first tap.
- * @param {number} columnIndex - The column aimed at, from 0.
- * @returns {string} « Touche encore la colonne 3 pour lâcher ton jeton. »
- */
-export const getComputerTouchAimHint = (columnIndex) => fillText({
-  template: COMPUTER_GAME_TEXTS.touchAimHint,
-  values: { number: getPositionNumber(columnIndex) },
-});

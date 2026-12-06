@@ -1,5 +1,5 @@
 import {
-  COMPUTER_GAME_TEXTS, COMPUTER_MOVE_DELAY_MS, COMPUTER_SELECTORS, COMPUTER_SIDES,
+  COMPUTER_MOVE_DELAY_MS, COMPUTER_SELECTORS, COMPUTER_SIDES,
   THINKING_ATTRIBUTE,
 } from './computer-constants.js';
 import { createComputerPlayer } from './computer-player.js';
@@ -9,14 +9,15 @@ import {
 import { startComputerSetup } from './computer-setup.js';
 import {
   describeComputerGameMove, getComputerCardTexts, getComputerEyebrow, getComputerMoveText,
-  getComputerScoreTexts, getComputerStatusText, getComputerTouchAimHint,
+  getComputerScoreTexts, getComputerStatusText,
 } from './computer-texts.js';
 import { getDropDurationMs } from './computer-timing.js';
 import {
   GAME_ROUTE, GAME_STATES, MESSAGE_ACTIONS, MESSAGE_TONES, SELECTORS, TOUCH_POINTER_TYPE,
 } from './constants.js';
 import {
-  getAimedColumnIndex, onAimFocusIn, onAimFocusOut, onAimPointerLeave, onAimPointerOver,
+  getAimedColumnIndex, hasPointerAim, isOnColumnButton, onAimFocusIn, onAimFocusOut,
+  onAimPointerLeave, onAimPointerMove, readPointerColumnIndex,
 } from './aim.js';
 import {
   getPlayRoute, getStatusRoute, requestGame, shouldReadStatusAfterMove,
@@ -31,7 +32,7 @@ import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from 
 import { renderCardsFromTexts } from './players.js';
 import { readNickname } from './seat-store.js';
 import { renderStatus } from './status.js';
-import { getMoveRefusal } from './texts.js';
+import { getMoveRefusal, getTouchHint } from './texts.js';
 import {
   findLastMoveCell, getBoardKey, getDroppedCell, getNextPlayer, getPositionNumber, isColumnFull,
   isGameOver,
@@ -105,17 +106,15 @@ const wait = (delayMs) => new Promise((resolve) => {
 
 /** Shows where the next token goes, on the turn of the player only. */
 const showAim = () => {
-  const columnIndex = isYourTurn(currentGame) ? getAimedColumnIndex() ?? touchAimIndex : null;
-  renderAim({ game: currentGame, columnIndex });
+  const isTurn = isYourTurn(currentGame);
+  const columnIndex = isTurn ? getAimedColumnIndex() ?? touchAimIndex : null;
+  renderAim({ game: currentGame, columnIndex, isPointerAim: isTurn && hasPointerAim() });
 };
 
 /** Shows the hint of a touch screen: tap a column, then tap it again to play it. */
 const showTouchHint = () => {
-  const hasTouchAim = isYourTurn(currentGame) && Number.isInteger(touchAimIndex);
-  setText({
-    selector: COMPUTER_SELECTORS.touchHint,
-    text: hasTouchAim ? getComputerTouchAimHint(touchAimIndex) : COMPUTER_GAME_TEXTS.touchHint,
-  });
+  const touchAimShown = isYourTurn(currentGame) ? touchAimIndex : null;
+  setText({ selector: SELECTORS.touchHint, text: getTouchHint(touchAimShown) });
 };
 
 /** Shows the score of the session at the level, once a game of the session is over. */
@@ -358,21 +357,23 @@ const retryLastRequest = () => {
 };
 
 /**
- * Plays the column picked on the turn of the player, or explains why the move cannot be played.
- * On a touch screen, the first tap aims at the column and shows where the token goes, and a
- * second tap on it plays.
- * @param {MouseEvent} event - The click, listened on the control panel.
+ * Plays the column clicked on the turn of the player, its button, any of its cells or a gap
+ * between them (P1). On a touch screen, the first tap aims at the column and shows where the token
+ * goes, and a second tap on it plays. A button of the strip explains why its column cannot be
+ * played; the board then does nothing.
+ * @param {MouseEvent} event - The click, listened on the play area.
  */
-const onControlPanelClick = (event) => {
-  const pickerElem = event.target.closest(SELECTORS.columnPicker);
+const onPlayAreaClick = (event) => {
   const isTouchTap = lastPointerType === TOUCH_POINTER_TYPE;
   lastPointerType = '';
-  if (!pickerElem || !currentGame) return;
+  const columnIndex = readPointerColumnIndex(event);
+  if (columnIndex === null || !currentGame) return;
 
-  const columnIndex = Number(pickerElem.dataset.column);
   const refusal = getMoveRefusal({ game: currentGame, columnIndex });
   if (refusal) {
-    renderMessage({ text: refusal, fallbackTone: MESSAGE_TONES.warning });
+    if (isOnColumnButton(event)) {
+      renderMessage({ text: refusal, fallbackTone: MESSAGE_TONES.warning });
+    }
     return;
   }
   if (!isYourTurn(currentGame)) return;
@@ -400,9 +401,9 @@ const onControlPanelClick = (event) => {
 
 /**
  * Remembers what pressed a column: a finger aims first, and plays with a second tap.
- * @param {PointerEvent} event - The press on the control panel.
+ * @param {PointerEvent} event - The press on the play area.
  */
-const onControlPanelPointerDown = (event) => {
+const onPlayAreaPointerDown = (event) => {
   lastPointerType = event.pointerType ?? '';
 };
 
@@ -435,9 +436,17 @@ const onBannerClick = (event) => {
 };
 
 /**
+ * Follows the mouse or the pen over the play area, and shows the column under it once it changes.
+ * @param {PointerEvent} event - The pointer entering or moving over the play area.
+ */
+const onPlayAreaPointerMove = (event) => {
+  if (onAimPointerMove(event)) showAim();
+};
+
+/**
  * Runs a listener, then shows the column that the player aims at, which it may have changed.
  * @param {(event: Event) => void} listener - The listener of the aim.
- * @returns {(event: Event) => void} The listener to add to the control panel.
+ * @returns {(event: Event) => void} The listener to add to the play area or the control panel.
  */
 const thenShowAim = (listener) => (event) => {
   listener(event);
@@ -475,13 +484,15 @@ const startComputerPage = () => {
 
   startHeader();
   const panelElem = document.querySelector(SELECTORS.controlPanel);
-  panelElem.addEventListener('pointerdown', onControlPanelPointerDown);
-  panelElem.addEventListener('click', onControlPanelClick);
+  const playAreaElem = document.querySelector(SELECTORS.playArea);
+  playAreaElem.addEventListener('pointerdown', onPlayAreaPointerDown);
+  playAreaElem.addEventListener('click', onPlayAreaClick);
   panelElem.addEventListener('focusin', onControlPanelFocusIn);
   panelElem.addEventListener('keydown', onPanelKeyDown);
   document.addEventListener('keydown', onDocumentKeyDown);
-  panelElem.addEventListener('pointerover', thenShowAim(onAimPointerOver));
-  panelElem.addEventListener('pointerleave', thenShowAim(onAimPointerLeave));
+  playAreaElem.addEventListener('pointerover', onPlayAreaPointerMove);
+  playAreaElem.addEventListener('pointermove', onPlayAreaPointerMove);
+  playAreaElem.addEventListener('pointerleave', thenShowAim(onAimPointerLeave));
   panelElem.addEventListener('focusin', thenShowAim(onAimFocusIn));
   panelElem.addEventListener('focusout', thenShowAim(onAimFocusOut));
   document.querySelector(SELECTORS.newGameButton).addEventListener('click', startGame);

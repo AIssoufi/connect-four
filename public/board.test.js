@@ -286,6 +286,41 @@ describe('renderAim', () => {
 
     expect(getLandingCells()).toEqual([]);
   });
+
+  /** @returns {boolean} Whether the board shows a pointer as cursor (P1). */
+  const hasPointerCursor = () => document.querySelector(SELECTORS.board).classList
+    .contains(AIM_CLASS_NAMES.pointerBoard);
+
+  it('gives the board a pointer as cursor while the mouse aims at a column it can play', () => {
+    aim({ game: NEW_GAME, columnIndex: 0 });
+    expect(hasPointerCursor()).toBe(false);
+
+    boardModule.renderAim({ game: NEW_GAME, columnIndex: 1, isPointerAim: true });
+    expect(hasPointerCursor()).toBe(true);
+
+    boardModule.renderAim({ game: NEW_GAME, columnIndex: 1 });
+    expect(hasPointerCursor()).toBe(false);
+  });
+
+  it.each([
+    ['a full column', GAME_WITH_FULL_COLUMN, 1],
+    ['no column', NEW_GAME, null],
+    ['a game that is over', WON_GAME, 2],
+  ])('gives the board no pointer as cursor for %s', (_case, game, columnIndex) => {
+    aim({ game, columnIndex: null });
+
+    boardModule.renderAim({ game, columnIndex, isPointerAim: true });
+
+    expect(hasPointerCursor()).toBe(false);
+  });
+
+  it('gives the board no pointer as cursor for a value that is not true', () => {
+    aim({ game: NEW_GAME, columnIndex: null });
+
+    boardModule.renderAim({ game: NEW_GAME, columnIndex: 1, isPointerAim: 'yes' });
+
+    expect(hasPointerCursor()).toBe(false);
+  });
 });
 
 describe('renderControlPanel', () => {

@@ -102,7 +102,6 @@ export const LEVEL_BARS = {
 export const COMPUTER_SELECTORS = {
   lastMoveLine: '#computer-move',
   thinkingDots: '#thinking-dots',
-  touchHint: '#touch-hint',
   scorePill: '#score-pill',
   scoreYou: '#score-you',
   scoreYouName: '#score-you .score-name',
@@ -224,8 +223,6 @@ export const COMPUTER_GAME_TEXTS = {
   computerMove: 'L’ordinateur a joué en colonne {column}.',
   yourMoveForReaders: 'Tu as joué en colonne {column}, ligne {row}.',
   computerMoveForReaders: 'L’ordinateur a joué en colonne {column}, ligne {row}.',
-  touchHint: 'Touche une colonne pour viser, puis touche-la encore pour jouer.',
-  touchAimHint: 'Touche encore la colonne {number} pour lâcher ton jeton.',
   yourCard: 'Toi, {color}',
   yourTurnCard: 'Toi, {color}, à ton tour',
   yourWinCard: 'Toi, {color}, victoire',

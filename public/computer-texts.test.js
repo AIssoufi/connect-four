@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   describeComputerGameMove, getComputerCardTexts, getComputerEyebrow, getComputerMoveText,
-  getComputerScoreTexts, getComputerStatusText, getComputerTouchAimHint, getLevelName,
+  getComputerScoreTexts, getComputerStatusText, getLevelName,
 } from './computer-texts.js';
 
 /** A board of 2 rows and 3 columns where red played the first column and yellow the second. */
@@ -218,11 +218,5 @@ describe('getComputerScoreTexts', () => {
       value: '1\u00a0: 2',
       label: 'Score de la session\u00a0: toi 1, ordinateur 2',
     });
-  });
-});
-
-describe('getComputerTouchAimHint', () => {
-  it('names the column aimed at, from 1', () => {
-    expect(getComputerTouchAimHint(2)).toBe('Touche encore la colonne 3 pour lâcher ton jeton.');
   });
 });
