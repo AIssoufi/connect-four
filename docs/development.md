@@ -1,7 +1,9 @@
 # Development
 
-How the game behaves, how it is built, and how to run, test and change it.
-[api.md](api.md) describes the API, and [deployment.md](deployment.md) how the site goes live.
+How the game behaves, how it is built, and how to run, test and change it, in detail.
+[features.md](features.md) shows the game screen by screen, [architecture.md](architecture.md)
+how its pieces fit, [api.md](api.md) describes the API, and [deployment.md](deployment.md) how the
+site goes live.
 
 ## How to play
 
@@ -392,3 +394,7 @@ Co-Authored-By: …
 - Merge commits and the commits of Dependabot and release-please are not checked.
 - `pnpm install` sets up the hooks with Husky. On a branch named after a ticket, such as `C4-20`,
   the `prepare-commit-msg` hook adds `Refs: C4-20` to a message that has no `Refs:` line yet.
+
+## License
+
+The code is under the [ISC license](../LICENSE).
