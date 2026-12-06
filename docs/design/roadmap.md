@@ -230,8 +230,8 @@ land here too, since the rule of stylelint refuses what they remove.
 ### 10.2 One header on every page
 
 M1, M2, R3, T5, J2, M4, C4, and C9, M12, M13, T16 from [the questions
-document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM) (in French), whose proposals apply
-until the designer decides. Screens 01 to 26.
+document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM) (in French), which the designer
+settled: C9 for every HTTP method, M12 with « Cancel » secondary. Screens 01 to 26.
 
 - One header module, `public/header.js`, that every page uses, the page not found and the API
   documentation included: the logo and « Puissance 4 », the presence pill of online games,
@@ -242,9 +242,11 @@ until the designer decides. Screens 01 to 26.
 - The page not found (26): the header, « Page introuvable », one sentence and « Retour à
   l’accueil », and a board beside them from 600 px wide, hidden below as on the home page (M13).
 - The API documentation (25): the header, then Swagger UI in a dark theme built from the tokens,
-  GET in `--color-info` and POST in `--color-online` (C9). Its content stays in English, with the
-  texts of the OpenAPI document (T16). The parts that screen 25 does not draw take the tokens of
-  the pieces next to them, and the syntax highlighting is off (M12).
+  GET in `--color-info`, POST in `--color-online`, PUT and PATCH in `--color-warning`, DELETE in
+  `--color-danger` (C9). Its content stays in English, with the texts of the OpenAPI document,
+  which holds them; screen 25 sets only the look (T16). The parts that screen 25 does not draw
+  take the tokens of the pieces next to them, the syntax highlighting is off, « Execute » is the
+  only primary button and « Cancel » a secondary one, like « Try it out » (M12).
 - **The header test**, `public/header.test.js`: it loads every HTML page of `public/` and the
   page not found in jsdom, and fails on a page without the header, or with its items in another
   order.
