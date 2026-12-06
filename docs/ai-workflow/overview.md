@@ -24,6 +24,7 @@ specific to this repository.
 - [Reviews](reviews.md): the reviews, and the checks that the repository enforces itself.
 - [Journal](journal.md): where the history of the work is recorded.
 - [Tooling](tooling.md): the tools and their versions in this repository.
-- [Design](design.md): the screens to match, and the README that stays as the owner set it.
+- [Design](design.md): the screens to match, and the README and its two pages, which stay as the
+  owner set them.
 
 [agentic-architecture]: https://github.com/AIssoufi/AIssoufi/blob/main/docs/agentic-architecture/README.md
