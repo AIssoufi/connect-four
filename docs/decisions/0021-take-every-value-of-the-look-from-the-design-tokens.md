@@ -16,9 +16,9 @@ value from a token, so each screen drifted a little further from the others.
 
 The audit of 2026-12-06 settled the values (C2, C3, J1, M5, M6 in [the decision
 document](https://claude.ai/artifact/KFf1Ba4ZzTVVKK7iVKg4Xk)), and the owner settled the rest in
-[the questions document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM): the opacities (C5),
+[the questions document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM): the opacities (C5, C7),
 no glow on the dots of presence (C6), the spacings off the scale (M7), the home title (M8), and
-what the check accepts (S1, S2). Both documents are in French.
+what the check accepts and leaves to the code (S1, S2, S3). Both documents are in French.
 
 ## Decision
 

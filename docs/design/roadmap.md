@@ -181,7 +181,7 @@ what each decision asks. Five tickets, in this order; each names the decisions i
 
 ### 10.1 The tokens of the design system
 
-C2, C3, J1, M5, M6, and C5, C6, M7, M8, S1, S2 from [the questions
+C2, C3, J1, M5, M6, and C5, C6, M7, M8, S1, S2, C7, M9, J4, S3, M10 from [the questions
 document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM) (in French). C1 and T14 land here too,
 since the rule of stylelint refuses what they remove.
 
@@ -191,14 +191,21 @@ since the rule of stylelint refuses what they remove.
 - Every rule of `public/*.css` takes its colors, font sizes, radii, spacing, tints, halos and
   shadows from the tokens: the 29 tints through `color-mix()` and the four `--alpha-*`, the 20
   font sizes through the eight `--text-*`, the 2, 3 and 8 px radii through `--radius-2xs` and
-  `--radius-xs`, the halos through `--glow-ratio` and `--glow-ratio-win`, none under 40 px.
+  `--radius-xs`, the halos through `--glow-ratio` and `--glow-ratio-win`: every token of the
+  board at every size, others from 40 px only (J4).
 - The spacings off the scale take the nearest step of 4 px, the upper one when halfway: 6 → 8,
   10 → 12, 14 → 16, 18 → 20, 22 → 24, 26 → 28, and 2, 3 and 5 take `--space-1` (M7). At 320 px,
   the board of the local game follows the height of the screen, as in the other modes.
 - Every ring of selection takes `--ring-width`, and the cutout of a draw `--ring-cutout` (S2).
-  The opacities take `--opacity-disabled` and `--opacity-faded` (C5). No presence dot glows,
+  The opacities take `--opacity-disabled` and `--opacity-faded`, the waiting dots at rest
+  included (C5, C7). No presence dot glows,
   « En ligne » included (C6). The home title takes `--text-3xl` up to 959 px wide, then
   `--text-4xl` from 960 px (M8).
+- On hover and keyboard focus, the two flat rows of the mode list take `--color-surface-raised`,
+  and the border of the online row goes from `--alpha-line` to `--alpha-dash`; every chevron
+  slides `--space-1` to the right, but stays still under reduced motion (M9, M10). Every icon box
+  of the list takes `--color-surface-accent`, as screen 07 draws it, and that color never fills a
+  row.
 - **stylelint** joins `pnpm run lint`, with a rule of the project, `connect-four/design-tokens`:
   in `public/*.css`, outside `public/tokens.css`, a `color`, `background`, `border-color`,
   `outline-color`, `fill`, `stroke`, `box-shadow`, `font-size`, `border-radius`, `gap`, `padding`,
@@ -209,7 +216,8 @@ since the rule of stylelint refuses what they remove.
   block `@media (forced-colors: active)` keeps the system colors (S1). In `box-shadow`, the rule
   checks the lengths as the colors, 0 still allowed, and accepts the keyword `inset` (S2). The
   geometry of the board, computed from its tokens, stays as it is: its border and the thinnest
-  rim of a hole take two tokens of the code, `--board-border-width` and `--cell-rim-min-width`.
+  rim of a hole take two tokens of the code, `--board-border-width` and `--cell-rim-min-width`
+  (S3).
 - **The tokens test**, `public/tokens.test.js`: it reads `docs/design/tokens.json` and the
   `:root` of `public/tokens.css`, and fails on a token of the first missing from the second or
   with another value (colors compared in lower case), and on a token of the second that the first

@@ -164,17 +164,17 @@
   --alpha-ring: 8%;    /* a ring around a card or a focused input */
   --alpha-tint: 14%;   /* tinted backgrounds: pills, banners, badges */
   --alpha-line: 45%;   /* tinted borders */
-  --alpha-dash: 75%;   /* dashed outlines */
+  --alpha-dash: 75%;   /* dashed outlines, the border of the online mode on hover */
 
   /* Whole elements drawn see-through */
   --opacity-disabled: 0.4;  /* a full column of the strip, a control drawn as disabled */
-  --opacity-faded: 0.3;     /* tokens out of play: lost, or of an offline player */
+  --opacity-faded: 0.3;     /* tokens out of play, the waiting dots at rest */
 
   /* The widths drawn with box-shadow */
   --ring-width: 4px;   /* every ring of selection */
   --ring-cutout: 2px;  /* between the two overlapping tokens of a draw */
 
-  /* Halos, for tokens of 40 px or more only, as a share of their size */
+  /* Halos, as a share of a token size: every token of the board, others from 40 px */
   --glow-ratio: 0.34;
   --glow-ratio-win: 0.6;
   --glow-min-size: 40px;
