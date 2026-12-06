@@ -130,8 +130,9 @@ it.
 - A rate limit lets each client network (an IPv4 address or an IPv6 /64 prefix) start, create or
   join 20 games a minute.
 - The page is plain HTML, CSS and JavaScript, with no build step.
-- [Vitest](https://vitest.dev/) runs the tests, ESLint 10 and Redocly CLI lint the code and the
-  OpenAPI document, and GitHub Actions runs them on every pull request.
+- [Vitest](https://vitest.dev/) runs the tests, ESLint 10, stylelint and Redocly CLI lint the
+  code, the style sheets and the OpenAPI document, and GitHub Actions runs them on every pull
+  request.
 - [pnpm 12](https://pnpm.io/) installs the dependencies.
 
 [docs/decisions/](decisions/) records why, one decision per file.
@@ -203,10 +204,13 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   `public/computer.css` styles the page. Its constants, its levels and its copy live
   in `public/computer-constants.js`
   ([decision 0019](decisions/0019-search-the-computer-moves-in-a-web-worker.md)).
-- `public/tokens.css` holds the design tokens (fonts, colors, radii, shadows, board geometry and
-  motion) and `public/style.css` lays out the page from them, as described by the screens of
-  [docs/design/](design/README.md). The fonts are served from `public/fonts/`, under the SIL
-  Open Font License.
+- `public/tokens.css` holds the design tokens: every token of `docs/design/tokens.json`, under
+  its name and with its value, which `public/tokens.test.js` checks, then the board geometry,
+  the page width and the motion that the code owns. `public/style.css` and the style sheets of
+  each page lay out the page from them, as described by the screens of
+  [docs/design/](design/README.md), and write no value of their own
+  ([decision 0021](decisions/0021-take-every-value-of-the-look-from-the-design-tokens.md)).
+  The fonts are served from `public/fonts/`, under the SIL Open Font License.
 - `index.js` runs the Express app of `routes/` on the Worker, with the `nodejs_compat` flag.
 - Each game lives in its own [Durable Object](https://developers.cloudflare.com/durable-objects/)
   (`worker/Game.js`), which saves its moves and plays them again in the engine of `app/` when it
@@ -273,13 +277,18 @@ Active LTS release.
 
 ## Lint
 
-`pnpm lint` runs both checks, and fails on any error or warning:
+`pnpm lint` runs the three checks, and fails on any error or warning:
 
 - `pnpm lint:js` checks every JavaScript file with ESLint 10 and its flat configuration,
   `eslint.config.js`: the recommended rules, plus the rules of Airbnb base that the code was
   written against, the layout ones from [ESLint Stylistic](https://eslint.style/). The
   scripts of `public/` are linted with the browser globals, the page ones as ES modules, and the
   other files with the Node.js ones.
+- `pnpm lint:css` checks the style sheets of `public/` with [stylelint](https://stylelint.io/)
+  and one rule of the project, `connect-four/design-tokens`, in
+  `scripts/stylelint/design-tokens.mjs`: a color, font size, radius, spacing, opacity or shadow
+  comes from a token of `public/tokens.css`, which the rule leaves out since it declares them
+  (`stylelint.config.mjs`, step 10.1 of [the design roadmap](design/roadmap.md)).
 - `pnpm lint:api` checks the OpenAPI document with the recommended rules of
   [Redocly CLI](https://redocly.com/docs/cli/), each warning made an error (`redocly.yaml`).
   `.redocly.lint-ignore.yaml` lists the problems ignored on purpose, each with its reason.

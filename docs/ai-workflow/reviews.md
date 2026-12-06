@@ -21,6 +21,7 @@ the review:
 | Check | Where | Required |
 | --- | --- | --- |
 | ESLint 10, any warning an error (`pnpm lint:js`) | `Lint and test` | yes |
+| stylelint on the style sheets, every value from a token (`pnpm lint:css`) | `Lint and test` | yes |
 | Redocly CLI on the OpenAPI document (`pnpm lint:api`) | `Lint and test` | yes |
 | Vitest: engine, routes, storage, page, the whole Worker, hooks | `Lint and test` | yes |
 | `pnpm audit --audit-level moderate`, also every Monday on `master` | `Lint and test` | yes |
