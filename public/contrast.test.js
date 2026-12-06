@@ -14,8 +14,7 @@ const WRITTEN_RATIO_DIGITS = 1;
 const STRIP_SURFACES = [
   '--color-bg',
   '--color-surface',
-  '--color-surface-inset',
-  '--color-surface-dialog',
+  '--color-surface-raised',
 ];
 
 /** The color of the board graphics: the dashed circles and the rim of the holes. */

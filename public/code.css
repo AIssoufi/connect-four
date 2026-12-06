@@ -8,10 +8,10 @@
   width: 100%;
   max-width: 520px;
   margin: 0 auto;
-  padding: 16px 20px;
+  padding: var(--space-4) var(--space-5);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .back-button {
@@ -21,7 +21,7 @@
 
 .code-header-title {
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-lg);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -31,7 +31,7 @@
   width: 100%;
   max-width: 520px;
   margin: 0 auto;
-  padding: 32px 24px 28px;
+  padding: var(--space-8) var(--space-6) var(--space-7);
   display: flex;
   flex-direction: column;
 }
@@ -45,20 +45,20 @@
 .code-intro {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .code-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
 
 .code-lead {
-  font-size: 15px;
+  font-size: var(--text-md);
   line-height: 1.5;
   color: var(--color-text-secondary);
 }
@@ -70,7 +70,7 @@
 .code-entry {
   position: relative;
   max-width: 100%;
-  margin-top: 28px;
+  margin-top: var(--space-7);
   align-self: flex-start;
 }
 
@@ -85,7 +85,7 @@
   color: transparent;
   caret-color: transparent;
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-md);
   cursor: text;
 }
 
@@ -103,7 +103,7 @@
  */
 .code-tiles {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .code-tile {
@@ -112,12 +112,12 @@
   box-sizing: border-box;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
-  background: var(--color-surface-inset);
+  background: var(--color-surface);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: 26px;
+  font-size: var(--text-2xl);
   font-weight: 700;
 }
 
@@ -130,7 +130,8 @@
 .code-entry:focus-within .code-tile.is-current {
   border: 2px solid var(--color-text);
   background: var(--color-surface-raised);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-text) 10%, transparent);
+  box-shadow: 0 0 0 var(--ring-width)
+    color-mix(in srgb, var(--color-text) var(--alpha-ring), transparent);
 }
 
 .code-entry:focus-within .code-tile.has-caret::after {
@@ -148,7 +149,7 @@
 }
 
 .paste-button {
-  margin-top: 16px;
+  margin-top: var(--space-4);
   align-self: flex-start;
   min-height: 44px;
   padding: 0;
@@ -156,11 +157,11 @@
   background: none;
   color: var(--color-text-secondary);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 600;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   cursor: pointer;
 }
 
@@ -173,7 +174,7 @@
 }
 
 .code-message {
-  font-size: 14px;
+  font-size: var(--text-sm);
   color: var(--color-warning);
 }
 
@@ -183,10 +184,10 @@
 
 .code-actions {
   margin-top: auto;
-  padding-top: 32px;
+  padding-top: var(--space-8);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .code-submit {
@@ -202,7 +203,7 @@
 }
 
 .code-hint {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
   text-align: center;
 }
@@ -216,12 +217,12 @@
 /* Medium and wide screens: the form in the middle of the screen, its button under the field. */
 @media (min-width: 600px) {
   .code-header {
-    padding: 24px 24px 16px;
+    padding: var(--space-6) var(--space-6) var(--space-4);
   }
 
   .code-screen {
     justify-content: center;
-    padding-bottom: 96px;
+    padding-bottom: calc(var(--space-12) * 2);
   }
 
   .code-form {
@@ -229,17 +230,17 @@
   }
 
   .code-title {
-    font-size: 36px;
+    font-size: var(--text-3xl);
   }
 
   .code-tile {
     width: 56px;
     height: 68px;
-    font-size: 30px;
+    font-size: var(--text-2xl);
   }
 
   .code-actions {
     margin-top: 0;
-    padding-top: 40px;
+    padding-top: var(--space-10);
   }
 }

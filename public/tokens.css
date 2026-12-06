@@ -1,7 +1,8 @@
 /*
- * The design tokens of the game: its fonts, colors, radii, shadows, board geometry and motion,
- * from the screens of docs/design/. Every rule of style.css builds on them: no color, font or
- * radius is written out in a rule. Loaded before style.css.
+ * The design tokens of the game: every token of docs/design/tokens.json, then the board geometry,
+ * the page width and the motion that the code owns. Every rule of the style sheets builds on them:
+ * no color, font size, radius, spacing, opacity or shadow is written out in a rule, which the rule
+ * design-tokens of stylelint checks. Loaded before every other style sheet.
  */
 
 /*
@@ -73,80 +74,121 @@
 }
 
 :root {
-  /* Surfaces, from the page to the most raised */
-  --color-bg: #0A0E1A;
-  --color-surface: #111729;          /* cards, chips, inputs */
-  --color-surface-inset: #0E1426;    /* cards inside a dialog or a panel */
-  --color-surface-raised: #141B2F;   /* the card of the player to play */
-  --color-surface-control: #141B30;  /* secondary buttons, kbd */
-  --color-surface-dialog: #121931;   /* dialogs and bottom sheets */
-  --color-surface-selected: #18203A; /* the checked level card */
-  --color-surface-icon: #1E2744;     /* the box of an icon, the chip badge of the computer */
-  --color-board: #161E36;
-  --color-hole: #070A14;             /* an empty cell */
+  /*
+   * The tokens of docs/design/tokens.json, under their names and with their values, in its order:
+   * tokens.test.js compares the two. Background levels, from the page to the most raised.
+   */
+  --color-bg: #0A0E1A;                /* level 0, the page */
+  --color-surface: #111729;           /* level 1: cards, chips, inputs, cards inside a dialog */
+  --color-surface-raised: #141B2F;    /* level 2: the card to play, secondary buttons, dialogs */
+  --color-surface-accent: #1E2744;    /* level 3: icon boxes, the computer badge */
+  --color-board: #161E36;             /* the board frame, a piece of the game */
+  --color-hole: #070A14;              /* an empty cell */
 
   /* Lines */
-  --color-border: #1F2742;
-  --color-border-strong: #2A3456;    /* controls */
-  --color-border-board: #27315A;
-  --color-handle: #2F3A60;           /* bottom sheet handle, inactive pagination */
+  --color-border: #1F2742;            /* cards, chips, dividers, the track of a progress bar */
+  --color-border-strong: #2A3456;     /* controls */
+  --color-border-board: #27315A;      /* the 1 px border of the board frame */
   /*
    * The graphics of the board that WCAG 1.4.11 asks to show at 3:1: the dashed circles of the
    * column strip, 3.7:1 on --color-bg and at least 3.3:1 on the surfaces, and the rim of the
    * holes, 3.1:1 on --color-board.
    */
   --color-board-line: #5E6A99;
+  --color-handle: #2F3A60;            /* bottom sheet handle, inactive pagination */
 
   /* Text, with its contrast on --color-bg */
-  --color-text: #E8ECF7;             /* 16.3:1 */
-  --color-text-secondary: #B4BBD3;   /* 10.1:1 */
-  --color-text-muted: #8A93B0;       /* 6.3:1, and 5.6:1 on --color-surface-control */
+  --color-text: #E8ECF7;              /* 16.3:1 */
+  --color-text-secondary: #B4BBD3;    /* 10.1:1 */
+  --color-text-muted: #8A93B0;        /* 6.3:1, and 5.6:1 on --color-surface-raised */
 
-  /* Players */
+  /* Players and states: red and yellow only ever mean a player */
   --color-red: #FF4D6D;
   --color-yellow: #FFD23F;
-  --glow-red: rgba(255, 77, 109, 0.5);
-  --glow-yellow: rgba(255, 210, 63, 0.42);
-  --token-marker: rgba(0, 0, 0, 0.55); /* the dot of red, 3.3:1 on --color-red */
-  --token-marker-ring: rgba(0, 0, 0, 0.55); /* the ring of yellow, 4.3:1 on --color-yellow */
-
-  /* States */
   --color-online: #3DDC97;
   --color-warning: #FFA94D;
   --color-danger: #FF7A85;
   --color-danger-text: #FF9AA3;
   --color-info: #7AA2FF;
-  --color-scrim: rgba(5, 7, 14, 0.74); /* behind a dialog, with backdrop-filter: blur(6px) */
-
-  /* The board: the light that marks an aimed column, the shading of holes and tokens, the win */
-  --color-column-band: rgba(255, 255, 255, 0.05);
   --color-win-ring: #FFFFFF;
+
+  /* The halos and the marks of the tokens, the scrim, the band of an aimed column, the shading */
+  --glow-red: rgba(255, 77, 109, 0.5);
+  --glow-yellow: rgba(255, 210, 63, 0.42);
+  --token-marker: rgba(0, 0, 0, 0.55);      /* the dot of red, 3.3:1 on --color-red */
+  --token-marker-ring: rgba(0, 0, 0, 0.55); /* the ring of yellow, 4.3:1 on --color-yellow */
+  --color-scrim: rgba(5, 7, 14, 0.74);      /* behind a dialog, with backdrop-filter: blur(6px) */
+  --color-column-band: rgba(255, 255, 255, 0.05);
   --hole-shade: rgba(0, 0, 0, 0.75);
   --token-shade: rgba(0, 0, 0, 0.18);
   --token-highlight: rgba(255, 255, 255, 0.3);
 
-  /* Type */
+  /* Type: the three families, and the only eight text sizes */
   --font-display: 'Space Grotesk', Inter, system-ui, sans-serif;
   --font-body: Inter, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --text-xs: 12px;     /* eyebrows, pills, kbd */
+  --text-sm: 14px;     /* small text, ghost links */
+  --text-md: 16px;     /* body, buttons, inputs */
+  --text-lg: 18px;     /* lead text, mode titles */
+  --text-xl: 22px;     /* player names, card titles */
+  --text-2xl: 28px;    /* dialog titles, the status on a phone, code tiles */
+  --text-3xl: 40px;    /* the status and the titles on a computer */
+  --text-4xl: 64px;    /* the home title, once, from 960 px wide */
+
+  /* Spacing, in steps of 4 px */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
 
   /* Radii */
-  --radius-xs: 6px;    /* kbd */
-  --radius-sm: 10px;   /* buttons inside a banner */
-  --radius-md: 12px;   /* buttons, icon buttons */
-  --radius-lg: 14px;   /* inputs, banners, chips, primary buttons */
-  --radius-xl: 20px;   /* cards */
+  --radius-2xs: 3px;   /* strength bars, progress bars, the text cursor */
+  --radius-xs: 6px;    /* kbd, method pills, the computer badge */
+  --radius-sm: 10px;   /* buttons inside a banner, segmented options */
+  --radius-md: 12px;   /* buttons, icon buttons, icon boxes */
+  --radius-lg: 14px;   /* inputs, banners, chips, primary buttons, small cards in a dialog */
+  --radius-xl: 20px;   /* cards, mode rows */
   --radius-2xl: 24px;  /* panels */
   --radius-3xl: 28px;  /* dialogs, bottom sheets */
   --radius-pill: 999px;
 
+  /* The four strengths of a tint: color-mix(in srgb, <color> <alpha>, transparent) */
+  --alpha-ring: 8%;    /* a ring around a card or a focused input */
+  --alpha-tint: 14%;   /* tinted backgrounds: pills, banners, badges */
+  --alpha-line: 45%;   /* tinted borders */
+  --alpha-dash: 75%;   /* dashed outlines */
+
+  /* Whole elements drawn see-through */
+  --opacity-disabled: 0.4;  /* a full column of the strip, a control drawn as disabled */
+  --opacity-faded: 0.3;     /* tokens out of play: lost, or of an offline player */
+
+  /* The widths drawn with box-shadow */
+  --ring-width: 4px;   /* every ring of selection */
+  --ring-cutout: 2px;  /* between the two overlapping tokens of a draw */
+
+  /* Halos, for tokens of 40 px or more only, as a share of their size */
+  --glow-ratio: 0.34;
+  --glow-ratio-win: 0.6;
+  --glow-min-size: 40px;
+
   /* Shadows */
   --shadow-board: 0 30px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-card-active: 0 0 0 4px rgba(255, 210, 63, 0.08), 0 20px 40px rgba(0, 0, 0, 0.35);
-  --shadow-card-lift: 0 20px 40px rgba(0, 0, 0, 0.35); /* the lift of --shadow-card-active, for a ring of any color */
+  --shadow-card-lift: 0 20px 40px rgba(0, 0, 0, 0.35); /* the card to play, with its ring */
   --shadow-dialog: 0 40px 80px rgba(0, 0, 0, 0.6);
   --shadow-sheet: 0 -20px 60px rgba(0, 0, 0, 0.5); /* a bottom sheet, which rises from below */
 
+  /*
+   * The tokens that the code owns, which tokens.json does not hold: the geometry of the board,
+   * the width of the page and the motion.
+   */
   /*
    * The board at its full size, in pixels of the screens: a cell of 64, 78 from one cell to the
    * next, 25 from the outer edge of the frame to the first cell (a border of 1, a padding of 20
@@ -162,6 +204,12 @@
   --strip-full-height: 72;
   --strip-full-gap: 10;
   --board-min-width: 288px;
+  /*
+   * The border of the board frame, at every size, and the thinnest rim of a hole, whose width
+   * otherwise follows the cell.
+   */
+  --board-border-width: 1px;
+  --cell-rim-min-width: 1px;
 
   /* The content of the header and of the main area, 1200 wide, plus their padding of 32 */
   --page-max-width: 1264px;

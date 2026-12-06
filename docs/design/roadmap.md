@@ -181,7 +181,9 @@ what each decision asks. Five tickets, in this order; each names the decisions i
 
 ### 10.1 The tokens of the design system
 
-C2, C3, J1, M5, M6.
+C2, C3, J1, M5, M6, and C5, C6, M7, M8, S1, S2 from [the questions
+document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM) (in French). C1 and T14 land here too,
+since the rule of stylelint refuses what they remove.
 
 - `public/tokens.css` declares every token of `docs/design/tokens.json`, under its name and with
   its value, and keeps the tokens that the code owns (see [Tokens](README.md#tokens)). The five
@@ -190,11 +192,24 @@ C2, C3, J1, M5, M6.
   shadows from the tokens: the 29 tints through `color-mix()` and the four `--alpha-*`, the 20
   font sizes through the eight `--text-*`, the 2, 3 and 8 px radii through `--radius-2xs` and
   `--radius-xs`, the halos through `--glow-ratio` and `--glow-ratio-win`, none under 40 px.
-- **stylelint** joins `pnpm run lint`, with `stylelint-declaration-strict-value` or an equivalent
-  rule: in `public/*.css`, outside `public/tokens.css`, a `color`, `background`, `border-color`,
-  `outline-color`, `fill`, `stroke`, `box-shadow`, `font-size`, `border-radius`, `gap`, `padding`
-  or `margin` takes a `var()`, `0`, `inherit`, `currentColor`, `transparent` or a `calc()` of
-  tokens, nothing else. The geometry of the board, computed from its tokens, stays as it is.
+- The spacings off the scale take the nearest step of 4 px, the upper one when halfway: 6 → 8,
+  10 → 12, 14 → 16, 18 → 20, 22 → 24, 26 → 28, and 2, 3 and 5 take `--space-1` (M7). At 320 px,
+  the board of the local game follows the height of the screen, as in the other modes.
+- Every ring of selection takes `--ring-width`, and the cutout of a draw `--ring-cutout` (S2).
+  The opacities take `--opacity-disabled` and `--opacity-faded` (C5). No presence dot glows,
+  « En ligne » included (C6). The home title takes `--text-3xl` up to 959 px wide, then
+  `--text-4xl` from 960 px (M8).
+- **stylelint** joins `pnpm run lint`, with a rule of the project, `connect-four/design-tokens`:
+  in `public/*.css`, outside `public/tokens.css`, a `color`, `background`, `border-color`,
+  `outline-color`, `fill`, `stroke`, `box-shadow`, `font-size`, `border-radius`, `gap`, `padding`,
+  `margin`, their longhands, or `opacity` takes a `var()`, `0`, `inherit`, `currentColor`,
+  `transparent`, `auto`, `none`, or a `calc()`, `min()`, `max()` or `clamp()` of tokens and
+  unitless numbers, nothing else; a tint is a `color-mix()` of tokens. `opacity` also takes 0 and
+  1 (C5). `50%` goes in `border-radius` only, for a circle; a pill keeps `--radius-pill`. The
+  block `@media (forced-colors: active)` keeps the system colors (S1). In `box-shadow`, the rule
+  checks the lengths as the colors, 0 still allowed, and accepts the keyword `inset` (S2). The
+  geometry of the board, computed from its tokens, stays as it is: its border and the thinnest
+  rim of a hole take two tokens of the code, `--board-border-width` and `--cell-rim-min-width`.
 - **The tokens test**, `public/tokens.test.js`: it reads `docs/design/tokens.json` and the
   `:root` of `public/tokens.css`, and fails on a token of the first missing from the second or
   with another value (colors compared in lower case), and on a token of the second that the first

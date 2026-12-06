@@ -125,10 +125,10 @@ where the documents moved on since 2026-12-05.
   after a loss and « Rejouer » otherwise; the score of the session per level in
   `sessionStorage`.
 
-**Home page (07)**: the pill becomes « Nouveau : à distance et contre l'ordinateur », the lead
-text « Jouez contre l'ordinateur, à deux sur le même écran, ou envoyez un lien à un ami. », and
-the mode list takes the place of the two cards, in this order: « À distance », « Contre
-l'ordinateur », « Sur cet écran ».
+**Home page (07)**: the pill becomes « Nouveau : à distance et contre l'ordinateur », which T14
+removed on 2026-12-06, the lead text « Jouez contre l'ordinateur, à deux sur le même écran, ou
+envoyez un lien à un ami. », and the mode list takes the place of the two cards, in this order:
+« À distance », « Contre l'ordinateur », « Sur cet écran ».
 
 **`docs/design/online-play.md`**: a row in the table of pages, `/computer`, `public/computer.html`,
 screens 22 to 24.

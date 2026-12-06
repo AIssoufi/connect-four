@@ -65,6 +65,8 @@ spacing, opacity or shadow written out in a rule.
 | Text | `--color-text`, `--color-text-secondary`, `--color-text-muted` | 16.3:1, 10.1:1 and 6.3:1 on `--color-bg` |
 | Players and states | `--color-red`, `--color-yellow`, `--color-online`, `--color-warning`, `--color-danger`, `--color-danger-text`, `--color-info`, `--color-win-ring` | red and yellow only ever mean a player |
 | Tints | `--alpha-ring` 8 %, `--alpha-tint` 14 %, `--alpha-line` 45 %, `--alpha-dash` 75 % | see below |
+| Opacity | `--opacity-disabled` 0.4, `--opacity-faded` 0.3 | whole elements drawn see-through; 0 and 1 need no token |
+| Rings | `--ring-width` 4px, `--ring-cutout` 2px | widths drawn with `box-shadow`: every ring of selection, the cutout between the two tokens of a draw |
 | Halos | `--glow-red`, `--glow-yellow`, `--glow-ratio` 0.34, `--glow-ratio-win` 0.6, `--glow-min-size` 40px | see below |
 | Text sizes | `--text-xs` 12 to `--text-4xl` 64, eight sizes | see [Type](#type) |
 | Spacing | `--space-1` 4 to `--space-16` 64, in steps of 4 | paddings and gaps |
@@ -75,12 +77,17 @@ spacing, opacity or shadow written out in a rule.
 **Tints.** A tinted background, border, ring or dash is a color of the game mixed with
 transparent at one of the four strengths, never another:
 `color-mix(in srgb, var(--color-yellow) var(--alpha-line), transparent)`. The card of the player
-to play takes a border of its color at `--alpha-line`, a 4 px ring of its color at `--alpha-ring`
-and `--shadow-card-lift`; it replaces `--shadow-card-active`.
+to play takes a border of its color at `--alpha-line`, a ring of `--ring-width` in its color at
+`--alpha-ring` and `--shadow-card-lift`; it replaces `--shadow-card-active`.
 
 **Halos.** A token of 40 px or more glows at `--glow-ratio` of its size, in the glow of its
 player; the four tokens of a win at `--glow-ratio-win`. A smaller token never glows: mobile chips,
 the token of the status, the score, the rematch offer, the previews of a color.
+
+**Spacing.** Every padding, margin and gap takes a `--space-*`, or a `calc()` of them. A spacing
+of the screens off the scale takes the nearest step of 4 px, the upper one when halfway: 6 → 8,
+10 → 12, 14 → 16, 18 → 20, 22 → 24, 26 → 28, and 2, 3 and 5 take `--space-1` (M7). The reference
+mockups follow at their next drawing; until then, `tokens.json` prevails.
 
 **Tokens the code owns.** The geometry of the board (`--board-*`, `--cell-*`, `--strip-*`,
 `--column-band-*`), `--page-max-width` and the motion (`--motion-*`, `--ease-*`) are tokens of
@@ -99,7 +106,7 @@ two of them takes the one given here.
 
 | Use | Font | Size / weight | Example |
 | --- | --- | --- | --- |
-| Home title | display | `--text-4xl` / 700, line height 1.02, letter spacing -0.035em | « Aligne quatre jetons. Ici, ou à distance. » |
+| Home title | display | `--text-3xl` / 700 up to 959 px wide, `--text-4xl` / 700 from 960 px (M8), line height 1.02, letter spacing -0.035em | « Aligne quatre jetons. Ici, ou à distance. » |
 | Screen title, game status on desktop | display | `--text-3xl` / 700, -0.02em | « Au tour de jaune », « Karim a gagné » |
 | Dialog title, status on mobile | display | `--text-2xl` / 700 | « Règles du jeu », « À toi de jouer » |
 | Player name, card title | display | `--text-xl` / 700 (`--text-md` / 700 Inter in mobile chips) | « Jaune », « Moyen » |
@@ -143,8 +150,8 @@ behavior, its labels and its keyboard stay.
 - **Column strip**: one 72 px button per column above the board, showing a dashed
   `--color-board-line` circle. On hover or focus of a playable column: the token of the player
   to play, `--color-column-band` behind that column of the board, and a ring of the player's
-  color at `--alpha-dash`, dashed, in the cell where the token will land. A full column is at
-  40 % opacity.
+  color at `--alpha-dash`, dashed, in the cell where the token will land. A full column takes
+  `--opacity-disabled`.
 - **The whole column plays** (P1): the pointer on any cell of a column does what it does on its
   button of the strip, the token above, the band and the landing ring, and a click anywhere in
   the column plays. The cursor is a pointer on a playable column; nothing reacts on a full
@@ -153,7 +160,7 @@ behavior, its labels and its keyboard stay.
 - **Touch screens**, in the three modes (R2): a first tap anywhere in a column aims it, as a
   hover does, and a second tap on the same column plays. A tap on another column moves the aim.
 - **Win**: the four tokens get a `--color-win-ring` outline of 5 % of the cell with an offset of
-  7 %, and the halo at `--glow-ratio-win`; every other token drops to 28 % opacity.
+  7 %, and the halo at `--glow-ratio-win`; every other token drops to `--opacity-faded`.
 - **Game over or not your turn**: the strip shows dark dashed circles and does nothing.
 - **Opponent's aim (online)**: on your screen, while the opponent hovers a column, that column
   shows their token, band and landing ring, exactly as a local hover, and the status adds
@@ -180,7 +187,7 @@ One card in the three modes (M3). Desktop: 200 px wide, padding `--space-6`, `--
 | To play | `--color-surface-raised`, the border, ring and lift of [Tints](#tokens), a pill « À toi » or « Son tour » | 01 Jaune, 11 Karim |
 | Winner | the same, with the pill « Victoire » and a trophy icon | 03, 16 |
 | Online | a line of presence under the tokens left: a 7 px `--color-online` dot and « En ligne » | 11 |
-| Offline | a dashed border, the token at 35 % opacity, « Hors ligne » in muted text | 13 |
+| Offline | a dashed border, the token at `--opacity-faded`, « Hors ligne » in muted text | 13 |
 | You | « Toi · 17 jetons », online and against the computer; never « (toi) » | 09, 11, 22 |
 | Computer | named « Ordinateur », a 24 px chip badge in `--color-surface-accent` at the bottom right of its token (16 px in the mobile chip), its level in the pill (« Moyen ») or in the line of small text (« Moyen · 17 jetons ») | 22, 23 |
 
@@ -228,7 +235,7 @@ inner outline of today.
   optional line below. Before the `h1`, a line hidden from view names the last move for screen
   readers (« Rouge a joué en colonne 4, ligne 6. », online « Karim a joué… » or « Tu as joué… »).
 - **Pill**: `--radius-pill`, `--space-2` by `--space-3`, `--text-xs` / 600. Presence pill: a 7 px
-  dot with a glow of its color (« En direct », « Connecté en direct avec Issoufi »).
+  dot (« En direct », « Connecté en direct avec Issoufi »).
 - **Score pill**: the two names with their color dots and the score in display `--text-xl`,
   `0 : 1`.
 - **Banner** ([`05-error-messages`](screens/05-error-messages.png)): an icon, the message in `--text-md`,
@@ -250,7 +257,7 @@ inner outline of today.
 - **Code tiles** ([`09`](screens/09-invite.png), [`19`](screens/19-join-by-code-mobile.png)): six
   tiles in mono 700. To type a code, use one `<input>` with `autocomplete="one-time-code"`,
   `inputmode="text"`, `maxlength="6"`, `autocapitalize="characters"`, drawn as the tiles; the
-  current tile gets a 2 px `--color-text` border and a 4 px ring at `--alpha-ring`.
+  current tile gets a 2 px `--color-text` border and a ring of `--ring-width` at `--alpha-ring`.
 - **Kbd**: 24 px high, `--radius-xs`, the secondary control look, `--text-xs` / 600.
 - **Mode list** ([`07`](screens/07-home.png)): one link per mode, in this order: « À distance »,
   « Contre l’ordinateur », « Sur cet écran » (T13). Each has a 44 px icon in a
@@ -259,8 +266,10 @@ inner outline of today.
   `--color-text` at `--alpha-line` and `--shadow-card-lift`. No « Nouveau » badge (T14).
 - **Level cards** ([`21`](screens/21-computer-setup.png)): three radio buttons drawn as cards,
   each with a strength icon of three bars, one, two or three of them lit, its name and a line.
-  The checked card takes `--color-surface-accent`, a 2 px `--color-text` border, a 4 px ring of
-  `--color-text` at `--alpha-ring` and a check. The bars of strength take `--radius-2xs`. They are real `<input type="radio">` in a `<fieldset>` with its `<legend>` (« Niveau »).
+  The checked card takes `--color-surface-accent`, a 2 px `--color-text` border, a ring of
+  `--ring-width` in `--color-text` at `--alpha-ring` and a check. The bars of strength take
+  `--radius-2xs`. They are real `<input type="radio">` in a `<fieldset>` with its `<legend>`
+  (« Niveau »).
 - **Segmented control** ([`21`](screens/21-computer-setup.png)): the same radio buttons in a
   row, in a `--color-bg` track; the checked one takes the look of the primary button. « Qui
   commence ? » uses it.
@@ -298,9 +307,9 @@ inner outline of today.
 
 Every page also works at the other width: the desktop pages are fluid down to 360 px, and the
 mobile screens are the phone layout of the same pages. Down to 320 px, the pages keep the phone
-layout: the six code tiles narrow to share the width of the form, and against the computer and
-online, where the status keeps the line of the last move, the board follows the height of the
-screen down to 240 px wide, so that its bottom row stays in view.
+layout: the six code tiles narrow to share the width of the form, and in every mode the board
+follows the height of the screen down to 240 px wide, so that its bottom row stays in view
+(M7).
 
 ### Layout
 

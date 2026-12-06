@@ -22,7 +22,7 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: var(--text-md);
   line-height: 1.4;
 }
 
@@ -46,7 +46,6 @@ p {
   width: 1px;
   height: 1px;
   padding: 0;
-  margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
@@ -77,15 +76,15 @@ p {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 44px;
-  padding: 0 18px;
+  padding: 0 var(--space-5);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: none;
   color: var(--color-text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-md);
   font-weight: 600;
   line-height: 1;
   text-decoration: none;
@@ -97,24 +96,24 @@ p {
 }
 
 .button-secondary {
-  background: var(--color-surface-control);
+  background: var(--color-surface-raised);
   border-color: var(--color-border-strong);
 }
 
 .button-ghost {
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   color: var(--color-text-secondary);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .button-primary {
-  gap: 10px;
+  gap: var(--space-3);
   min-height: 48px;
-  padding: 0 24px;
+  padding: 0 var(--space-6);
   border-radius: var(--radius-lg);
   background: var(--color-text);
   color: var(--color-bg);
-  font-size: 16px;
+  font-size: var(--text-md);
   font-weight: 700;
 }
 
@@ -122,11 +121,11 @@ p {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .field-label {
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -137,13 +136,13 @@ p {
 
 .text-field {
   height: 52px;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border-strong);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-md);
 }
 
 .text-field::placeholder {
@@ -156,18 +155,18 @@ p {
   width: 100%;
   max-width: var(--page-max-width);
   margin: 0 auto;
-  padding: 24px 32px;
+  padding: var(--space-6) var(--space-8);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-4);
   flex-wrap: wrap;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: 44px;
   border-radius: var(--radius-md);
   color: var(--color-text);
@@ -189,7 +188,7 @@ p {
 
 .brand-name {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-xl);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -197,7 +196,7 @@ p {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: var(--space-5);
   flex-wrap: wrap;
 }
 
@@ -238,7 +237,7 @@ p {
 /* A token: the player's color, a light edge on top, a dark one below, its glow and its marker. */
 .token {
   --token-size: 44px;
-  --glow-ratio: 0.34;
+  --token-glow-ratio: var(--glow-ratio);
   position: relative;
   display: grid;
   place-items: center;
@@ -250,7 +249,7 @@ p {
   box-shadow:
     inset 0 calc(var(--token-size) * -0.078) 0 var(--token-shade),
     inset 0 calc(var(--token-size) * 0.047) 0 var(--token-highlight),
-    0 0 calc(var(--token-size) * var(--glow-ratio)) var(--player-glow);
+    0 0 calc(var(--token-size) * var(--token-glow-ratio)) var(--player-glow);
 }
 
 .token::after {
@@ -311,7 +310,7 @@ p {
   width: 100%;
   max-width: var(--page-max-width);
   margin: 0 auto;
-  padding: 4px 15px 28px;
+  padding: var(--space-1) var(--space-4) var(--space-7);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: auto auto auto auto 1fr;
@@ -321,7 +320,7 @@ p {
     "board board"
     "hint hint"
     "replay replay";
-  column-gap: 10px;
+  column-gap: var(--space-3);
   align-content: start;
 }
 
@@ -333,16 +332,16 @@ p {
 /* The status: the move number, whose turn it is or the result, and the messages. */
 .game-status {
   grid-area: status;
-  margin: 28px 0 20px;
+  margin: var(--space-7) 0 var(--space-5);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   text-align: center;
 }
 
 .eyebrow {
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -353,7 +352,7 @@ p {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .status-title {
@@ -361,9 +360,9 @@ p {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: var(--space-3);
   font-family: var(--font-display);
-  font-size: 28px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.15;
@@ -372,7 +371,7 @@ p {
 
 [data-state="won"] .status-title,
 [data-state="draw"] .status-title {
-  font-size: 34px;
+  font-size: var(--text-2xl);
 }
 
 .status-tokens {
@@ -386,19 +385,19 @@ p {
 
 .status-token {
   --token-size: 22px;
-  --glow-ratio: 0.6;
+  --token-glow-ratio: 0;
 }
 
 /* The two tokens of a draw overlap, the second one cut out of the first. */
 .status-token + .status-token {
-  margin-left: -6px;
-  box-shadow: 0 0 0 2px var(--color-bg);
+  margin-left: calc(var(--space-2) * -1);
+  box-shadow: 0 0 0 var(--ring-cutout) var(--color-bg);
 }
 
 .status-detail,
 .last-move-line {
   max-width: 640px;
-  font-size: 15px;
+  font-size: var(--text-md);
   color: var(--color-text-secondary);
   text-wrap: balance;
 }
@@ -410,7 +409,7 @@ p {
 /* Three dots that blink in turn, while the page waits for a player or for the computer. */
 .waiting-dots {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--space-1);
   vertical-align: middle;
 }
 
@@ -434,7 +433,7 @@ p {
   0%,
   80%,
   100% {
-    opacity: 0.3;
+    opacity: var(--opacity-faded);
   }
 
   40% {
@@ -444,14 +443,14 @@ p {
 
 /* The score pill of a session: the player first, then the opponent, each with a dot. */
 .score-pill {
-  margin-top: 4px;
-  padding: 8px 16px;
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   white-space: nowrap;
 }
 
@@ -459,8 +458,8 @@ p {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 14px;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -480,7 +479,7 @@ p {
 
 .score-value {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -488,7 +487,7 @@ p {
 /* A message banner: an icon, the message and an optional button, in the color of its tone. */
 .message-slot {
   width: min(100%, 520px);
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 
 .message-slot:empty {
@@ -499,12 +498,12 @@ p {
   --tone-color: var(--color-danger);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: 52px;
-  padding: 4px 10px 4px 16px;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-4);
   border-radius: var(--radius-lg);
-  border: 1px solid color-mix(in srgb, var(--tone-color) 42%, transparent);
-  background: color-mix(in srgb, var(--tone-color) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone-color) var(--alpha-line), transparent);
+  background: color-mix(in srgb, var(--tone-color) var(--alpha-tint), transparent);
   text-align: left;
 }
 
@@ -522,22 +521,22 @@ p {
 
 .banner-text {
   flex: 1;
-  padding: 10px 0;
-  font-size: 15px;
+  padding: var(--space-3) 0;
+  font-size: var(--text-md);
   line-height: 1.4;
 }
 
 .banner-button {
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 /* The banner of a page opened with JavaScript turned off, below its header: the game needs it. */
 .noscript-banner {
   width: min(100% - 32px, 520px);
-  margin: 8px auto 16px;
+  margin: var(--space-2) auto var(--space-4);
 }
 
 /* « Rejouer », once the game is over: at the bottom of a narrow screen, full width. */
@@ -545,7 +544,7 @@ p {
   grid-area: replay;
   display: none;
   align-self: end;
-  padding-top: 20px;
+  padding-top: var(--space-5);
 }
 
 [data-state="won"] .replay-area,
@@ -563,8 +562,8 @@ p {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px;
+  gap: var(--space-3);
+  padding: var(--space-3);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -581,9 +580,10 @@ p {
 /* The card of the player to play, or of the winner, takes the color of that player. */
 .player-card.is-turn,
 .player-card.is-winner {
-  border-color: color-mix(in srgb, var(--player-color) 55%, transparent);
+  border-color: color-mix(in srgb, var(--player-color) var(--alpha-line), transparent);
   background: var(--color-surface-raised);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--player-color) 8%, transparent);
+  box-shadow: 0 0 0 var(--ring-width)
+    color-mix(in srgb, var(--player-color) var(--alpha-ring), transparent);
 }
 
 /* The chips leave the room to « Rejouer » once the game is over. */
@@ -598,7 +598,7 @@ p {
 
 .player-token {
   --token-size: 28px;
-  --glow-ratio: 0.43;
+  --token-glow-ratio: 0;
 }
 
 .player-card:not(.is-turn, .is-winner) .player-token {
@@ -608,12 +608,12 @@ p {
 .player-pill {
   display: none;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--player-color) 14%, transparent);
+  background: color-mix(in srgb, var(--player-color) var(--alpha-tint), transparent);
   color: var(--player-color);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -628,20 +628,20 @@ p {
 }
 
 .player-name {
-  font-size: 15px;
+  font-size: var(--text-md);
   font-weight: 700;
 }
 
 .player-tokens {
   display: none;
-  margin-top: 4px;
-  font-size: 14px;
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
 .player-chip-line {
-  margin-top: 2px;
-  font-size: 12px;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 
@@ -655,7 +655,7 @@ p {
 .tokens-bar {
   display: none;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: var(--color-border);
   overflow: hidden;
 }
@@ -664,7 +664,7 @@ p {
   display: block;
   width: calc(var(--tokens-left-ratio, 1) * 100%);
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: var(--player-color);
 }
 
@@ -723,7 +723,7 @@ p {
 
 /* A full column, while the game is played. */
 .column-strip:not([aria-disabled="true"]) .column-button[aria-disabled="true"] {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
 }
 
 /* The board: a matte frame whose holes show the tokens. */
@@ -733,8 +733,8 @@ p {
   flex-direction: column;
   gap: var(--cell-gap);
   width: var(--board-width);
-  padding: calc(var(--board-inset) - 1px);
-  border: 1px solid var(--color-border-board);
+  padding: calc(var(--board-inset) - var(--board-border-width));
+  border: var(--board-border-width) solid var(--color-border-board);
   border-radius: calc(var(--cell-size) * 0.45);
   background: var(--color-board);
   box-shadow: var(--shadow-board);
@@ -780,7 +780,7 @@ p {
   background: var(--color-hole);
   box-shadow:
     inset 0 calc(var(--cell-size) * 0.0625) calc(var(--cell-size) * 0.125) var(--hole-shade),
-    0 0 0 max(1px, calc(var(--cell-size) * 0.03)) var(--color-board-line);
+    0 0 0 max(var(--cell-rim-min-width), calc(var(--cell-size) * 0.03)) var(--color-board-line);
 }
 
 .cell .token {
@@ -795,7 +795,7 @@ p {
 
 /* The cell where the token of the column aimed at would land. */
 .cell.is-landing {
-  outline: 2px dashed color-mix(in srgb, var(--player-color) 75%, transparent);
+  outline: 2px dashed color-mix(in srgb, var(--player-color) var(--alpha-dash), transparent);
   outline-offset: -2px;
 }
 
@@ -856,11 +856,11 @@ p {
 }
 
 .cell.winning-cell .token {
-  --glow-ratio: 0.6;
+  --token-glow-ratio: var(--glow-ratio-win);
 }
 
 [data-state="won"] .cell:not(.winning-cell) .token {
-  opacity: 0.28;
+  opacity: var(--opacity-faded);
 }
 
 @keyframes win-ring {
@@ -881,7 +881,7 @@ p {
  * the game is over, where the rings of the winning line take over.
  */
 .cell.is-last-move .token {
-  outline: 2px dashed color-mix(in srgb, var(--color-text) 75%, transparent);
+  outline: 2px dashed color-mix(in srgb, var(--color-text) var(--alpha-dash), transparent);
   outline-offset: calc(var(--cell-size) * 0.08);
 }
 
@@ -947,12 +947,12 @@ p {
 /* How to play, under the board: the keys on a wide screen, a tap on a narrow one. */
 .play-hint {
   grid-area: hint;
-  margin-top: 20px;
+  margin-top: var(--space-5);
   display: flex;
   justify-content: center;
-  gap: 24px;
+  gap: var(--space-6);
   flex-wrap: wrap;
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
   text-align: center;
 }
@@ -962,7 +962,7 @@ p {
 }
 
 .play-hint-touch {
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 [data-state="won"] .play-hint,
@@ -973,33 +973,33 @@ p {
 .hint-item {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 kbd {
   min-width: 24px;
   height: 24px;
-  padding: 0 6px;
+  padding: 0 var(--space-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-xs);
   border: 1px solid var(--color-border-strong);
-  background: var(--color-surface-control);
+  background: var(--color-surface-raised);
   color: var(--color-text);
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
 /* Narrow screens, and phones held sideways: the header actions become icon buttons. */
 @media (max-width: 599px), (orientation: landscape) and (max-height: 500px) {
   .site-header {
-    padding: 16px 20px;
+    padding: var(--space-4) var(--space-5);
   }
 
   .brand {
-    gap: 10px;
+    gap: var(--space-3);
   }
 
   .brand-logo {
@@ -1008,18 +1008,18 @@ kbd {
   }
 
   .brand-name {
-    font-size: 18px;
+    font-size: var(--text-lg);
   }
 
   .header-actions {
-    gap: 8px;
+    gap: var(--space-2);
   }
 
   .header-button {
     width: 44px;
     padding: 0;
     border-color: var(--color-border-strong);
-    background: var(--color-surface-control);
+    background: var(--color-surface-raised);
     color: var(--color-text);
   }
 
@@ -1027,7 +1027,6 @@ kbd {
     position: absolute;
     width: 1px;
     height: 1px;
-    margin: -1px;
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
@@ -1035,8 +1034,8 @@ kbd {
 
   [data-state="won"] .game-status,
   [data-state="draw"] .game-status {
-    margin-top: 24px;
-    margin-bottom: 24px;
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-6);
   }
 }
 
@@ -1046,23 +1045,30 @@ kbd {
  */
 @media (max-width: 359px) {
   .site-header {
-    padding-inline: 16px;
-    gap: 8px;
+    padding-inline: var(--space-4);
+    gap: var(--space-2);
   }
 
   .brand-name {
-    font-size: 16px;
+    font-size: var(--text-md);
   }
 
   /*
-   * Against the computer and online, the status keeps a line for the last move, and the player
-   * cards wrap their name and their line: about 30 px more above the board than in a local game.
-   * There, the board follows the height of the screen down to the minimum of phones held sideways,
-   * rather than leave its bottom row out of view, and keeps its size until the end of the game.
+   * In every mode, the board follows the height of the screen down to the minimum of phones held
+   * sideways, rather than leave its bottom row out of view, and keeps its size until the end of
+   * the game: there, « Rejouer » takes the place of the player cards. Against the computer and
+   * online, the status keeps a line for the last move, and the player cards wrap their name and
+   * their line: about 30 px more above the board than in a local game.
    */
-  .game:has(.last-move-line) {
+  .game,
+  [data-state="won"] .game,
+  [data-state="draw"] .game {
     --board-min-width: 240px;
-    --board-surroundings-height: 320px;
+    --board-surroundings-height: 300px;
+  }
+
+  .game:has(.last-move-line) {
+    --board-surroundings-height: 330px;
   }
 }
 
@@ -1070,7 +1076,7 @@ kbd {
 @media (min-width: 600px) {
   .game {
     --board-surroundings-height: 340px;
-    padding: 8px 32px 48px;
+    padding: var(--space-2) var(--space-8) var(--space-12);
     grid-template-rows: none;
     grid-template-areas:
       "red yellow"
@@ -1101,27 +1107,23 @@ kbd {
   }
 
   .game-status {
-    margin: 28px 0;
-    gap: 10px;
-  }
-
-  .eyebrow {
-    font-size: 13px;
+    margin: var(--space-7) 0;
+    gap: var(--space-3);
   }
 
   .status-live {
-    gap: 12px;
+    gap: var(--space-3);
   }
 
   .status-title {
-    gap: 14px;
-    font-size: 40px;
+    gap: var(--space-4);
+    font-size: var(--text-3xl);
   }
 
   [data-state="won"] .status-title,
   [data-state="draw"] .status-title {
-    gap: 16px;
-    font-size: 48px;
+    gap: var(--space-4);
+    font-size: var(--text-3xl);
   }
 
   .status-tokens {
@@ -1135,26 +1137,25 @@ kbd {
   [data-state="won"] .status-token,
   [data-state="draw"] .status-token {
     --token-size: 32px;
-    --glow-ratio: 0.75;
   }
 
   .status-detail,
   .last-move-line {
-    font-size: 16px;
+    font-size: var(--text-md);
   }
 
   .score-pill {
-    padding: 8px 18px;
-    gap: 14px;
+    padding: var(--space-2) var(--space-5);
+    gap: var(--space-4);
   }
 
   .score-player {
-    gap: 8px;
-    font-size: 15px;
+    gap: var(--space-2);
+    font-size: var(--text-md);
   }
 
   .score-value {
-    font-size: 22px;
+    font-size: var(--text-xl);
   }
 
   [data-state="won"] .game-status,
@@ -1165,7 +1166,7 @@ kbd {
   .replay-area {
     justify-content: center;
     align-self: start;
-    padding: 18px 0 28px;
+    padding: var(--space-5) 0 var(--space-7);
   }
 
   .replay-button {
@@ -1174,7 +1175,7 @@ kbd {
   }
 
   .play-hint {
-    margin-top: 28px;
+    margin-top: var(--space-7);
   }
 
   .play-hint-keys {
@@ -1197,7 +1198,7 @@ kbd {
       "replay replay replay"
       "red board yellow"
       "hint hint hint";
-    column-gap: 40px;
+    column-gap: var(--space-10);
     justify-content: center;
   }
 
@@ -1220,15 +1221,16 @@ kbd {
   .player-card {
     flex-direction: column;
     align-items: stretch;
-    gap: 16px;
-    padding: 24px;
+    gap: var(--space-4);
+    padding: var(--space-6);
     border-radius: var(--radius-xl);
   }
 
   .player-card.is-turn,
   .player-card.is-winner {
     box-shadow:
-      0 0 0 4px color-mix(in srgb, var(--player-color) 8%, transparent),
+      0 0 0 var(--ring-width)
+        color-mix(in srgb, var(--player-color) var(--alpha-ring), transparent),
       var(--shadow-card-lift);
   }
 
@@ -1236,12 +1238,12 @@ kbd {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--space-2);
   }
 
   .player-token {
     --token-size: 44px;
-    --glow-ratio: 0.4;
+    --token-glow-ratio: var(--glow-ratio);
   }
 
   .player-card.is-turn .player-pill,
@@ -1251,7 +1253,7 @@ kbd {
 
   .player-name {
     font-family: var(--font-display);
-    font-size: 22px;
+    font-size: var(--text-xl);
   }
 
   .player-tokens {
@@ -1275,7 +1277,7 @@ kbd {
  */
 @media (orientation: landscape) and (max-height: 500px) {
   .site-header {
-    padding-block: 8px;
+    padding-block: var(--space-2);
   }
 
   .game,
@@ -1287,7 +1289,7 @@ kbd {
   }
 
   .game {
-    padding: 8px 24px;
+    padding: var(--space-2) var(--space-6);
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
     grid-template-rows: auto auto auto 1fr;
     grid-template-areas:
@@ -1295,7 +1297,7 @@ kbd {
       "status status board"
       "replay replay board"
       "hint hint board";
-    column-gap: 12px;
+    column-gap: var(--space-3);
   }
 
   #player-red,
@@ -1308,29 +1310,29 @@ kbd {
   .game-status,
   [data-state="won"] .game-status,
   [data-state="draw"] .game-status {
-    margin: 16px 0 0;
+    margin: var(--space-4) 0 0;
   }
 
   .status-title {
-    font-size: 28px;
+    font-size: var(--text-2xl);
   }
 
   [data-state="won"] .status-title,
   [data-state="draw"] .status-title {
-    font-size: 34px;
+    font-size: var(--text-2xl);
   }
 
   .replay-area {
-    padding: 16px 0 0;
+    padding: var(--space-4) 0 0;
   }
 
   .play-hint {
-    margin-top: 16px;
+    margin-top: var(--space-4);
   }
 
   .play-area {
     align-self: start;
-    margin-left: 12px;
+    margin-left: var(--space-3);
   }
 }
 
