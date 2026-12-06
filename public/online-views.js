@@ -118,19 +118,23 @@ export const renderInviteView = ({
  * @param {string} params.status - The state of `LIVE_STATUSES`.
  * @param {string} [params.you] - The seat of the player, once the server gave it.
  * @param {object} [params.players] - The players of the game, from the last `state`.
+ * @param {Document|Element|ShadowRoot} [params.root] - Where the pill and the chip are: the page
+ *   by default, or a part of it, such as a state of the page of the components.
  */
-export const renderConnection = ({ status, you, players }) => {
+export const renderConnection = ({
+  status, you, players, root = document,
+}) => {
   const texts = getConnectionTexts({ status, you, players });
   [
     [ONLINE_SELECTORS.connectionPill, texts.pill],
     [ONLINE_SELECTORS.connectionChip, texts.chip],
   ].forEach(([selector, text]) => {
-    const elem = document.querySelector(selector);
+    const elem = root.querySelector(selector);
     if (!elem) return;
     setText({ root: elem, selector: ONLINE_SELECTORS.connectionText, text });
     elem.classList.toggle(ONLINE_CLASS_NAMES.warning, texts.isWarning);
   });
-  setText({ selector: ONLINE_SELECTORS.connectionStatus, text: texts.chip });
+  setText({ root, selector: ONLINE_SELECTORS.connectionStatus, text: texts.chip });
 };
 
 /**

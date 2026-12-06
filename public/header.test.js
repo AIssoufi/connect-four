@@ -23,6 +23,7 @@ const PAGE_NAMES = {
   './play.html': HEADER_PAGES.online,
   './code.html': HEADER_PAGES.code,
   './api/v1/index.html': HEADER_PAGES.api,
+  './design.html': HEADER_PAGES.design,
   'routes/notFoundPage.js': HEADER_PAGES.notFound,
 };
 
@@ -48,6 +49,7 @@ const EXPECTED_ITEMS = {
   [HEADER_PAGES.code]: ['Règles du jeu', GITHUB_NAME],
   [HEADER_PAGES.notFound]: ['Règles du jeu', GITHUB_NAME],
   [HEADER_PAGES.api]: ['Règles du jeu', GITHUB_NAME],
+  [HEADER_PAGES.design]: ['Règles du jeu', GITHUB_NAME],
 };
 
 /**

@@ -653,6 +653,7 @@ export const HEADER_PAGES = {
   code: 'code',
   notFound: 'not-found',
   api: 'api',
+  design: 'design',
 };
 
 /** The items of the header that can follow the brand. */
@@ -681,6 +682,7 @@ export const HEADER_ITEMS_BY_PAGE = {
   [HEADER_PAGES.code]: [HEADER_ITEMS.rules, HEADER_ITEMS.github],
   [HEADER_PAGES.notFound]: [HEADER_ITEMS.rules, HEADER_ITEMS.github],
   [HEADER_PAGES.api]: [HEADER_ITEMS.rules, HEADER_ITEMS.github],
+  [HEADER_PAGES.design]: [HEADER_ITEMS.rules, HEADER_ITEMS.github],
 };
 
 /** The selector of the header of a page, which `public/header.js` fills. */

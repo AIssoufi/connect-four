@@ -133,6 +133,11 @@ Each component is a set of CSS classes, built from the tokens, and a JavaScript 
 needs a script. Every module sits at the root of `public/`, beside the entry module of each page,
 with no folder: [`online-play.md`](online-play.md#pages) gives this layout.
 
+The page [`/design`](https://connect-four.issoufi.fr/design) of the site, outside its navigation,
+shows each component below in its states, built by the modules and taken from the pages of
+`public/`, never copied, each with the stylesheets of its page and the tokens it uses (step 11.1
+of the [roadmap](roadmap.md)).
+
 ### Board
 
 [`06-board-component`](screens/06-board-component.png). The board of today, redrawn; its

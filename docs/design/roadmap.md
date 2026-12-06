@@ -316,6 +316,12 @@ Priority P2. Depends on 10.
 
 ### 11.1 The page of the components
 
+M15 and T18 from [the questions
+document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM) (in French), whose proposals apply
+until the designer decides: the common header without an action, « Composants » as the eyebrow
+and title of the page, the names of the components, states and tokens in English, and each state
+with its name under it, then the tokens of the component.
+
 - `/design`, a page of the site, outside the navigation and with `noindex`, that shows each
   component of [Components](README.md#components) in each of its states, built from the real
   modules of `public/` and not from copies: the header with each action, the buttons, the

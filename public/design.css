@@ -1,0 +1,124 @@
+/*
+ * The page of the components, /design (step 11.1 of docs/design/roadmap.md), on top of
+ * `tokens.css`, `style.css` and `rules.css`: under the common header, one section per component,
+ * its states side by side, each with its name, then the tokens that the component uses (M15).
+ * Each state is drawn in a shadow root with the stylesheets of its page, then this file, whose
+ * rules on `:host` reach the state alone: the board at its full width, the dialog open in place.
+ */
+
+/* The width of the API docs, the other page outside the navigation. */
+.design {
+  flex: 1;
+  width: 100%;
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-5) var(--space-10);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.design-eyebrow {
+  margin: 0;
+}
+
+.design-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.design-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* The name of a component, as the name of a player card on a wide screen. */
+.design-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.design-states {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.design-state {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.design-state-name {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.design-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.design-tokens code {
+  font: inherit;
+}
+
+/* The header takes the width of the page. */
+.design-layout-full .design-state {
+  flex: 1 1 100%;
+}
+
+/*
+ * A component that takes the width it gets takes at most the full width of the board, and the
+ * board shrinks with it: its frame is the container that its width follows.
+ */
+.design-layout-wide .design-state {
+  flex: 1 1 calc(var(--board-full-width) * 1px);
+  max-width: calc(var(--board-full-width) * 1px);
+}
+
+.design-layout-full .design-frame,
+.design-layout-wide .design-frame {
+  container-type: inline-size;
+}
+
+/* The player cards: two chips side by side, then cards as wide as beside the board. */
+.design-layout-card .design-state {
+  flex: 0 1 calc((100% - var(--space-6)) / 2);
+}
+
+/* Inside a state, its frame. */
+:host {
+  display: block;
+}
+
+/* The board at its full width, which shrinks with its frame. */
+:host .board-picture {
+  --board-width: min(calc(var(--board-full-width) * 1px), 100cqi);
+}
+
+/* The dialog open in place, without its scrim. */
+:host dialog[open] {
+  position: static;
+  margin: 0;
+}
+
+@media (min-width: 960px) {
+  .design-layout-card .design-state {
+    flex: 0 0 200px;
+  }
+}

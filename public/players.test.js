@@ -163,4 +163,14 @@ describe('renderCardsFromTexts', () => {
 
     expect(readCard('yellow').classes).not.toContain(PLAYER_CARD_CLASS_NAMES.computer);
   });
+
+  it('fills only the cards of the part of the page that it is given', () => {
+    const boxElem = document.createElement('div');
+    boxElem.innerHTML = buildCardHtml('yellow');
+
+    renderCardsFromTexts({ game: PLAYING_GAME, getTexts, root: boxElem });
+
+    expect(boxElem.querySelector(SELECTORS.playerName).textContent).toBe('Ordinateur');
+    expect(readCard('yellow').name).toBe('');
+  });
 });
