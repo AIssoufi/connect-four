@@ -69,6 +69,7 @@
  */
 .code-entry {
   position: relative;
+  max-width: 100%;
   margin-top: 28px;
   align-self: flex-start;
 }
@@ -96,6 +97,10 @@
   background: transparent;
 }
 
+/*
+ * Six tiles of 48 px and their gaps need 328 px: on a phone of 320 px, where the form has 272, the
+ * field keeps to the form and the tiles narrow to share it.
+ */
 .code-tiles {
   display: flex;
   gap: 8px;

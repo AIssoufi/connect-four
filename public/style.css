@@ -1053,6 +1053,17 @@ kbd {
   .brand-name {
     font-size: 16px;
   }
+
+  /*
+   * Against the computer and online, the status keeps a line for the last move, and the player
+   * cards wrap their name and their line: about 30 px more above the board than in a local game.
+   * There, the board follows the height of the screen down to the minimum of phones held sideways,
+   * rather than leave its bottom row out of view, and keeps its size until the end of the game.
+   */
+  .game:has(.last-move-line) {
+    --board-min-width: 240px;
+    --board-surroundings-height: 320px;
+  }
 }
 
 /* Medium screens: the chips above the board, the keys under it, « Rejouer » under the status. */
