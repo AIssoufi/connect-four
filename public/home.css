@@ -74,18 +74,28 @@
   gap: var(--space-4);
   color: var(--color-text);
   text-decoration: none;
-  transition: border-color var(--motion-fast) ease-out;
+  transition:
+    border-color var(--motion-fast) ease-out,
+    background-color var(--motion-fast) ease-out;
 }
 
-.mode-row:hover {
+/* On hover and keyboard focus, a row rises one level of background (M9). */
+.mode-row:hover,
+.mode-row:focus-visible {
   border-color: var(--color-border-strong);
+  background: var(--color-surface-raised);
 }
 
-.mode-row-raised,
-.mode-row-raised:hover {
+.mode-row-raised {
   border-color: color-mix(in srgb, var(--color-text) var(--alpha-line), transparent);
   background: var(--color-surface-raised);
   box-shadow: var(--shadow-card-lift);
+}
+
+.mode-row-raised:hover,
+.mode-row-raised:focus-visible {
+  border-color: color-mix(in srgb, var(--color-text) var(--alpha-line), transparent);
+  background: var(--color-surface-accent);
 }
 
 .mode-icon {
@@ -93,7 +103,7 @@
   height: 44px;
   flex-shrink: 0;
   border-radius: var(--radius-md);
-  background: var(--color-surface-raised);
+  background: var(--color-surface-accent);
   display: grid;
   place-items: center;
 }
@@ -101,10 +111,6 @@
 .mode-icon .icon {
   width: 22px;
   height: 22px;
-}
-
-.mode-row-raised .mode-icon {
-  background: var(--color-surface-accent);
 }
 
 .mode-body {
@@ -129,6 +135,15 @@
 
 .mode-chevron {
   color: var(--color-text-secondary);
+  transition: transform var(--motion-fast) ease-out;
+}
+
+/* The chevron slides toward the destination, and stays still for those who ask for no motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .mode-row:hover .mode-chevron,
+  .mode-row:focus-visible .mode-chevron {
+    transform: translateX(var(--space-1));
+  }
 }
 
 .home-links {
