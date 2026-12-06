@@ -86,3 +86,45 @@ jobs:
 
       - name: Run the tests
         run: pnpm test
+
+  visual:
+    name: Visual test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The image of Playwright, with its browsers and its fonts, that `pnpm test:visual:docker` runs
+    # on a computer too, so that the captures match: tests/visual/image.test.js keeps its version
+    # that of @playwright/test. Decision 0023.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --init --ipc=host
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Reads the pnpm version from the packageManager field of package.json.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Compare each page with its approved capture
+        run: pnpm test:visual
+
+      # For each capture that differs: the approved one, the new one and their difference, with the
+      # report of Playwright that shows them side by side.
+      - name: Attach the captures that differ
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-differences
+          path: test-results/
+          retention-days: 14

@@ -7,3 +7,6 @@ node_modules/
 # Local secrets: Wrangler reads these files, and the deploy may use a Cloudflare token
 .env*
 .dev.vars*
+
+# What the visual test writes: the captures that differ and its report
+test-results/
