@@ -16,6 +16,7 @@ same pull request.
   `!` and `;`, and inside « ». The API documentation, in English, is the only exception.
 - **Neutral for the opponent**: « ton adversaire », « à son arrivée », « {pseudo} a perdu la
   connexion », « Victoire », « Qui commence joue les rouges ». No form that assumes a gender.
+- **Heard as seen**: a name read by screen readers takes the words that show: « Karim, jaune, victoire ».
 - **Short**: one sentence per message, the cause then what to do: « Connexion au serveur
   impossible : réessaie. »
 
@@ -32,7 +33,7 @@ same pull request.
 | Retour à l’accueil | Retourner à l’accueil, Accueil |
 | Documentation de l’API | Doc, Lire la documentation |
 | Quitter | Abandonner, Partir |
-| Victoire (pill of the winner) | Gagnant |
+| Victoire (pill of the winner, and the name that screen readers hear) | Gagnant, gagnant |
 | en colonne 5 | colonne 5 (after « a joué ») |
 | En attente de {pseudo}… | En attente de {pseudo} |
 | Ordinateur | IA, Bot, Machine |

@@ -354,7 +354,7 @@ export const getMoveRefusal = ({ game, columnIndex }) => {
  * @example getCellLabel({ rowIndex: 2, columnIndex: 1, token: 'red' })
  *   // 'Ligne 3, colonne 2 : rouge'
  * @example getCellLabel({ rowIndex: 2, columnIndex: 0, token: 'red', isWinning: true })
- *   // 'Ligne 3, colonne 1 : rouge, jeton gagnant'
+ *   // 'Ligne 3, colonne 1 : rouge, jeton aligné'
  */
 export const getCellLabel = ({
   rowIndex, columnIndex, token, isWinning = false,
