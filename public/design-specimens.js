@@ -11,9 +11,9 @@ import { DEFAULT_COMPUTER_SETTINGS } from './computer-constants.js';
 import { buildLevelCards, buildSegmentedControl } from './computer-setup.js';
 import { getComputerCardTexts } from './computer-texts.js';
 import {
-  CONNECTION_ERROR_MESSAGE, GAME_OVER_MESSAGE, GAME_STATES, HEADER_PAGES, PLAYER_COLOR_NAMES,
-  PLAYER_TOKEN_CLASS_SUFFIX, RULES_OPENER_SELECTOR, RULES_STEPS, SELECTORS, TOKEN_CLASS_NAME,
-  TOO_MANY_STARTS_MESSAGE,
+  CONNECTION_ERROR_MESSAGE, GAME_OVER_MESSAGE, GAME_STATE_ATTRIBUTE, GAME_STATES, HEADER_PAGES,
+  PLAYER_COLOR_NAMES, PLAYER_TOKEN_CLASS_SUFFIX, RULES_OPENER_SELECTOR, RULES_STEPS, SELECTORS,
+  TOKEN_CLASS_NAME, TOO_MANY_STARTS_MESSAGE,
 } from './constants.js';
 import {
   DESIGN_CODES, DESIGN_LAYOUTS, DESIGN_NICKNAME, DESIGN_PART_SELECTORS, DESIGN_PLAYERS,
@@ -157,11 +157,14 @@ const renderComputerCards = (root) => {
 };
 
 /**
- * Fills the cards of a box as the page of an online game does, red being the player.
+ * Fills the cards of a box as the page of an online game does, red being the player. The box
+ * stands for the body of the page during the game and takes its state, since the look of an
+ * offline card holds while the game goes on only (M16).
  * @param {object} players - The players of the game.
  * @returns {(root: HTMLElement) => void} The renderer.
  */
 const renderOnlineCards = (players) => (root) => {
+  root.setAttribute(GAME_STATE_ATTRIBUTE, PLAYING_GAME.state);
   renderOnlinePlayerCards({
     game: PLAYING_GAME, you: RED, players, root,
   });

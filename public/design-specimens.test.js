@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import {
-  AIM_CLASS_NAMES, BANNER_CLASS_NAMES, PLAYER_CARD_CLASS_NAMES, SELECTORS, WINNING_CELL_CLASS_NAME,
+  AIM_CLASS_NAMES, BANNER_CLASS_NAMES, GAME_STATE_ATTRIBUTE, GAME_STATES, PLAYER_CARD_CLASS_NAMES,
+  SELECTORS, WINNING_CELL_CLASS_NAME,
 } from './constants.js';
 import { DESIGN_LAYOUTS, DESIGN_PAGES } from './design-constants.js';
 import { DESIGN_SECTIONS, takePart } from './design-specimens.js';
@@ -175,6 +176,13 @@ describe('the player cards', () => {
     expect(readText(offline, SELECTORS.playerPresence)).toBe('Hors ligne');
     expect(readStateClasses(offline))
       .toEqual([PLAYER_CARD_CLASS_NAMES.offline, PLAYER_CARD_CLASS_NAMES.opponent]);
+  });
+
+  it('draws the online cards in a game that goes on, the only one with the away look (M16)', () => {
+    ['Online', 'Offline'].forEach((state) => {
+      const boxElem = buildState({ section: 'Player card', state });
+      expect(boxElem.getAttribute(GAME_STATE_ATTRIBUTE)).toBe(GAME_STATES.playing);
+    });
   });
 });
 
