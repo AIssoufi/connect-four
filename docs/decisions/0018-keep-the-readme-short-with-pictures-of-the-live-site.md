@@ -1,7 +1,8 @@
 # 0018. Keep the README short, with pictures of the live site
 
 - Date: 2026-12-04
-- Status: Accepted
+- Status: Accepted; the README and its pictures are redesigned by
+  [0020](0020-present-the-features-and-the-architecture-on-pages-of-their-own.md)
 
 ## Context
 
