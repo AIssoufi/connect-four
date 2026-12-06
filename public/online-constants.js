@@ -312,9 +312,6 @@ export const PRESENCE_TEXTS = {
 /** The pill of the card of the opponent when they play next. */
 export const THEIR_TURN_PILL_TEXT = 'Son tour';
 
-/** The tokens left on the card of the player. */
-export const YOUR_TOKENS_TEXT = 'Toi · {tokens}';
-
 /** The parts of the name of a player card of an online game, which a screen reader reads. */
 export const ONLINE_CARD_LABEL_PARTS = {
   you: 'toi',

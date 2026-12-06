@@ -1,12 +1,12 @@
 import { COMPUTER_GAME_TEXTS, LEVEL_TEXTS } from './computer-constants.js';
 import {
-  CHIP_LINE_TEXT, DRAW_TEXT, GAME_STATES, SHORT_TOKENS_LEFT_TEXTS, TOKENS_LEFT_TEXTS,
-  TURN_PILL_TEXT, WINNER_PILL_TEXT,
+  DRAW_TEXT, GAME_STATES, TURN_PILL_TEXT, WINNER_PILL_TEXT, YOUR_TOKENS_TEXT,
 } from './constants.js';
-import { fillText } from './texts.js';
 import {
-  countPlayedTokens, getNextPlayer, getPlayerColorName, getPluralText, getPositionNumber,
-  hasOwnKey,
+  capitalize, fillText, getChipLine, getTokensLeftText,
+} from './texts.js';
+import {
+  countPlayedTokens, getNextPlayer, getPlayerColorName, getPositionNumber, hasOwnKey,
 } from './utils.js';
 
 /**
@@ -144,20 +144,51 @@ const getCardPill = ({
 };
 
 /**
- * Writes the texts of the cards of a game against the computer: « Toi » and « Ordinateur », with
- * the level of the computer.
+ * Writes the line of a chip of a narrow screen: « Toi · 17 jetons » on the chip of the player
+ * (screen 23), the pill then the tokens on the chip of the computer, « Moyen · 17 jetons », and on
+ * the chip of the winner.
+ * @param {object} params
+ * @param {boolean} params.isComputer - Whether it is the chip of the computer.
+ * @param {boolean} params.isWinner - Whether its side won.
+ * @param {string} params.pill - The pill of the card.
+ * @param {string} params.tokens - The tokens left, such as `17 jetons`.
+ * @returns {string} The line.
+ */
+const getCardChipLine = ({
+  isComputer, isWinner, pill, tokens,
+}) => {
+  if (isComputer || isWinner) return getChipLine({ pill, tokens });
+  return fillText({ template: YOUR_TOKENS_TEXT, values: { tokens } });
+};
+
+/**
+ * Names the card of the player: their nickname, else their color (M3, screen 22).
+ * @param {object} params
+ * @param {string} params.color - The name of the player's color, such as `rouge`.
+ * @param {string} [params.yourName] - The nickname of this device, empty for none.
+ * @returns {string} The name, such as `Issoufi` or `Rouge`.
+ */
+const getYourCardName = ({ color, yourName }) => {
+  const hasNickname = typeof yourName === 'string' && yourName.trim() !== '';
+  return hasNickname ? yourName.trim() : capitalize(color);
+};
+
+/**
+ * Writes the texts of the cards of a game against the computer: the player's, named by their
+ * nickname or their color with « Toi · 17 jetons » (M3), and « Ordinateur », with its level.
  * @param {object} params
  * @param {string} params.you - The color of the player.
  * @param {string} params.level - The id of the level.
+ * @param {string} [params.yourName] - The nickname of this device, empty for none.
  * @returns {(cardState: { player: string, tokensLeft: number, isTurn: boolean,
  *   isWinner: boolean }) => { name: string, label: string, pill: string, tokens: string,
  *   chipLine: string, isComputer: boolean }} Writes the texts of a card, for
  *   `renderCardsFromTexts`; every text is empty for a value that is no known player.
- * @example getComputerCardTexts({ you: 'red', level: 'medium' })({ player: 'yellow',
- *   tokensLeft: 18, isTurn: true, isWinner: false }).label
- *   // 'Ordinateur, jaune, niveau moyen, réfléchit'
+ * @example getComputerCardTexts({ you: 'red', level: 'medium' })({ player: 'red',
+ *   tokensLeft: 17, isTurn: true, isWinner: false })
+ *   // { name: 'Rouge', tokens: 'Toi · 17 jetons', chipLine: 'Toi · 17 jetons', pill: 'À toi', … }
  */
-export const getComputerCardTexts = ({ you, level }) => ({
+export const getComputerCardTexts = ({ you, level, yourName = '' }) => ({
   player, tokensLeft, isTurn = false, isWinner = false,
 }) => {
   const color = getPlayerColorName(player);
@@ -171,24 +202,18 @@ export const getComputerCardTexts = ({ you, level }) => ({
   const pill = getCardPill({
     isComputer, isTurn, isWinner, level,
   });
-  const shortTokens = fillText({
-    template: getPluralText({ texts: SHORT_TOKENS_LEFT_TEXTS, count: tokensLeft }),
-    values: { count: tokensLeft },
-  });
+  const tokens = getTokensLeftText(tokensLeft);
   return {
-    name: isComputer ? COMPUTER_GAME_TEXTS.computerName : COMPUTER_GAME_TEXTS.yourName,
+    name: isComputer ? COMPUTER_GAME_TEXTS.computerName : getYourCardName({ color, yourName }),
     label: fillText({
       template: getCardLabelTemplate({ isComputer, isTurn, isWinner }),
       values: { color, level: getLevelWord(level) },
     }),
     pill,
-    tokens: fillText({
-      template: getPluralText({ texts: TOKENS_LEFT_TEXTS, count: tokensLeft }),
-      values: { count: tokensLeft },
+    tokens: isComputer ? tokens : fillText({ template: YOUR_TOKENS_TEXT, values: { tokens } }),
+    chipLine: getCardChipLine({
+      isComputer, isWinner, pill, tokens,
     }),
-    chipLine: pill
-      ? fillText({ template: CHIP_LINE_TEXT, values: { pill, tokens: shortTokens } })
-      : shortTokens,
     isComputer,
   };
 };

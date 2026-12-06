@@ -1,8 +1,8 @@
 import {
   ALIGNED_COUNT_NAMES, CELL_LABEL, CHIP_LINE_TEXT, COLUMN_LABEL, DRAW_DETAIL_TEXT, DRAW_TEXT,
   EMPTY_CELL_NAME, FULL_COLUMN_LABEL, FULL_COLUMN_MESSAGE, GAME_OVER_MESSAGE, GAME_OVER_TEXTS,
-  GAME_STATES, LINE_DIRECTION_NAMES, MOVE_NUMBER_TEXT, MOVE_TEXT, PAGE_LOCALE, PLAYER_CARD_LABEL,
-  PLAYER_CARD_TURN_LABEL, PLAYER_CARD_WINNER_LABEL, SHORT_TOKENS_LEFT_TEXTS, TOKENS_LEFT_TEXTS,
+  GAME_STATES, LINE_DIRECTION_NAMES, LOCAL_MOVE_LINE_TEXT, MOVE_NUMBER_TEXT, MOVE_TEXT, PAGE_LOCALE,
+  PLAYER_CARD_LABEL, PLAYER_CARD_TURN_LABEL, PLAYER_CARD_WINNER_LABEL, TOKENS_LEFT_TEXTS,
   TURN_PILL_TEXT, TURN_TEXT, WIN_CELLS_TEXT, WIN_LINE_TEXT, WIN_TEXT, WINNER_PILL_TEXT,
   WINNING_CELL_LABEL, WINNING_CELL_NAME,
 } from './constants.js';
@@ -206,6 +206,48 @@ const getPlayerPillText = ({ isTurn, isWinner }) => {
 };
 
 /**
+ * Writes the tokens that a player has left, as every player card and chip says them (M3).
+ * @param {number} tokensLeft - The tokens left.
+ * @returns {string} The text, such as `17 jetons`.
+ * @example getTokensLeftText(1) // '1 jeton'
+ */
+export const getTokensLeftText = (tokensLeft) => fillText({
+  template: getPluralText({ texts: TOKENS_LEFT_TEXTS, count: tokensLeft }),
+  values: { count: tokensLeft },
+});
+
+/**
+ * Writes the line of a player chip of a narrow screen: its pill, then the tokens left.
+ * @param {object} params
+ * @param {string} [params.pill] - The pill, such as `À toi`; empty or missing for none.
+ * @param {string} params.tokens - The tokens left, from `getTokensLeftText`.
+ * @returns {string} The line, such as `À toi · 18 jetons`, or the tokens alone without a pill.
+ * @example getChipLine({ pill: 'Moyen', tokens: '17 jetons' }) // 'Moyen · 17 jetons'
+ */
+export const getChipLine = ({ pill, tokens }) => (pill
+  ? fillText({ template: CHIP_LINE_TEXT, values: { pill, tokens } })
+  : tokens);
+
+/**
+ * Writes the line under the status of a local game that says where the last token went (J3).
+ * @param {object} params
+ * @param {string} params.player - The player who played it, such as `red`.
+ * @param {number|null} params.columnIndex - Its column, from 0; `null` for none.
+ * @returns {string} The line, empty without a column or for a value that is no known player.
+ * @example getLocalMoveLine({ player: 'red', columnIndex: 4 }) // 'Rouge a joué en colonne 5.'
+ */
+export const getLocalMoveLine = ({ player, columnIndex }) => {
+  const colorName = getPlayerColorName(player);
+  const hasColumn = Number.isInteger(columnIndex) && columnIndex >= 0;
+  if (!colorName || !hasColumn) return '';
+
+  return fillText({
+    template: LOCAL_MOVE_LINE_TEXT,
+    values: { color: capitalize(colorName), column: getPositionNumber(columnIndex) },
+  });
+};
+
+/**
  * Writes the texts of the card of a player.
  * @param {object} params
  * @param {string} params.player - The id of the player, such as `red`.
@@ -218,7 +260,7 @@ const getPlayerPillText = ({ isTurn, isWinner }) => {
  *   player.
  * @example getPlayerCardTexts({ player: 'yellow', tokensLeft: 18, isTurn: true })
  *   // { name: 'Jaune', label: 'Joueur jaune, à son tour', pill: 'À toi',
- *   //   tokens: '18 jetons restants', chipLine: 'À toi · 18 jetons' }
+ *   //   tokens: '18 jetons', chipLine: 'À toi · 18 jetons' }
  */
 export const getPlayerCardTexts = ({
   player, tokensLeft, isTurn = false, isWinner = false,
@@ -231,10 +273,7 @@ export const getPlayerCardTexts = ({
   }
 
   const pill = getPlayerPillText({ isTurn, isWinner });
-  const shortTokens = fillText({
-    template: getPluralText({ texts: SHORT_TOKENS_LEFT_TEXTS, count: tokensLeft }),
-    values: { count: tokensLeft },
-  });
+  const tokens = getTokensLeftText(tokensLeft);
 
   return {
     name: capitalize(colorName),
@@ -243,13 +282,8 @@ export const getPlayerCardTexts = ({
       values: { color: colorName },
     }),
     pill,
-    tokens: fillText({
-      template: getPluralText({ texts: TOKENS_LEFT_TEXTS, count: tokensLeft }),
-      values: { count: tokensLeft },
-    }),
-    chipLine: pill
-      ? fillText({ template: CHIP_LINE_TEXT, values: { pill, tokens: shortTokens } })
-      : shortTokens,
+    tokens,
+    chipLine: getChipLine({ pill, tokens }),
   };
 };
 

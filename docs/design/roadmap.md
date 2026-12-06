@@ -273,11 +273,17 @@ until the designer decides. All screens.
 
 ### 10.4 Cards, buttons and tokens
 
-C1, J3, M3. Screens 01, 02, 08, 09, 11, 22, 23.
+C1, J3, M3, and M14 from [the questions
+document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM) (in French), whose proposal applies
+until the designer decides. Screens 01, 02, 08, 09, 11, 22, 23.
 
 - One player card in the three modes (M3): the token, the name, « 17 jetons »; « Toi · 17
   jetons » for your own card, never « (toi) »; a line of presence online; the bar of the tokens
-  left on desktop in every mode; « Victoire » as the pill of the winner.
+  left on desktop in every mode; « Victoire » as the pill of the winner. Against the computer,
+  your card takes the nickname of the device, else your color. The seat of the host on the
+  invitation says « Toi · en ligne » (09).
+- The chip of the online opponent says « ● 17 jetons », the dot of their presence green while
+  they are online and muted once they are away (M14).
 - « Rejoindre la partie » becomes the primary button (C1); the kind « Player » goes.
 - The local game outlines the last move and says « Rouge a joué en colonne 5. » under the status
   (J3).

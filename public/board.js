@@ -116,8 +116,9 @@ export const renderBoard = ({ board, winningCells }) => {
 };
 
 /**
- * Marks with a dashed outline the token that the other side played last, the computer or the
- * online opponent, so that the player sees where it went; the outline of any other cell goes.
+ * Marks with a dashed outline the token played last, by either player of a local game, by the
+ * computer or by the online opponent, so that the player sees where it went; the outline of any
+ * other cell goes.
  * Call it after `renderBoard`, which redraws the classes of the cells of a new board.
  * @param {{ rowIndex: number, columnIndex: number } | null} cell - The cell of that token, top
  *   row first, or `null` to mark none, such as on the turn of the other side or once the game is

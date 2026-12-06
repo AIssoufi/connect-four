@@ -29,6 +29,7 @@ import { setPlayerClass, setText } from './dom.js';
 import { startHeader } from './header.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
 import { renderCardsFromTexts } from './players.js';
+import { readNickname } from './seat-store.js';
 import { renderStatus } from './status.js';
 import { getMoveRefusal } from './texts.js';
 import {
@@ -245,7 +246,10 @@ const updateGame = (game) => {
     text: getComputerMoveText(computerMoveCell?.columnIndex ?? null),
   });
   renderCardsFromTexts({
-    game, getTexts: getComputerCardTexts({ you: colors.you, level: settings.level }),
+    game,
+    getTexts: getComputerCardTexts({
+      you: colors.you, level: settings.level, yourName: readNickname(),
+    }),
   });
   countResult(game);
   showScore();

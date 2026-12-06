@@ -1,5 +1,5 @@
 import {
-  DRAW_TEXT, GAME_STATES, SHORT_TOKENS_LEFT_TEXTS, TURN_PILL_TEXT, WINNER_PILL_TEXT,
+  DRAW_TEXT, GAME_STATES, TURN_PILL_TEXT, WINNER_PILL_TEXT, YOUR_TOKENS_TEXT,
 } from './constants.js';
 import {
   CONNECTING_TEXT, END_REASONS, FORFEIT_EYEBROW_TEXT, FORFEIT_LOSS_DETAIL_TEXT,
@@ -13,11 +13,13 @@ import {
   REMATCH_NOTE_THEY_START, REMATCH_NOTE_YOU_START, REMATCH_OFFER_THEY_START, REMATCH_OFFER_TITLE,
   REMATCH_OFFER_YOU_START, ROUND_RESULTS, SCORE_LABEL, SCORE_TEXT, SEATS, THEIR_TURN_PILL_TEXT,
   TOUCH_AIM_HINT, WAITING_FOR_PLAYER_TEXT, WAITING_FOR_REMATCH_TEXT, YOU_QUIT_TEXT, YOU_WON_TEXT,
-  YOUR_MOVE_TEXT, YOUR_TOKENS_TEXT, YOUR_TURN_TEXT,
+  YOUR_MOVE_TEXT, YOUR_TURN_TEXT,
 } from './online-constants.js';
-import { capitalize, fillText } from './texts.js';
 import {
-  getNextPlayer, getPlayerColorName, getPluralText, getPositionNumber, isGameOver,
+  capitalize, fillText, getChipLine, getTokensLeftText,
+} from './texts.js';
+import {
+  getNextPlayer, getPlayerColorName, getPositionNumber, isGameOver,
 } from './utils.js';
 
 /** The protocol at the start of a link, which the invitation leaves out. */
@@ -151,6 +153,26 @@ const getRoleLabelPart = ({ isYou, isTurn, isWinner }) => {
 };
 
 /**
+ * Writes the line of a chip of a narrow screen. The player's says « Toi · 18 jetons » (screen 10),
+ * « Victoire · 15 jetons » once they won; the opponent's says their tokens alone, after the dot of
+ * their presence that the stylesheet draws, « ● 17 jetons », whose color tells whether they are
+ * online (M14): the border of the chip and the status already tell their turn.
+ * @param {object} params
+ * @param {boolean} params.isYou - Whether it is the chip of the player.
+ * @param {boolean} params.isWinner - Whether its player won.
+ * @param {string} params.pill - The pill of the card, empty for none.
+ * @param {string} params.tokens - The tokens left, such as `17 jetons`.
+ * @returns {string} The line.
+ */
+const getOnlineChipLine = ({
+  isYou, isWinner, pill, tokens,
+}) => {
+  if (!isYou) return tokens;
+  if (isWinner) return getChipLine({ pill, tokens });
+  return fillText({ template: YOUR_TOKENS_TEXT, values: { tokens } });
+};
+
+/**
  * Writes the texts of the card of a player of an online game, named by their nickname.
  * @param {object} params
  * @param {string} params.seat - The seat of the card.
@@ -160,9 +182,9 @@ const getRoleLabelPart = ({ isYou, isTurn, isWinner }) => {
  * @param {boolean} [params.isTurn] - Whether the player of the card plays next.
  * @param {boolean} [params.isWinner] - Whether the player of the card won.
  * @returns {{ name: string, label: string, pill: string, tokens: string, chipLine: string,
- *   presence: string, isYou: boolean, isOnline: boolean }} The texts of the card: the chip of a
- *   narrow screen shows the pill, else the presence. Every text is empty for a value that is no
- *   seat.
+ *   presence: string, isYou: boolean, isOnline: boolean }} The texts of the card, with the line
+ *   of the chip of a narrow screen from `getOnlineChipLine`. Every text is empty for a value that
+ *   is no seat.
  * @example getOnlinePlayerCardTexts({ seat: 'red', you: 'red', players, tokensLeft: 17 })
  *   // { name: 'Issoufi', label: 'Issoufi, toi, rouge', tokens: 'Toi · 17 jetons', ... }
  */
@@ -188,14 +210,11 @@ export const getOnlinePlayerCardTexts = ({
   const name = getSeatName({ players, seat });
   const pill = getOnlinePillText({ isYou, isTurn, isWinner });
   const presence = isOnline ? PRESENCE_TEXTS.online : PRESENCE_TEXTS.offline;
-  const shortTokens = fillText({
-    template: getPluralText({ texts: SHORT_TOKENS_LEFT_TEXTS, count: tokensLeft }),
-    values: { count: tokensLeft },
-  });
+  const tokensLeftText = getTokensLeftText(tokensLeft);
   const presencePart = isOnline ? ONLINE_CARD_LABEL_PARTS.online : ONLINE_CARD_LABEL_PARTS.offline;
   const tokens = isYou
-    ? fillText({ template: YOUR_TOKENS_TEXT, values: { tokens: shortTokens } })
-    : shortTokens;
+    ? fillText({ template: YOUR_TOKENS_TEXT, values: { tokens: tokensLeftText } })
+    : tokensLeftText;
   const labelParts = [
     name,
     isYou ? ONLINE_CARD_LABEL_PARTS.you : '',
@@ -209,7 +228,9 @@ export const getOnlinePlayerCardTexts = ({
     label: labelParts.filter(Boolean).join(LABEL_PART_SEPARATOR),
     pill,
     tokens,
-    chipLine: pill || presence,
+    chipLine: getOnlineChipLine({
+      isYou, isWinner, pill, tokens: tokensLeftText,
+    }),
     presence,
     isYou,
     isOnline,

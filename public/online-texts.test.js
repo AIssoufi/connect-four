@@ -151,7 +151,7 @@ describe('getOnlinePlayerCardTexts', () => {
       label: 'Karim, toi, jaune, à ton tour',
       pill: 'À toi',
       tokens: 'Toi · 18 jetons',
-      chipLine: 'À toi',
+      chipLine: 'Toi · 18 jetons',
       presence: 'En ligne',
       isYou: true,
       isOnline: true,
@@ -165,7 +165,7 @@ describe('getOnlinePlayerCardTexts', () => {
       label: 'Karim, jaune, à son tour, en ligne',
       pill: 'Son tour',
       tokens: '18 jetons',
-      chipLine: 'Son tour',
+      chipLine: '18 jetons',
       isYou: false,
     });
   });
@@ -178,7 +178,7 @@ describe('getOnlinePlayerCardTexts', () => {
       label: 'Jaune, jaune, hors ligne',
       pill: '',
       tokens: '1 jeton',
-      chipLine: 'Hors ligne',
+      chipLine: '1 jeton',
       presence: 'Hors ligne',
       isOnline: false,
     });
@@ -187,7 +187,33 @@ describe('getOnlinePlayerCardTexts', () => {
   it('names the winner', () => {
     expect(getOnlinePlayerCardTexts({
       seat: 'red', you: 'red', players: PLAYERS, tokensLeft: 17, isWinner: true,
-    })).toMatchObject({ label: 'Issoufi, toi, rouge, victoire', pill: 'Victoire' });
+    })).toMatchObject({
+      label: 'Issoufi, toi, rouge, victoire', pill: 'Victoire', chipLine: 'Victoire · 17 jetons',
+    });
+  });
+
+  it('writes the tokens alone on the chip of an opponent online who waits (screen 10)', () => {
+    expect(getOnlinePlayerCardTexts({
+      seat: 'red', you: 'yellow', players: PLAYERS, tokensLeft: 17,
+    })).toMatchObject({
+      name: 'Issoufi', tokens: '17 jetons', chipLine: '17 jetons', isYou: false, isOnline: true,
+    });
+  });
+
+  it('writes « Toi » on the chip of the player while the opponent plays', () => {
+    expect(getOnlinePlayerCardTexts({
+      seat: 'yellow', you: 'yellow', players: PLAYERS, tokensLeft: 18,
+    })).toMatchObject({ tokens: 'Toi · 18 jetons', chipLine: 'Toi · 18 jetons' });
+  });
+
+  it.each([
+    ['online, on their turn', PLAYERS, { isTurn: true }],
+    ['away, on their turn', NAMELESS_PLAYERS, { isTurn: true }],
+    ['once they won', PLAYERS, { isWinner: true }],
+  ])('writes the tokens alone on the chip of an opponent %s (M14)', (_case, players, roles) => {
+    expect(getOnlinePlayerCardTexts({
+      seat: 'yellow', you: 'red', players, tokensLeft: 1, ...roles,
+    }).chipLine).toBe('1 jeton');
   });
 
   it.each([

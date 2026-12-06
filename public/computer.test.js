@@ -200,6 +200,20 @@ describe('loading the page', () => {
     expect(FakeWorker.instances).toHaveLength(0);
   });
 
+  it('names the card of the player by their color, else by the nickname of the device (M3)', async () => {
+    await loadPage({ search: '?level=moyen&first=me', game: gameAfter('') });
+
+    expect(getCard('red').querySelector('.player-name').textContent).toBe('Rouge');
+    expect(getCard('red').querySelector('.player-tokens').textContent).toBe('Toi · 21 jetons');
+    expect(getCard('red').querySelector('.player-chip-line').textContent).toBe('Toi · 21 jetons');
+
+    localStorage.setItem('connect-four:nickname', 'Issoufi');
+    await loadPage({ search: '?level=moyen&first=me', game: gameAfter('') });
+
+    expect(getCard('red').querySelector('.player-name').textContent).toBe('Issoufi');
+    expect(getCard('yellow').querySelector('.player-name').textContent).toBe('Ordinateur');
+  });
+
   it('keeps the setup for the next time and writes it in the address', async () => {
     await loadPage({ search: '?level=difficile&first=random', game: gameAfter('') });
 

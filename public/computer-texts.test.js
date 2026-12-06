@@ -114,28 +114,57 @@ describe('getComputerMoveText', () => {
 describe('getComputerCardTexts', () => {
   const getTexts = getComputerCardTexts({ you: 'red', level: 'medium' });
 
-  it('writes the card of the player on their turn', () => {
+  it('writes the card of the player on their turn, named by their color (M3, screens 22, 23)', () => {
     expect(getTexts({
       player: 'red', tokensLeft: 17, isTurn: true, isWinner: false,
     })).toEqual({
-      name: 'Toi',
+      name: 'Rouge',
       label: 'Toi, rouge, à ton tour',
       pill: 'À toi',
-      tokens: '17 jetons restants',
-      chipLine: 'À toi · 17 jetons',
+      tokens: 'Toi · 17 jetons',
+      chipLine: 'Toi · 17 jetons',
       isComputer: false,
     });
   });
 
   it('writes the card of the player while the computer plays', () => {
     expect(getTexts({ player: 'red', tokensLeft: 1 })).toEqual({
-      name: 'Toi',
+      name: 'Rouge',
       label: 'Toi, rouge',
       pill: '',
-      tokens: '1 jeton restant',
-      chipLine: '1 jeton',
+      tokens: 'Toi · 1 jeton',
+      chipLine: 'Toi · 1 jeton',
       isComputer: false,
     });
+  });
+
+  it('names the card of the player by the nickname of the device', () => {
+    const texts = getComputerCardTexts({ you: 'yellow', level: 'easy', yourName: ' Issoufi ' })({
+      player: 'yellow', tokensLeft: 20,
+    });
+
+    expect(texts).toMatchObject({ name: 'Issoufi', tokens: 'Toi · 20 jetons', isComputer: false });
+  });
+
+  it.each([
+    ['an empty nickname', ''],
+    ['a nickname of spaces', '   '],
+    ['no string', 42],
+    ['null', null],
+  ])('names the card of the player by their color for %s', (name, yourName) => {
+    const texts = getComputerCardTexts({ you: 'yellow', level: 'easy', yourName })({
+      player: 'yellow', tokensLeft: 20,
+    });
+
+    expect(texts.name).toBe('Jaune');
+  });
+
+  it('keeps « Ordinateur » on the card of the computer, whatever the nickname', () => {
+    const texts = getComputerCardTexts({ you: 'red', level: 'easy', yourName: 'Issoufi' })({
+      player: 'yellow', tokensLeft: 20,
+    });
+
+    expect(texts).toMatchObject({ name: 'Ordinateur', tokens: '20 jetons' });
   });
 
   it('writes the card of the computer while it thinks, with its level', () => {
@@ -143,7 +172,7 @@ describe('getComputerCardTexts', () => {
       name: 'Ordinateur',
       label: 'Ordinateur, jaune, niveau moyen, réfléchit',
       pill: 'Moyen',
-      tokens: '18 jetons restants',
+      tokens: '18 jetons',
       chipLine: 'Moyen · 18 jetons',
       isComputer: true,
     });
