@@ -19,12 +19,14 @@ falls to the lowest free cell. The first player who aligns four tokens, in a row
 diagonal, wins. When the 42 cells are full with no alignment, the game is a draw.
 
 Above the board, the page numbers the move and says whose turn it is, then who won, with the
-line of four tokens, or that the game is a draw. A card for each player shows the tokens left and
-whose turn it is. A banner shows why a move cannot be played, such as a full column, whose
-circle is grayed out, or a game that is over, and offers the next step: a new game, or sending
-the request again when the server could not be reached. Each visitor plays their own game: the
-Nouvelle partie button, the Rejouer button once the game is over, or reloading the page, starts
-a new one, even while a move waits for its answer.
+line of four tokens, or that the game is a draw. Until the next move, the token played last gets
+a dashed outline, and a line under the status says its column, such as « Rouge a joué en colonne
+5. ». A card for each player shows the tokens left and whose turn it is. A banner shows why a
+move cannot be played, such as a full column, whose circle is grayed out, or a game that is
+over, and offers the next step: a new game, or sending the request again when the server could
+not be reached. Each visitor plays their own game: the Nouvelle partie button, the Rejouer
+button once the game is over, or reloading the page, starts a new one, even while a move waits
+for its answer.
 
 The page waits 8 seconds at most for an answer. When the answer of a move does not come back, as
 when a phone loses its signal, when the server fails, which may happen after it saved the move,

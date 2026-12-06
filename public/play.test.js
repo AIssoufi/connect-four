@@ -553,7 +553,11 @@ describe('the game of a seat', () => {
     expect(getText(SELECTORS.status)).toBe('À toi de jouer');
     expect(document.querySelector('#player-yellow').getAttribute('aria-label'))
       .toBe('Karim, toi, jaune, à ton tour');
-    expect(document.querySelector('#player-yellow .player-you').hidden).toBe(false);
+    expect(getText('#player-yellow .player-chip-line')).toBe('Toi · 3 jetons');
+    expect(getText('#player-red .player-chip-line')).toBe('2 jetons');
+    expect(document.querySelector('#player-red').classList.contains('is-opponent')).toBe(true);
+    expect(document.querySelector('#player-yellow .tokens-bar-fill')).not.toBeNull();
+    expect(getText('#player-yellow')).not.toContain('(toi)');
     expect(document.querySelector('#player-red').getAttribute('aria-label'))
       .toBe('Issoufi, rouge, en ligne');
     expect(document.querySelector('#leave-game').hidden).toBe(false);

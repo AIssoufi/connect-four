@@ -6,7 +6,8 @@ import pageHtml from './local.html?raw';
 import {
   AIM_CLASS_NAMES, CELL_CLASS_NAME, CONNECTION_ERROR_MESSAGE, CURRENT_PLAYER_CLASS_PREFIX,
   DRAW_DETAIL_TEXT, DROPPING_CELL_CLASS_NAME, ERROR_MESSAGES_BY_CODE, GAME_NOT_FOUND_MESSAGE,
-  GAME_ROUTE, MESSAGE_ACTION_LABELS, PLAYER_CARD_CLASS_NAMES, REQUEST_TIMEOUT_MS, SELECTORS,
+  GAME_ROUTE, LAST_MOVE_CELL_CLASS_NAME, MESSAGE_ACTION_LABELS, PLAYER_CARD_CLASS_NAMES,
+  REQUEST_TIMEOUT_MS, SELECTORS,
   SERVER_ERROR_MESSAGE, TAB_INDEX, WINNING_CELL_CLASS_NAME,
 } from './constants.js';
 import { getPlayRoute, getStatusRoute } from './api.js';
@@ -30,6 +31,13 @@ const GAME_AFTER_RED_MOVE = {
   ...NEW_GAME,
   lastPlayerWhoPlayed: 'red',
   board: [[0, 0, 0], ['red', 0, 0]],
+};
+
+/** The game of `GAME_AFTER_RED_MOVE` once yellow played in the second column: red plays next. */
+const GAME_AFTER_YELLOW_MOVE = {
+  ...NEW_GAME,
+  lastPlayerWhoPlayed: 'yellow',
+  board: [[0, 0, 0], ['red', 'yellow', 0]],
 };
 
 /** A game whose second column is full: red plays next. */
@@ -408,7 +416,7 @@ describe('playing a move', () => {
       body: JSON.stringify({ playerId: 'red', column: 1 }),
     }));
     expect(getCellClassNames()[RED_TOKEN_CELL_INDEX])
-      .toBe(`${CELL_CLASS_NAME} red-token ${DROPPING_CELL_CLASS_NAME}`);
+      .toBe(`${CELL_CLASS_NAME} red-token ${DROPPING_CELL_CLASS_NAME} ${LAST_MOVE_CELL_CLASS_NAME}`);
     expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
   });
 
@@ -426,7 +434,7 @@ describe('playing a move', () => {
       body: JSON.stringify({ playerId: 'red', column: 1 }),
     }));
     expect(getCellClassNames()[RED_TOKEN_CELL_INDEX])
-      .toBe(`${CELL_CLASS_NAME} red-token ${DROPPING_CELL_CLASS_NAME}`);
+      .toBe(`${CELL_CLASS_NAME} red-token ${DROPPING_CELL_CLASS_NAME} ${LAST_MOVE_CELL_CLASS_NAME}`);
   });
 
   it('sends no move for a full column and explains why', async () => {
@@ -840,6 +848,63 @@ const getAimedColumns = () => getPickers()
   .filter((pickerElem) => pickerElem.classList.contains(AIM_CLASS_NAMES.picker))
   .map((pickerElem) => Number(pickerElem.dataset.column));
 
+/** @returns {number[]} The indexes of the cells that the board outlines as the last move. */
+const getOutlinedCellIndexes = () => getCellClassNames()
+  .map((classNames, index) => (classNames.includes(LAST_MOVE_CELL_CLASS_NAME) ? index : -1))
+  .filter((index) => index >= 0);
+
+describe('the last move (J3)', () => {
+  it('outlines the token played last and names its column under the status', async () => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+    getPickers()[0].focus();
+    pressEnter();
+    await settle();
+
+    expect(getOutlinedCellIndexes()).toEqual([3]);
+    expect(getText(SELECTORS.lastMoveLine)).toBe('Rouge a joué en colonne 1.');
+    expect(document.querySelector(SELECTORS.lastMoveLine).getAttribute('aria-hidden'))
+      .toBe('true');
+
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_YELLOW_MOVE));
+    getPickers()[1].focus();
+    pressEnter();
+    await settle();
+
+    expect(getOutlinedCellIndexes()).toEqual([4]);
+    expect(getText(SELECTORS.lastMoveLine)).toBe('Jaune a joué en colonne 2.');
+  });
+
+  it('shows no last move on a game loaded with its moves, whose last one it did not see', async () => {
+    await loadPageWithGame(GAME_AFTER_RED_MOVE);
+
+    expect(getOutlinedCellIndexes()).toEqual([]);
+    expect(getText(SELECTORS.lastMoveLine)).toBe('');
+  });
+
+  it('takes the outline and the line away once the game is over, and for a new game', async () => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+    getPickers()[0].focus();
+    pressEnter();
+    await settle();
+    fetchGame.mockResolvedValueOnce(gameResponse(WON_GAME));
+    getPickers()[0].focus();
+    pressEnter();
+    await settle();
+
+    expect(getOutlinedCellIndexes()).toEqual([]);
+    expect(getText(SELECTORS.lastMoveLine)).toBe('');
+
+    fetchGame.mockResolvedValueOnce(gameResponse({ ...NEW_GAME, id: 'def' }));
+    document.querySelector(SELECTORS.replayButton).click();
+    await settle();
+
+    expect(getOutlinedCellIndexes()).toEqual([]);
+    expect(getText(SELECTORS.lastMoveLine)).toBe('');
+  });
+});
+
 describe('showing the status', () => {
   it('numbers the move, and draws the token of the player to play', async () => {
     await loadPageWithGame(GAME_AFTER_RED_MOVE);
@@ -900,7 +965,7 @@ describe('showing the player cards', () => {
       label: 'Joueur rouge',
       classes: [],
       name: 'Rouge',
-      tokens: '2 jetons restants',
+      tokens: '2 jetons',
       chipLine: '2 jetons',
       pill: '',
       ratio: String(2 / 3),
@@ -909,7 +974,7 @@ describe('showing the player cards', () => {
       label: 'Joueur jaune, à son tour',
       classes: [PLAYER_CARD_CLASS_NAMES.turn],
       name: 'Jaune',
-      tokens: '3 jetons restants',
+      tokens: '3 jetons',
       chipLine: 'À toi · 3 jetons',
       pill: 'À toi',
       ratio: '1',

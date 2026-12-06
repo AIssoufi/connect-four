@@ -193,8 +193,8 @@
       <li class="invite-seat red-player">
         <span class="token red-token invite-seat-token" aria-hidden="true"></span>
         <div>
-          <p class="invite-seat-name"><span id="invite-host-name"></span> <span class="player-you">(toi)</span></p>
-          <p class="presence">Prêt, rouge</p>
+          <p id="invite-host-name" class="invite-seat-name"></p>
+          <p class="presence">Toi · en ligne</p>
         </div>
       </li>
       <li class="invite-seat invite-seat-waiting">
@@ -289,11 +289,12 @@
         </span>
       </div>
       <div>
-        <p class="player-name-line"><span class="player-name"></span> <span class="player-you" hidden>(toi)</span></p>
+        <p class="player-name"></p>
         <p class="player-tokens"></p>
         <p class="player-chip-line"></p>
-        <p class="player-presence"></p>
       </div>
+      <div class="tokens-bar" aria-hidden="true"><span class="tokens-bar-fill"></span></div>
+      <p class="player-presence"></p>
     </section>
 
     <section id="player-yellow" class="player-card yellow-player" data-player="yellow">
@@ -305,11 +306,12 @@
         </span>
       </div>
       <div>
-        <p class="player-name-line"><span class="player-name"></span> <span class="player-you" hidden>(toi)</span></p>
+        <p class="player-name"></p>
         <p class="player-tokens"></p>
         <p class="player-chip-line"></p>
-        <p class="player-presence"></p>
       </div>
+      <div class="tokens-bar" aria-hidden="true"><span class="tokens-bar-fill"></span></div>
+      <p class="player-presence"></p>
     </section>
 
     <div id="play-area" class="play-area">

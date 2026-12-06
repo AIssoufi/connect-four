@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
-  fillText, getCellLabel, getColumnLabel, getMoveNumberText, getMoveRefusal, getMoveText,
-  getPlayerCardTexts, getStatusDetail, getStatusText,
+  fillText, getCellLabel, getChipLine, getColumnLabel, getLocalMoveLine, getMoveNumberText,
+  getMoveRefusal, getMoveText, getPlayerCardTexts, getStatusDetail, getStatusText,
+  getTokensLeftText,
 } from './texts.js';
 import { DRAW_DETAIL_TEXT, DRAW_TEXT, GAME_OVER_MESSAGE } from './constants.js';
 
@@ -210,13 +211,57 @@ describe('getMoveNumberText', () => {
   });
 });
 
+describe('getTokensLeftText', () => {
+  it.each([
+    [17, '17 jetons'],
+    [2, '2 jetons'],
+    [1, '1 jeton'],
+    [0, '0 jeton'],
+  ])('writes %s tokens left as every card says them (M3)', (tokensLeft, text) => {
+    expect(getTokensLeftText(tokensLeft)).toBe(text);
+  });
+});
+
+describe('getChipLine', () => {
+  it('writes the pill, then the tokens left', () => {
+    expect(getChipLine({ pill: 'À toi', tokens: '18 jetons' })).toBe('À toi · 18 jetons');
+  });
+
+  it.each([
+    ['an empty pill', ''],
+    ['no pill', undefined],
+  ])('writes the tokens alone for %s', (_case, pill) => {
+    expect(getChipLine({ pill, tokens: '17 jetons' })).toBe('17 jetons');
+  });
+});
+
+describe('getLocalMoveLine', () => {
+  it.each([
+    ['red', 4, 'Rouge a joué en colonne 5.'],
+    ['yellow', 0, 'Jaune a joué en colonne 1.'],
+  ])('names the move of %s in column index %s (J3, screen 01)', (player, columnIndex, line) => {
+    expect(getLocalMoveLine({ player, columnIndex })).toBe(line);
+  });
+
+  it.each([
+    ['no column', 'red', null],
+    ['a column that is no integer', 'red', 1.5],
+    ['a negative column', 'red', -1],
+    ['a column given as text', 'red', '2'],
+    ['an unknown player', 'green', 2],
+    ['no player', undefined, 2],
+  ])('writes nothing for %s', (_case, player, columnIndex) => {
+    expect(getLocalMoveLine({ player, columnIndex })).toBe('');
+  });
+});
+
 describe('getPlayerCardTexts', () => {
   it('writes the card of the player to play, and its chip', () => {
     expect(getPlayerCardTexts({ player: 'yellow', tokensLeft: 18, isTurn: true })).toEqual({
       name: 'Jaune',
       label: 'Joueur jaune, à son tour',
       pill: 'À toi',
-      tokens: '18 jetons restants',
+      tokens: '18 jetons',
       chipLine: 'À toi · 18 jetons',
     });
   });
@@ -226,7 +271,7 @@ describe('getPlayerCardTexts', () => {
       name: 'Rouge',
       label: 'Joueur rouge',
       pill: '',
-      tokens: '17 jetons restants',
+      tokens: '17 jetons',
       chipLine: '17 jetons',
     });
   });
@@ -238,13 +283,13 @@ describe('getPlayerCardTexts', () => {
       name: 'Jaune',
       label: 'Joueur jaune, victoire',
       pill: 'Victoire',
-      tokens: '14 jetons restants',
+      tokens: '14 jetons',
       chipLine: 'Victoire · 14 jetons',
     });
   });
 
   it('writes one token, and no token, in the singular', () => {
-    expect(getPlayerCardTexts({ player: 'red', tokensLeft: 1 }).tokens).toBe('1 jeton restant');
+    expect(getPlayerCardTexts({ player: 'red', tokensLeft: 1 }).tokens).toBe('1 jeton');
     expect(getPlayerCardTexts({ player: 'red', tokensLeft: 0 }).chipLine).toBe('0 jeton');
   });
 

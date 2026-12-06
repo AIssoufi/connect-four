@@ -54,6 +54,7 @@ export const SELECTORS = {
   controlPanel: '#control-panel',
   moveNumber: '#move-number',
   lastMove: '#last-move',
+  lastMoveLine: '#last-move-line',
   statusTokens: '#status-tokens',
   status: '#game-status',
   detail: '#game-detail',
@@ -67,7 +68,6 @@ export const SELECTORS = {
   playerTokens: '.player-tokens',
   playerChipLine: '.player-chip-line',
   playerPill: '.player-pill-text',
-  playerYou: '.player-you',
   playerPresence: '.player-presence',
   tokensBarFill: '.tokens-bar-fill',
   cellToken: '.token',
@@ -140,20 +140,22 @@ export const AIM_CLASS_NAMES = {
 export const DROPPING_CELL_CLASS_NAME = 'is-dropping';
 
 /**
- * The class name of the cell of the token that the other side played last, the computer or the
- * online opponent, which a dashed outline marks until the next move.
+ * The class name of the cell of the token played last, which a dashed outline marks until the
+ * next move: by either player in a local game (J3), by the computer or by the online opponent.
  */
 export const LAST_MOVE_CELL_CLASS_NAME = 'is-last-move';
 
 /**
- * The class names of a player card: the player to play, the winner, an online player away, and
- * the computer, whose token wears a chip badge.
+ * The class names of a player card: the player to play, the winner, an online player away, the
+ * computer, whose token wears a chip badge, and the online opponent, whose chip shows their
+ * presence.
  */
 export const PLAYER_CARD_CLASS_NAMES = {
   turn: 'is-turn',
   winner: 'is-winner',
   offline: 'is-offline',
   computer: 'is-computer',
+  opponent: 'is-opponent',
 };
 
 /**
@@ -177,6 +179,13 @@ export const TURN_TEXT = 'Au tour de {color}';
  * the cell, from 1 for the left column and the top row.
  */
 export const MOVE_TEXT = '{color} a joué en colonne {column}, ligne {row}.';
+
+/**
+ * The line under the status of a local game that says where the last token went (J3, screen 01):
+ * `{color}` is the capitalized name of the player's color, `{column}` the number of the column.
+ * Screen readers skip it: they hear `MOVE_TEXT`.
+ */
+export const LOCAL_MOVE_LINE_TEXT = '{color} a joué en colonne {column}.';
 
 /** The text that says who won: `{color}` is the capitalized name of the winner's color. */
 export const WIN_TEXT = '{color} a gagné';
@@ -227,17 +236,17 @@ export const GAME_OVER_TEXTS = {
   other: 'Partie terminée · {count} coups',
 };
 
-/** The tokens that a player has left, on a player card, by the plural category of `{count}`. */
+/**
+ * The tokens that a player has left, on a player card and on a chip of a narrow screen, by the
+ * plural category of `{count}` (M3).
+ */
 export const TOKENS_LEFT_TEXTS = {
-  one: '{count} jeton restant',
-  other: '{count} jetons restants',
-};
-
-/** The tokens that a player has left, on a player chip of a narrow screen. */
-export const SHORT_TOKENS_LEFT_TEXTS = {
   one: '{count} jeton',
   other: '{count} jetons',
 };
+
+/** The tokens left on the card of the player, against the computer and online (M3). */
+export const YOUR_TOKENS_TEXT = 'Toi · {tokens}';
 
 /** The pill of the card of the player to play. */
 export const TURN_PILL_TEXT = 'À toi';

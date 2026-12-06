@@ -881,9 +881,9 @@ p {
 }
 
 /*
- * The token that the other side played last, the computer or the online opponent: a dashed
- * outline, which falls with it, until the next move (screen 23). The script takes it away once
- * the game is over, where the rings of the winning line take over.
+ * The token played last, by either player of a local game (J3, screen 01), by the computer or by
+ * the online opponent: a dashed outline, which falls with it, until the next move (screen 23). The
+ * script takes it away once the game is over, where the rings of the winning line take over.
  */
 .cell.is-last-move .token {
   outline: 2px dashed color-mix(in srgb, var(--color-text) var(--alpha-dash), transparent);
@@ -891,9 +891,10 @@ p {
 }
 
 /*
- * The line under the status that says where that token went, « L’ordinateur a joué en colonne 5. »
- * or « Karim a joué en colonne 5. ». It keeps its room while the game is played, so that the board
- * does not move when it shows, and leaves it to the score once the game is over.
+ * The line under the status that says where that token went, « Rouge a joué en colonne 5. »,
+ * « L’ordinateur a joué en colonne 5. » or « Karim a joué en colonne 5. ». It keeps its room while
+ * the game is played, so that the board does not move when it shows, and leaves it to the score
+ * once the game is over.
  */
 .last-move-line,
 .last-move-line:empty {

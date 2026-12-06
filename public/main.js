@@ -8,17 +8,28 @@ import {
   getPlayRoute, getStatusRoute, requestGame, shouldReadStatusAfterMove,
 } from './api.js';
 import { renderMessage } from './banner.js';
-import { renderAim, renderBoard, renderControlPanel } from './board.js';
+import {
+  renderAim, renderBoard, renderControlPanel, renderLastMoveOutline,
+} from './board.js';
+import { setText } from './dom.js';
 import { startHeader } from './header.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
 import { renderPlayerCards } from './players.js';
 import { renderStatus } from './status.js';
-import { getMoveRefusal } from './texts.js';
-import { getBoardKey, getNextPlayer, getPositionNumber } from './utils.js';
+import { getLocalMoveLine, getMoveRefusal } from './texts.js';
+import {
+  findLastMoveCell, getBoardKey, getNextPlayer, getPositionNumber,
+} from './utils.js';
 import { getWinningCells } from './winning-cells.js';
 
 /** The game status shown on the page, `undefined` until a game starts. */
 let currentGame;
+
+/**
+ * The cell of the token played last, which the board outlines and the line under the status
+ * names until the next move (J3); `null` before a move of this page and once the game is over.
+ */
+let lastMoveCell = null;
 
 /**
  * The controller of the request that waits for its answer, `null` while none waits: the page
@@ -35,15 +46,28 @@ const showAim = () => {
 };
 
 /**
- * Shows a game status: the board, the column pickers, the status, the player cards, and where
- * the next token goes.
+ * Shows a game status: the board with the outline of the token played last, the column pickers,
+ * the status and the line that names that move, the player cards, and where the next token goes.
  * @param {object} game - The game status that the API returned.
  */
 const updateGame = (game) => {
+  lastMoveCell = findLastMoveCell({
+    previousGame: currentGame,
+    game,
+    seat: game.lastPlayerWhoPlayed,
+    previousCell: lastMoveCell,
+  });
   currentGame = game;
   renderBoard({ board: game.board, winningCells: getWinningCells(game) });
+  renderLastMoveOutline(lastMoveCell);
   renderControlPanel({ game });
   renderStatus({ game });
+  setText({
+    selector: SELECTORS.lastMoveLine,
+    text: getLocalMoveLine({
+      player: game.lastPlayerWhoPlayed, columnIndex: lastMoveCell?.columnIndex ?? null,
+    }),
+  });
   renderPlayerCards(game);
   showAim();
 };

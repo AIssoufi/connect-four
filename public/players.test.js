@@ -59,7 +59,7 @@ describe('renderPlayerCards', () => {
       label: 'Joueur rouge',
       classes: [],
       name: 'Rouge',
-      tokens: '2 jetons restants',
+      tokens: '2 jetons',
       chipLine: '2 jetons',
       pill: '',
       ratio: String(2 / 3),
@@ -94,8 +94,8 @@ describe('renderPlayerCards', () => {
   it('writes the singular for no token left, as French does', () => {
     renderPlayerCards({ ...PLAYING_GAME, board: [['red', 0], ['red', 0]] });
 
-    expect(readCard('red')).toMatchObject({ tokens: '0 jeton restant', ratio: '0' });
-    expect(readCard('yellow')).toMatchObject({ tokens: '2 jetons restants' });
+    expect(readCard('red')).toMatchObject({ tokens: '0 jeton', ratio: '0' });
+    expect(readCard('yellow')).toMatchObject({ tokens: '2 jetons' });
   });
 
   it('leaves a card of an unknown player empty', () => {
@@ -112,7 +112,7 @@ describe('renderPlayerCards', () => {
   ])('shows no token left for %s', (_case, game) => {
     renderPlayerCards(game);
 
-    expect(readCard('red')).toMatchObject({ tokens: '0 jeton restant', ratio: '0' });
+    expect(readCard('red')).toMatchObject({ tokens: '0 jeton', ratio: '0' });
   });
 
   it('does not fail on a card without a bar', () => {
