@@ -164,7 +164,7 @@
   --alpha-ring: 8%;    /* a ring around a card or a focused input */
   --alpha-tint: 14%;   /* tinted backgrounds: pills, banners, badges */
   --alpha-line: 45%;   /* tinted borders */
-  --alpha-dash: 75%;   /* dashed outlines, the border of the online mode on hover */
+  --alpha-dash: 75%;   /* dashed outlines, the border of the online mode on hover and focus */
 
   /* Whole elements drawn see-through */
   --opacity-disabled: 0.4;  /* a full column of the strip, a control drawn as disabled */

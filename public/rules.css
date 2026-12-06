@@ -290,8 +290,9 @@ html:has(.rules-dialog[open]) {
     align-items: center;
   }
 
+  /* The title of a bottom sheet takes the size of a card title (M11). */
   .rules-title {
-    font-size: var(--text-2xl);
+    font-size: var(--text-xl);
   }
 
   .rules-goal {
