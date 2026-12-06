@@ -143,7 +143,7 @@ describe('getStatusDetail', () => {
     ];
 
     expect(getStatusDetail({ ...WON_GAME, winningCells })).toBe(
-      'Jetons gagnants\u00a0: ligne 3 colonne 4, ligne 4 colonne 4, ligne 5 colonne 4, ligne 6 colonne 1, ligne 6 colonne 2, ligne 6 colonne 3 et ligne 6 colonne 4.',
+      'Jetons alignés\u00a0: ligne 3 colonne 4, ligne 4 colonne 4, ligne 5 colonne 4, ligne 6 colonne 1, ligne 6 colonne 2, ligne 6 colonne 3 et ligne 6 colonne 4.',
     );
   });
 
@@ -154,7 +154,7 @@ describe('getStatusDetail', () => {
       { row: 1 }, null, 'ligne 1', [1, 2],
     ];
 
-    expect(getStatusDetail({ ...WON_GAME, winningCells })).toBe('Jetons gagnants\u00a0: ligne 6 colonne 7.');
+    expect(getStatusDetail({ ...WON_GAME, winningCells })).toBe('Jetons alignés\u00a0: ligne 6 colonne 7.');
   });
 
   it.each([
@@ -388,10 +388,10 @@ describe('getCellLabel', () => {
   it('says that a token of the line that won is a winning token', () => {
     expect(getCellLabel({
       rowIndex: 2, columnIndex: 0, token: 'red', isWinning: true,
-    })).toBe('Ligne 3, colonne 1\u00a0: rouge, jeton gagnant');
+    })).toBe('Ligne 3, colonne 1\u00a0: rouge, jeton aligné');
     expect(getCellLabel({
       rowIndex: 5, columnIndex: 6, token: 'yellow', isWinning: true,
-    })).toBe('Ligne 6, colonne 7\u00a0: jaune, jeton gagnant');
+    })).toBe('Ligne 6, colonne 7\u00a0: jaune, jeton aligné');
   });
 
   it.each([
@@ -417,7 +417,7 @@ describe('getCellLabel', () => {
   it('writes ? for a missing or invalid row or column', () => {
     expect(getCellLabel({ token: 'red' })).toBe('Ligne ?, colonne ?\u00a0: rouge');
     expect(getCellLabel({ token: 'red', isWinning: true }))
-      .toBe('Ligne ?, colonne ?\u00a0: rouge, jeton gagnant');
+      .toBe('Ligne ?, colonne ?\u00a0: rouge, jeton aligné');
     expect(getCellLabel({ rowIndex: -1, columnIndex: 1.5, token: 'red' }))
       .toBe('Ligne ?, colonne ?\u00a0: rouge');
   });

@@ -659,9 +659,9 @@ describe('showing the winning cells', () => {
     await loadPageWithGame(WON_GAME);
 
     expect(getCellLabels()).toEqual([
-      'Ligne 1, colonne 1\u00a0: rouge, jeton gagnant', 'Ligne 1, colonne 2\u00a0: jaune',
+      'Ligne 1, colonne 1\u00a0: rouge, jeton aligné', 'Ligne 1, colonne 2\u00a0: jaune',
       'Ligne 1, colonne 3\u00a0: vide',
-      'Ligne 2, colonne 1\u00a0: rouge, jeton gagnant', 'Ligne 2, colonne 2\u00a0: jaune',
+      'Ligne 2, colonne 1\u00a0: rouge, jeton aligné', 'Ligne 2, colonne 2\u00a0: jaune',
       'Ligne 2, colonne 3\u00a0: vide',
     ]);
 

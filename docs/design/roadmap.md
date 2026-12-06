@@ -254,9 +254,9 @@ settled: C9 for every HTTP method, M12 with « Cancel » secondary. Screens 01 t
 
 ### 10.3 The texts
 
-T1 to T15, and T17 from [the questions
-document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM) (in French), whose proposal applies
-until the designer decides. All screens.
+T1 to T15, T17 and T19 from [the questions
+document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM) (in French). The designer settled
+T17; the proposal of T19 applies until the designer decides. All screens.
 
 - Every text follows [`copy-guide.md`](copy-guide.md): « tu » everywhere, links and the 18
   messages included, `’`, the non-breaking spaces, the neutral words for the opponent, one word
@@ -265,7 +265,10 @@ until the designer decides. All screens.
 - The texts that a screen draws take its words: the invitation (09), the joining player (08),
   the opponent offline (13), the quit dialog (18) and the goal of the rules (14).
 - The names that screen readers hear on the cards say « victoire », the word of the pill, rather
-  than « gagnant » (T17).
+  than « gagnant »: a name heard takes the words that show, and « gagnant » joins the « Not »
+  column of the guide (T17). A cell of the winning line is read « jeton aligné », and the line
+  under the status says « Jetons alignés : … » when several lines win, the word that this line
+  says of a single line (T19).
 - The line under the board of the local game and step 1 of the rules wait for 10.5, which makes
   a tap aim: until then, the local game plays on the first tap and says so.
 - The mode list and the home text take one order: « À distance », « Contre l’ordinateur »,

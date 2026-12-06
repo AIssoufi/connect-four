@@ -130,7 +130,7 @@ export const getOnlineMoveText = ({
  * @param {boolean} params.isYou - Whether the card is the one of the player.
  * @param {boolean} params.isTurn - Whether its player plays next.
  * @param {boolean} params.isWinner - Whether its player won.
- * @returns {string} « Gagnant », « À toi », « Son tour », or an empty text.
+ * @returns {string} « Victoire », « À toi », « Son tour », or an empty text.
  */
 const getOnlinePillText = ({ isYou, isTurn, isWinner }) => {
   if (isWinner) return WINNER_PILL_TEXT;

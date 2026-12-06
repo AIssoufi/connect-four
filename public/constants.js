@@ -205,7 +205,7 @@ export const WIN_LINE_TEXT = '{count} jetons alignés {direction}, de la {start}
  * The text under `WIN_TEXT` when the winning tokens make more than one line: `{cells}` lists the
  * cells of `WINNING_CELL_NAME`.
  */
-export const WIN_CELLS_TEXT = 'Jetons gagnants\u00a0: {cells}.';
+export const WIN_CELLS_TEXT = 'Jetons alignés\u00a0: {cells}.';
 
 /** The name of a winning cell in `WIN_LINE_TEXT`: `{row}` and `{column}` count from 1. */
 export const WINNING_CELL_NAME = 'ligne {row} colonne {column}';
@@ -286,7 +286,7 @@ export const FULL_COLUMN_LABEL = 'Colonne {number} pleine';
 export const CELL_LABEL = 'Ligne {row}, colonne {column}\u00a0: {content}';
 
 /** The text that a screen reader reads for a token of the line that won, as in `CELL_LABEL`. */
-export const WINNING_CELL_LABEL = 'Ligne {row}, colonne {column}\u00a0: {content}, jeton gagnant';
+export const WINNING_CELL_LABEL = 'Ligne {row}, colonne {column}\u00a0: {content}, jeton aligné';
 
 /** The name of what an empty cell holds, in `CELL_LABEL`. */
 export const EMPTY_CELL_NAME = 'vide';

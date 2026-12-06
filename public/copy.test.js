@@ -164,6 +164,14 @@ describe('the copy guide', () => {
     expect(FORBIDDEN_WORDS).not.toContain('Rejouer (online)');
     expect(FORBIDDEN_WORDS).not.toContain('En attente de {pseudo}');
   });
+
+  it('refuses « gagnant » in the names that screen readers hear (T17)', () => {
+    expect(FORBIDDEN_WORDS).toContain('gagnant');
+    expect(findCopyProblems({ text: 'Karim, jaune, gagnant', forbiddenWords: FORBIDDEN_WORDS }))
+      .toEqual(['« gagnant », which the guide says not']);
+    expect(findCopyProblems({ text: 'Karim, jaune, victoire', forbiddenWords: FORBIDDEN_WORDS }))
+      .toEqual([]);
+  });
 });
 
 describe('every text of the game', () => {
