@@ -1020,6 +1020,11 @@
     animation: quit-sheet-in var(--motion-sheet) ease-out;
   }
 
+  /* The title of a bottom sheet takes the size of a card title (M11). */
+  .quit-dialog .dialog-title {
+    font-size: var(--text-xl);
+  }
+
   .sheet-handle {
     display: block;
     width: 40px;

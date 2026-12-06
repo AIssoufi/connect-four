@@ -341,8 +341,9 @@ html:has(.setup-dialog[open]) {
     border-radius: var(--radius-md);
   }
 
+  /* The title of a bottom sheet takes the size of a card title (M11). */
   .setup-title {
-    font-size: var(--text-2xl);
+    font-size: var(--text-xl);
   }
 
   .setup-lead {

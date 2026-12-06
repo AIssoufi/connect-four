@@ -109,7 +109,7 @@ two of them takes the one given here.
 | --- | --- | --- | --- |
 | Home title | display | `--text-3xl` / 700 up to 959 px wide, `--text-4xl` / 700 from 960 px (M8), line height 1.02, letter spacing -0.035em | « Aligne quatre jetons. Ici, ou à distance. » |
 | Screen title, game status on desktop | display | `--text-3xl` / 700, -0.02em | « Au tour de jaune », « Karim a gagné » |
-| Dialog title, status on mobile | display | `--text-2xl` / 700 | « Règles du jeu », « À toi de jouer » |
+| Dialog title, status on mobile | display | `--text-2xl` / 700; the title of a bottom sheet `--text-xl` / 700 below 600 px (M11) | « Règles du jeu », « À toi de jouer » |
 | Player name, card title | display | `--text-xl` / 700 (`--text-md` / 700 Inter in mobile chips) | « Jaune », « Moyen » |
 | Mode title | display | `--text-lg` / 700 | « À distance » |
 | Lead text | body | `--text-lg` / 400, line height 1.5, secondary color | |
@@ -254,7 +254,9 @@ inner outline of today.
   [`18`](screens/18-quit-confirm.png)): `--color-scrim` with `backdrop-filter: blur(6px)` over the
   page, the dialog in `--color-surface-raised`, `--radius-3xl`, padding `--space-8`, `--shadow-dialog`.
   Use `<dialog>` with `showModal()`: it traps the focus and closes on Escape. A 64 px round icon
-  in the tone's color at `--alpha-tint` heads the short dialogs.
+  in the tone's color at `--alpha-tint` heads the short dialogs. Below 600 px, a dialog becomes a
+  bottom sheet, whose title takes `--text-xl` (M11): the rules, the computer setup and the quit
+  confirmation.
 - **Bottom sheet** ([`15`](screens/15-rules-mobile.png)): the mobile form of a dialog, anchored to
   the bottom, radius 28 on top, a 40 × 5 handle.
 - **Input**: 52 px high, `--color-surface`, a `--color-border-strong` border, 16 px text (no zoom
