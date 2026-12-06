@@ -200,7 +200,10 @@ One card in the three modes (M3). Desktop: 200 px wide, padding `--space-6`, `--
 On desktop, every mode shows a bar of the tokens left (6 px, `--radius-2xs`, the player's color,
 over `--color-border`).
 Mobile: two chips side by side, `--space-3` padding, `--radius-lg`, a 28 px token without halo,
-the name in `--text-md` and one line of `--text-xs`.
+the name in `--text-md` and one line of `--text-xs`. The chip of the online opponent always
+shows the dot of their presence, 6 px, in `--color-online` and muted once they are offline, then
+« 17 jetons », on one line: « ● 17 jetons » (M14). Their turn shows by the border, the ring and
+the status, their absence by the muted dot, the status and the connection chip.
 
 ### Buttons and links
 
