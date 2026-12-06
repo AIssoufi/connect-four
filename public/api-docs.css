@@ -3,7 +3,8 @@
  * of Swagger UI: under the common header, Swagger UI in the dark theme of the game. The class
  * `dark-mode` of the page turns on the dark rules of Swagger UI; these rules, of the same weight
  * and read after them, take every color, size and space that the docs show from the tokens.
- * Each method gets the tint of its pill: GET `--color-info`, POST `--color-online`.
+ * Each method gets the tint of its pill (C9): GET `--color-info`, POST `--color-online`, PUT and
+ * PATCH `--color-warning`, DELETE `--color-danger`.
  */
 html.dark-mode {
   background: var(--color-bg);
@@ -181,7 +182,10 @@ html.dark-mode .swagger-ui .expand-operation svg {
 
 html.dark-mode .swagger-ui .opblock,
 html.dark-mode .swagger-ui .opblock.opblock-get,
-html.dark-mode .swagger-ui .opblock.opblock-post {
+html.dark-mode .swagger-ui .opblock.opblock-post,
+html.dark-mode .swagger-ui .opblock.opblock-put,
+html.dark-mode .swagger-ui .opblock.opblock-patch,
+html.dark-mode .swagger-ui .opblock.opblock-delete {
   margin: 0 0 var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -191,7 +195,10 @@ html.dark-mode .swagger-ui .opblock.opblock-post {
 
 html.dark-mode .swagger-ui .opblock .opblock-summary,
 html.dark-mode .swagger-ui .opblock.opblock-get .opblock-summary,
-html.dark-mode .swagger-ui .opblock.opblock-post .opblock-summary {
+html.dark-mode .swagger-ui .opblock.opblock-post .opblock-summary,
+html.dark-mode .swagger-ui .opblock.opblock-put .opblock-summary,
+html.dark-mode .swagger-ui .opblock.opblock-patch .opblock-summary,
+html.dark-mode .swagger-ui .opblock.opblock-delete .opblock-summary {
   padding: var(--space-4);
   border-color: var(--color-border);
 }
@@ -225,6 +232,19 @@ html.dark-mode .swagger-ui .opblock.opblock-post .opblock-summary-method {
   color: var(--color-online);
 }
 
+html.dark-mode .swagger-ui .opblock.opblock-put .opblock-summary-method,
+html.dark-mode .swagger-ui .opblock.opblock-patch .opblock-summary-method {
+  border-color: color-mix(in srgb, var(--color-warning) var(--alpha-line), transparent);
+  background: color-mix(in srgb, var(--color-warning) var(--alpha-tint), transparent);
+  color: var(--color-warning);
+}
+
+html.dark-mode .swagger-ui .opblock.opblock-delete .opblock-summary-method {
+  border-color: color-mix(in srgb, var(--color-danger) var(--alpha-line), transparent);
+  background: color-mix(in srgb, var(--color-danger) var(--alpha-tint), transparent);
+  color: var(--color-danger);
+}
+
 html.dark-mode .swagger-ui .opblock .opblock-summary-path-description-wrapper {
   flex: 1;
   gap: var(--space-4);
@@ -253,7 +273,10 @@ html.dark-mode .swagger-ui .opblock.is-open .opblock-summary {
 
 html.dark-mode .swagger-ui .opblock .opblock-section-header,
 html.dark-mode .swagger-ui .opblock.opblock-get .opblock-section-header,
-html.dark-mode .swagger-ui .opblock.opblock-post .opblock-section-header {
+html.dark-mode .swagger-ui .opblock.opblock-post .opblock-section-header,
+html.dark-mode .swagger-ui .opblock.opblock-put .opblock-section-header,
+html.dark-mode .swagger-ui .opblock.opblock-patch .opblock-section-header,
+html.dark-mode .swagger-ui .opblock.opblock-delete .opblock-section-header {
   padding: var(--space-2) var(--space-4);
   border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
@@ -275,7 +298,10 @@ html.dark-mode .swagger-ui .opblock .responses-inner h5 {
 }
 
 html.dark-mode .swagger-ui .opblock.opblock-get .opblock-section-header .tab-header .tab-item .opblock-title span::after,
-html.dark-mode .swagger-ui .opblock.opblock-post .opblock-section-header .tab-header .tab-item .opblock-title span::after {
+html.dark-mode .swagger-ui .opblock.opblock-post .opblock-section-header .tab-header .tab-item .opblock-title span::after,
+html.dark-mode .swagger-ui .opblock.opblock-put .opblock-section-header .tab-header .tab-item .opblock-title span::after,
+html.dark-mode .swagger-ui .opblock.opblock-patch .opblock-section-header .tab-header .tab-item .opblock-title span::after,
+html.dark-mode .swagger-ui .opblock.opblock-delete .opblock-section-header .tab-header .tab-item .opblock-title span::after {
   background: var(--color-text);
 }
 
@@ -291,8 +317,14 @@ html.dark-mode .swagger-ui .opblock-title_normal p {
 
 html.dark-mode .swagger-ui .opblock.opblock-get .opblock-body > .opblock-description-wrapper,
 html.dark-mode .swagger-ui .opblock.opblock-post .opblock-body > .opblock-description-wrapper,
+html.dark-mode .swagger-ui .opblock.opblock-put .opblock-body > .opblock-description-wrapper,
+html.dark-mode .swagger-ui .opblock.opblock-patch .opblock-body > .opblock-description-wrapper,
+html.dark-mode .swagger-ui .opblock.opblock-delete .opblock-body > .opblock-description-wrapper,
 html.dark-mode .swagger-ui .opblock.opblock-get .opblock-body > .opblock-title_normal,
-html.dark-mode .swagger-ui .opblock.opblock-post .opblock-body > .opblock-title_normal {
+html.dark-mode .swagger-ui .opblock.opblock-post .opblock-body > .opblock-title_normal,
+html.dark-mode .swagger-ui .opblock.opblock-put .opblock-body > .opblock-title_normal,
+html.dark-mode .swagger-ui .opblock.opblock-patch .opblock-body > .opblock-title_normal,
+html.dark-mode .swagger-ui .opblock.opblock-delete .opblock-body > .opblock-title_normal {
   border-top-color: var(--color-border);
 }
 
@@ -301,7 +333,13 @@ html.dark-mode .swagger-ui table thead tr th,
 html.dark-mode .swagger-ui .opblock.opblock-get thead tr td,
 html.dark-mode .swagger-ui .opblock.opblock-get thead tr th,
 html.dark-mode .swagger-ui .opblock.opblock-post thead tr td,
-html.dark-mode .swagger-ui .opblock.opblock-post thead tr th {
+html.dark-mode .swagger-ui .opblock.opblock-put thead tr td,
+html.dark-mode .swagger-ui .opblock.opblock-patch thead tr td,
+html.dark-mode .swagger-ui .opblock.opblock-delete thead tr td,
+html.dark-mode .swagger-ui .opblock.opblock-post thead tr th,
+html.dark-mode .swagger-ui .opblock.opblock-put thead tr th,
+html.dark-mode .swagger-ui .opblock.opblock-patch thead tr th,
+html.dark-mode .swagger-ui .opblock.opblock-delete thead tr th {
   border-bottom-color: var(--color-border);
   color: var(--color-text-muted);
   font-family: var(--font-body);
@@ -332,9 +370,14 @@ html.dark-mode .swagger-ui .opblock .parameter__name.required span {
   color: var(--color-danger-text);
 }
 
-/* The buttons: « Try it out » and « Clear » secondary, « Execute » primary, « Cancel » danger. */
+/*
+ * The buttons: « Execute » primary, the only one; « Try it out », « Cancel » and « Clear »
+ * secondary, since none of them loses anything (M12).
+ */
 html.dark-mode .swagger-ui .btn,
+html.dark-mode .swagger-ui .btn.cancel,
 html.dark-mode .swagger-ui .opblock .opblock-section-header .try-out__btn,
+html.dark-mode .swagger-ui .opblock .opblock-section-header .try-out__btn.cancel,
 html.dark-mode .swagger-ui .opblock .btn.btn-clear {
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--color-border-strong);
@@ -352,13 +395,6 @@ html.dark-mode .swagger-ui .opblock .btn.execute {
   background: var(--color-text);
   color: var(--color-bg);
   font-weight: 700;
-}
-
-html.dark-mode .swagger-ui .btn.cancel,
-html.dark-mode .swagger-ui .opblock .opblock-section-header .try-out__btn.cancel {
-  border-color: color-mix(in srgb, var(--color-danger) var(--alpha-line), transparent);
-  background: color-mix(in srgb, var(--color-danger) var(--alpha-tint), transparent);
-  color: var(--color-danger-text);
 }
 
 /* The fields of « Try it out ». */

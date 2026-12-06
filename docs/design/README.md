@@ -213,6 +213,9 @@ the name in `--text-md` and one line of `--text-xs`.
 | Danger | `--color-danger` at `--alpha-tint` as background, at `--alpha-line` as border, `--color-danger-text` | « Quitter » in its confirmation |
 | Disabled | `--color-border-strong` background, muted text, `aria-disabled="true"` | « Rejoindre » before the code is complete |
 
+**Danger** is kept for what loses something, such as quitting a game. Cancelling an action that
+loses nothing is secondary, as « Cancel » in the API documentation (M12).
+
 **Focus**, which the screens do not draw: every control gets `outline: 3px solid
 var(--color-text); outline-offset: 2px` on `:focus-visible`, and the column buttons keep their
 inner outline of today.
@@ -286,6 +289,18 @@ inner outline of today.
 - **Segmented control** ([`21`](screens/21-computer-setup.png)): the same radio buttons in a
   row, in a `--color-bg` track; the checked one takes the look of the primary button. « Qui
   commence ? » uses it.
+- **Page not found** ([`26`](screens/26-not-found.png)): « Erreur 404 », « Page introuvable », one
+  sentence and « Retour à l’accueil », with a board beside them from 600 px wide. Below 600 px,
+  the board hides, as on the home page (M13).
+- **API documentation** ([`25`](screens/25-api-docs.png)): Swagger UI in a dark theme built from
+  the tokens. Each HTTP method takes its color, for its pill (C9): GET `--color-info`, POST
+  `--color-online`, PUT and PATCH `--color-warning`, DELETE `--color-danger`. What screen 25 does
+  not draw takes the tokens of the pieces next to it: `--color-surface` and
+  `--color-surface-raised` backgrounds, `--color-border` borders, `--text-sm` text, code in
+  `--font-mono` on `--color-bg`, no syntax highlighting; « Execute » is the only primary button,
+  « Try it out », « Cancel » and « Clear » are secondary (M12). Its texts are those of the
+  OpenAPI document, `public/api/v1/openapi.yaml`, in English: the document holds them, screen 25
+  only the look (T16).
 
 ## Screens
 
