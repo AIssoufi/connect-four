@@ -297,7 +297,10 @@ inner outline of today.
 | 26 | [Page not found](screens/26-not-found.png) | both | « Page introuvable » and « Retour à l’accueil » |
 
 Every page also works at the other width: the desktop pages are fluid down to 360 px, and the
-mobile screens are the phone layout of the same pages.
+mobile screens are the phone layout of the same pages. Down to 320 px, the pages keep the phone
+layout: the six code tiles narrow to share the width of the form, and against the computer and
+online, where the status keeps the line of the last move, the board follows the height of the
+screen down to 240 px wide, so that its bottom row stays in view.
 
 ### Layout
 

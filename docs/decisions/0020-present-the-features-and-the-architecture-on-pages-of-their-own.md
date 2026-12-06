@@ -72,3 +72,4 @@ second, under 12 seconds and 5 MB.
 - At 320 px wide, the page of a code scrolls sideways by 32 px, and the board of the game
   against the computer ends 23 px below a screen of 568 px: `docs/features.md` says 360 px, the
   width at which every page fits.
+  [#201](https://github.com/AIssoufi/connect-four/issues/201) makes every page fit at 320 px.

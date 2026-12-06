@@ -46,7 +46,7 @@ back to the control that opened it.
 
 The page can also be played on a phone, with the keyboard alone and with a screen reader:
 
-- It fits a phone screen of 360 px wide, and a laptop screen keeps the whole board in view.
+- It fits a phone screen of 320 px wide, and a laptop screen keeps the whole board in view.
 - Keyboard: Tab reaches the columns, the left and right arrows, Home and End move between them,
   and Enter or Space drops a token. Pressed elsewhere on the page, such as once it opens, the
   arrows bring the focus to the column that Tab reaches, and Home and End to the first and the
