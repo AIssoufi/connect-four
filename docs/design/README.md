@@ -375,7 +375,7 @@ follows the height of the screen down to 240 px wide, so that its bottom row sta
 | Opening a link (08) | « Connexion à la partie… » with the three dots, until the server answers |
 | Connection lost on your side | The presence pill turns `--color-warning`: « Reconnexion… »; moves are disabled until it is back |
 | « Nouvelle partie », local | Starts a new game at once, as today: both players are at the same screen |
-| Computer setup (21) | A dialog on desktop, a bottom sheet on mobile. It opens on the last level and the last choice of who starts, kept in `localStorage`: « Moyen » and « Moi » the first time |
+| Computer setup (21) | A dialog on desktop, a bottom sheet on mobile. It opens on the last level and the last choice of who starts, kept in `localStorage`: « Moyen » and « Moi » the first time. Below 600 px, as in the quit sheet, its two buttons take the whole width of the sheet, one under the other, in the order of the keyboard: « Annuler », then « Lancer la partie » (M17) |
 | « Qui commence ? » (21) | The line under it follows the choice: « Tu joueras les rouges. », « Tu joueras les jaunes. » or « Les couleurs seront tirées au sort. » |
 | The computer's move (22) | Its token drops no sooner than 500 ms after the player's token has landed |
 | End of a game against the computer (24) | « Tu as gagné », « L’ordinateur a gagné » or « Match nul », then « Rejouer », with the same level and the same choice of who starts (« Au hasard » draws again) (T6) |

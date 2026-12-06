@@ -364,8 +364,16 @@ html:has(.setup-dialog[open]) {
     font-size: var(--text-sm);
   }
 
+  /*
+   * The two buttons take the whole width of the sheet, one under the other, in the order in which
+   * the keyboard and screen readers reach them: « Annuler », then « Lancer la partie » (M17). On
+   * one line, they need 316 px, more than a sheet of 320 px leaves them.
+   */
+  .setup-actions {
+    flex-direction: column;
+  }
+
   .setup-button {
-    flex: 1 1 auto;
     justify-content: center;
   }
 }
