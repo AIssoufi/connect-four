@@ -17,9 +17,9 @@
   bottom: calc(var(--badge-size) / -4);
   width: var(--badge-size);
   height: var(--badge-size);
-  border-radius: calc(var(--badge-size) / 3);
+  border-radius: var(--radius-xs);
   border: 2px solid var(--color-surface);
-  background: var(--color-surface-icon);
+  background: var(--color-surface-accent);
   color: var(--color-text);
   display: none;
   place-items: center;
@@ -41,8 +41,8 @@
 
 /* The dots of « L'ordinateur réfléchit », in the title. */
 .thinking-dots {
-  margin-left: 4px;
-  gap: 5px;
+  margin-left: var(--space-1);
+  gap: var(--space-1);
 }
 
 .thinking-dots span {
@@ -55,7 +55,6 @@
   position: absolute;
   width: 1px;
   height: 1px;
-  margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
@@ -64,7 +63,7 @@
 /* « Prendre ma revanche » or « Rejouer », and « Changer de niveau », once the game is over. */
 .computer-game .replay-area {
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 /* How to play, then « Changer de niveau », under the board while the game is played. */
@@ -77,9 +76,9 @@
 
 .change-level-link {
   min-height: 44px;
-  margin-top: 12px;
-  padding: 0 16px;
-  font-size: 14px;
+  margin-top: var(--space-3);
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
 
@@ -98,7 +97,6 @@
 @media (min-width: 960px) {
   .computer-badge {
     --badge-size: 24px;
-    border-radius: 8px;
   }
 
   .computer-badge .icon {

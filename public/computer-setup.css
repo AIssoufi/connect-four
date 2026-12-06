@@ -16,7 +16,7 @@ html:has(.setup-dialog[open]) {
   padding: 0;
   border-radius: var(--radius-3xl);
   border: 1px solid var(--color-border-strong);
-  background: var(--color-surface-dialog);
+  background: var(--color-surface-raised);
   box-shadow: var(--shadow-dialog);
   color: var(--color-text);
 }
@@ -35,11 +35,11 @@ html:has(.setup-dialog[open]) {
 .setup-panel {
   flex: 1;
   min-width: 0;
-  padding: 32px;
+  padding: var(--space-8);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-6);
 }
 
 .setup-handle {
@@ -49,7 +49,7 @@ html:has(.setup-dialog[open]) {
 .setup-header {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-4);
 }
 
 .setup-icon {
@@ -57,7 +57,7 @@ html:has(.setup-dialog[open]) {
   height: 48px;
   flex-shrink: 0;
   border-radius: var(--radius-lg);
-  background: var(--color-surface-icon);
+  background: var(--color-surface-accent);
   display: grid;
   place-items: center;
 }
@@ -75,14 +75,14 @@ html:has(.setup-dialog[open]) {
 .setup-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 28px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 
 .setup-lead {
-  margin-top: 4px;
-  font-size: 15px;
+  margin-top: var(--space-1);
+  font-size: var(--text-md);
   color: var(--color-text-secondary);
 }
 
@@ -101,9 +101,9 @@ html:has(.setup-dialog[open]) {
 }
 
 .setup-legend {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
   padding: 0;
-  font-size: 13px;
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -123,26 +123,32 @@ html:has(.setup-dialog[open]) {
 .level-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .level-card {
+  /*
+   * The border thickens from 1 to 2 px once the card is checked: the padding gives that
+   * pixel back, so that the content stays in place.
+   */
+  --level-card-border-growth: 0px;
   position: relative;
-  padding: 16px;
-  border-radius: 16px;
+  padding: calc(var(--space-4) - var(--level-card-border-growth));
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
-  background: var(--color-surface-inset);
+  background: var(--color-surface);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
   cursor: pointer;
 }
 
 .level-card:has(.level-input:checked) {
-  padding: 15px;
+  --level-card-border-growth: 1px;
   border: 2px solid var(--color-text);
-  background: var(--color-surface-selected);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-text) 8%, transparent);
+  background: var(--color-surface-accent);
+  box-shadow: 0 0 0 var(--ring-width)
+    color-mix(in srgb, var(--color-text) var(--alpha-ring), transparent);
 }
 
 .level-card:has(.level-input:focus-visible),
@@ -178,13 +184,13 @@ html:has(.setup-dialog[open]) {
   height: 16px;
   display: flex;
   align-items: flex-end;
-  gap: 3px;
+  gap: var(--space-1);
 }
 
 .level-bar {
   width: 6px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--radius-2xs);
   background: var(--color-border-strong);
 }
 
@@ -202,25 +208,25 @@ html:has(.setup-dialog[open]) {
 
 .level-name {
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-lg);
   font-weight: 700;
 }
 
 .level-text {
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.45;
   color: var(--color-text-secondary);
 }
 
 /* « Qui commence ? »: three segments in a track, the checked one with the primary look. */
 .segmented-control {
-  padding: 4px;
+  padding: var(--space-1);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background: var(--color-bg);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .segment {
@@ -230,14 +236,14 @@ html:has(.setup-dialog[open]) {
 
 .segment-label {
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--color-text-secondary);
-  font-size: 15px;
+  font-size: var(--text-md);
   font-weight: 600;
   text-align: center;
   cursor: pointer;
@@ -261,27 +267,27 @@ html:has(.setup-dialog[open]) {
 }
 
 .setup-note {
-  margin-top: 10px;
-  font-size: 13px;
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
 .setup-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .setup-button {
   min-height: 48px;
-  padding: 0 20px;
+  padding: 0 var(--space-5);
   border-radius: var(--radius-md);
-  font-size: 15px;
+  font-size: var(--text-md);
   white-space: nowrap;
 }
 
 .setup-start {
-  padding: 0 24px;
+  padding: 0 var(--space-6);
   font-weight: 700;
 }
 
@@ -316,8 +322,8 @@ html:has(.setup-dialog[open]) {
   }
 
   .setup-panel {
-    padding: 12px 20px 24px;
-    gap: 20px;
+    padding: var(--space-3) var(--space-5) var(--space-6);
+    gap: var(--space-5);
   }
 
   .setup-handle {
@@ -325,7 +331,7 @@ html:has(.setup-dialog[open]) {
     align-self: center;
     width: 40px;
     height: 5px;
-    border-radius: 3px;
+    border-radius: var(--radius-2xs);
     background: var(--color-handle);
   }
 
@@ -336,29 +342,25 @@ html:has(.setup-dialog[open]) {
   }
 
   .setup-title {
-    font-size: 24px;
+    font-size: var(--text-2xl);
   }
 
   .setup-lead {
-    font-size: 14px;
+    font-size: var(--text-sm);
   }
 
   .level-cards {
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    gap: var(--space-2);
   }
 
   .level-card {
-    padding: 14px 44px 14px 16px;
-    gap: 6px;
-  }
-
-  .level-card:has(.level-input:checked) {
-    padding: 13px 43px 13px 15px;
+    padding-right: calc(var(--space-10) + var(--space-1) - var(--level-card-border-growth));
+    gap: var(--space-2);
   }
 
   .segment-label {
-    font-size: 14px;
+    font-size: var(--text-sm);
   }
 
   .setup-button {
