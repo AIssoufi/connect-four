@@ -88,6 +88,18 @@ describe('renderOnlinePlayerCards', () => {
     expect(readOnlineCard('red')).toMatchObject({ isOpponent: true, chipLine: '2 jetons' });
   });
 
+  it('fills only the cards of the part of the page that it is given', () => {
+    const boxElem = document.createElement('div');
+    boxElem.innerHTML = buildOnlineCardHtml('yellow');
+
+    renderOnlinePlayerCards({
+      game: PLAYING_GAME, you: 'red', players: ONLINE_PLAYERS, root: boxElem,
+    });
+
+    expect(boxElem.querySelector(SELECTORS.playerName).textContent).toBe('Karim');
+    expect(readOnlineCard('yellow').name).toBe('');
+  });
+
   it('leaves the cards of the local game without a presence', () => {
     renderPlayerCards(PLAYING_GAME);
 

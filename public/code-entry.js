@@ -1,6 +1,6 @@
 import {
-  LINK_CODE_PATTERN, ONLINE_CODE_ALPHABET, ONLINE_CODE_LENGTH, ONLINE_CODE_PATTERN,
-  PLAY_PATH_PREFIX,
+  CODE_PAGE_SELECTORS, CODE_TILE_CLASS_NAMES, LINK_CODE_PATTERN, ONLINE_CODE_ALPHABET,
+  ONLINE_CODE_LENGTH, ONLINE_CODE_PATTERN, PLAY_PATH_PREFIX,
 } from './online-constants.js';
 
 /** The words of a text: its runs of letters and digits. */
@@ -50,3 +50,26 @@ export const readTypedCode = (text) => {
  * @returns {string} The path, such as `/p/K7M2QX`.
  */
 export const getPlayPath = (code) => `${PLAY_PATH_PREFIX}${code}`;
+
+/**
+ * Shows a code in the tiles, marks the tile that the next character fills, and enables
+ * « Rejoindre » once the code is complete.
+ * @param {object} params
+ * @param {unknown} params.code - The code, possibly not complete yet; a value that is no text
+ *   shows as an empty code.
+ * @param {Document|Element|ShadowRoot} [params.root] - Where the tiles and « Rejoindre » are: the
+ *   page by default, or a part of it, such as a state of the page of the components.
+ */
+export const renderCodeEntry = ({ code, root = document }) => {
+  const shownCode = typeof code === 'string' ? code : '';
+  const currentIndex = Math.min(shownCode.length, ONLINE_CODE_LENGTH - 1);
+  root.querySelectorAll(CODE_PAGE_SELECTORS.tile).forEach((tileElem, index) => {
+    const character = shownCode[index] ?? '';
+    tileElem.replaceChildren(character);
+    tileElem.classList.toggle(CODE_TILE_CLASS_NAMES.filled, character !== '');
+    tileElem.classList.toggle(CODE_TILE_CLASS_NAMES.current, index === currentIndex);
+    tileElem.classList.toggle(CODE_TILE_CLASS_NAMES.caret, index === shownCode.length);
+  });
+  root.querySelector(CODE_PAGE_SELECTORS.submitButton)
+    ?.setAttribute('aria-disabled', String(!isCompleteCode(shownCode)));
+};

@@ -1,9 +1,12 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import {
   ONLINE_CODE_ALPHABET as SERVER_CODE_ALPHABET,
   ONLINE_CODE_LENGTH as SERVER_CODE_LENGTH,
 } from '../worker/onlineConstants.js';
-import { getPlayPath, isCompleteCode, readTypedCode } from './code-entry.js';
+import {
+  getPlayPath, isCompleteCode, readTypedCode, renderCodeEntry,
+} from './code-entry.js';
 import { ONLINE_CODE_ALPHABET, ONLINE_CODE_LENGTH } from './online-constants.js';
 
 describe('the code alphabet of the pages', () => {
@@ -82,5 +85,89 @@ describe('isCompleteCode', () => {
 describe('getPlayPath', () => {
   it('builds the path of the page of a game', () => {
     expect(getPlayPath('K7M2QX')).toBe('/p/K7M2QX');
+  });
+});
+
+describe('renderCodeEntry', () => {
+  /** The tiles of the page of a code, and « Rejoindre ». */
+  const ENTRY_HTML = `<div class="code-tiles">${'<span class="code-tile"></span>'.repeat(6)}</div>`
+    + '<button id="join-code" aria-disabled="true">Rejoindre</button>';
+
+  /**
+   * @param {ParentNode} root - Where the tiles are.
+   * @returns {{ characters: string[], filled: number[], current: number[], caret: number[],
+   *   disabled: string|undefined }} The character of each tile, the tiles filled, marked current
+   *   and with the caret, and whether « Rejoindre » is disabled.
+   */
+  const readEntry = (root) => {
+    const tileElems = [...root.querySelectorAll('.code-tile')];
+    /**
+     * @param {string} className - A class of a tile.
+     * @returns {number[]} The indexes of the tiles that have it.
+     */
+    const findTiles = (className) => tileElems.flatMap((tileElem, index) => (
+      tileElem.classList.contains(className) ? [index] : []
+    ));
+    return {
+      characters: tileElems.map((tileElem) => tileElem.textContent),
+      filled: findTiles('is-filled'),
+      current: findTiles('is-current'),
+      caret: findTiles('has-caret'),
+      disabled: root.querySelector('#join-code')?.getAttribute('aria-disabled'),
+    };
+  };
+
+  it('shows a code typed in part, marks the next tile, and keeps « Rejoindre » disabled', () => {
+    document.body.innerHTML = ENTRY_HTML;
+
+    renderCodeEntry({ code: 'K7M' });
+
+    expect(readEntry(document)).toEqual({
+      characters: ['K', '7', 'M', '', '', ''],
+      filled: [0, 1, 2],
+      current: [3],
+      caret: [3],
+      disabled: 'true',
+    });
+  });
+
+  it('enables « Rejoindre » for a whole code, the last tile current without the caret', () => {
+    document.body.innerHTML = ENTRY_HTML;
+
+    renderCodeEntry({ code: 'K7M2QX' });
+
+    expect(readEntry(document)).toMatchObject({
+      filled: [0, 1, 2, 3, 4, 5], current: [5], caret: [], disabled: 'false',
+    });
+  });
+
+  it('empties the tiles for an empty code, the first one current', () => {
+    document.body.innerHTML = ENTRY_HTML;
+    renderCodeEntry({ code: 'K7M' });
+
+    renderCodeEntry({ code: '' });
+
+    expect(readEntry(document)).toMatchObject({
+      characters: ['', '', '', '', '', ''], filled: [], current: [0], caret: [0], disabled: 'true',
+    });
+  });
+
+  it.each([undefined, null, 123456])('shows %j as an empty code', (code) => {
+    document.body.innerHTML = ENTRY_HTML;
+
+    renderCodeEntry({ code });
+
+    expect(readEntry(document)).toMatchObject({ filled: [], current: [0], disabled: 'true' });
+  });
+
+  it('fills only the tiles of the part of the page that it is given, without « Rejoindre »', () => {
+    document.body.innerHTML = ENTRY_HTML;
+    const boxElem = document.createElement('div');
+    boxElem.innerHTML = '<span class="code-tile"></span><span class="code-tile"></span>';
+
+    renderCodeEntry({ code: 'K7', root: boxElem });
+
+    expect(readEntry(boxElem).characters).toEqual(['K', '7']);
+    expect(readEntry(document).characters).toEqual(['', '', '', '', '', '']);
   });
 });

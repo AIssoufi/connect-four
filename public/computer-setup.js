@@ -200,16 +200,35 @@ const buildActions = () => {
 };
 
 /**
+ * Builds the level cards, none checked: one card per level, from the easiest. The page of the
+ * components shows them too.
+ * @returns {HTMLDivElement} The cards.
+ */
+export const buildLevelCards = () => {
+  const levelsElem = createElem({ tagName: 'div', className: SETUP_CLASS_NAMES.levels });
+  levelsElem.append(...Object.keys(COMPUTER_LEVELS).map(buildLevelCard));
+  return levelsElem;
+};
+
+/**
+ * Builds the segmented control of « Qui commence ? », none checked: « Moi », « L’ordinateur »
+ * and « Au hasard ». The page of the components shows it too.
+ * @returns {HTMLDivElement} The control.
+ */
+export const buildSegmentedControl = () => {
+  const segmentsElem = createElem({ tagName: 'div', className: SETUP_CLASS_NAMES.segments });
+  segmentsElem.append(...Object.values(FIRST_PLAYERS).map(buildSegment));
+  return segmentsElem;
+};
+
+/**
  * Builds the setup dialog, closed: its header, the level cards, who starts and its line, and its
  * buttons, in a form.
  * @returns {HTMLDialogElement} The dialog.
  */
 const buildDialog = () => {
-  const levelsElem = createElem({ tagName: 'div', className: SETUP_CLASS_NAMES.levels });
-  levelsElem.append(...Object.keys(COMPUTER_LEVELS).map(buildLevelCard));
-
-  const segmentsElem = createElem({ tagName: 'div', className: SETUP_CLASS_NAMES.segments });
-  segmentsElem.append(...Object.values(FIRST_PLAYERS).map(buildSegment));
+  const levelsElem = buildLevelCards();
+  const segmentsElem = buildSegmentedControl();
   const noteElem = createElem({ tagName: 'p', className: SETUP_CLASS_NAMES.firstNote });
   noteElem.id = SETUP_IDS.firstNote;
   noteElem.setAttribute('aria-live', 'polite');

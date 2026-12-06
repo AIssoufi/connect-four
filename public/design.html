@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!-- The page of the components (step 11.1 of docs/design/roadmap.md): outside the navigation of
+  the site and of search engines. design.js fills it from the modules and the pages of the site. -->
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Puissance 4 · Composants</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" type="text/css" href="/tokens.css">
+  <link rel="stylesheet" type="text/css" href="/style.css">
+  <link rel="stylesheet" type="text/css" href="/rules.css">
+  <link rel="stylesheet" type="text/css" href="/design.css">
+</head>
+
+<body>
+  <header class="site-header" data-header-page="design"></header>
+
+  <noscript>
+    <p class="banner banner-warning noscript-banner">
+      <span class="banner-text">Puissance 4 a besoin de JavaScript pour fonctionner, et il est désactivé dans ce navigateur.</span>
+    </p>
+  </noscript>
+
+  <main class="design" aria-busy="true">
+    <h1 class="eyebrow design-eyebrow">Composants</h1>
+    <div id="design-sections" class="design-sections"></div>
+  </main>
+  <script type="module" src="/design.js"></script>
+</body>
+
+</html>

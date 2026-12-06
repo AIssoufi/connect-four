@@ -6,7 +6,7 @@ import {
   CONNECTION_ERROR_MESSAGE, GAME_NOT_FOUND_MESSAGE, GAME_OVER_MESSAGE, MESSAGE_ACTION_LABELS,
   MESSAGE_ACTIONS, MESSAGE_TONES, SELECTORS, TOO_MANY_STARTS_MESSAGE, UNKNOWN_ROUTE_MESSAGE,
 } from './constants.js';
-import { getMessageBanner, renderMessage } from './banner.js';
+import { buildBanner, getMessageBanner, renderMessage } from './banner.js';
 
 /** @returns {HTMLElement} The status region of the banners. */
 const getStatusSlot = () => document.querySelector(SELECTORS.message);
@@ -42,6 +42,37 @@ describe('getMessageBanner', () => {
   it('never reads an inherited key as a listed message', () => {
     expect(getMessageBanner({ text: 'toString' }))
       .toEqual({ tone: MESSAGE_TONES.danger, action: null });
+  });
+});
+
+describe('buildBanner', () => {
+  it('draws the icon of the tone, the message and the button of its action', () => {
+    const bannerElem = buildBanner({
+      text: CONNECTION_ERROR_MESSAGE, tone: MESSAGE_TONES.danger, action: MESSAGE_ACTIONS.retry,
+    });
+
+    expect(bannerElem.className).toBe('banner banner-danger');
+    expect(bannerElem.querySelector('use').getAttribute('href')).toBe('#icon-danger');
+    expect(bannerElem.querySelector(SELECTORS.bannerText).textContent)
+      .toBe(CONNECTION_ERROR_MESSAGE);
+    expect(bannerElem.querySelector('button').textContent)
+      .toBe(MESSAGE_ACTION_LABELS[MESSAGE_ACTIONS.retry]);
+  });
+
+  it('draws no button for a message without an action', () => {
+    const bannerElem = buildBanner({
+      text: TOO_MANY_STARTS_MESSAGE, tone: MESSAGE_TONES.warning, action: null,
+    });
+
+    expect(bannerElem.className).toBe('banner banner-warning');
+    expect(bannerElem.querySelector('button')).toBeNull();
+  });
+
+  it('leaves the page as it is: the banner is not shown until it is placed', () => {
+    buildBanner({ text: GAME_OVER_MESSAGE, tone: MESSAGE_TONES.info, action: null });
+
+    expect(getStatusSlot().childElementCount).toBe(0);
+    expect(getAlertSlot().childElementCount).toBe(0);
   });
 });
 

@@ -37,14 +37,16 @@ const buildBannerIcon = (tone) => {
 };
 
 /**
- * Draws a message banner: its icon, its text, and the button of its action.
+ * Draws a message banner: its icon, its text, and the button of its action. The page of the
+ * components shows it too.
  * @param {object} params
  * @param {string} params.text - The message.
  * @param {string} params.tone - A tone of `MESSAGE_TONES`.
  * @param {string|null} params.action - An action of `MESSAGE_ACTIONS`, or `null`.
  * @returns {HTMLDivElement} The banner.
+ * @example buildBanner({ text: CONNECTION_ERROR_MESSAGE, tone: 'danger', action: 'retry' })
  */
-const buildBanner = ({ text, tone, action }) => {
+export const buildBanner = ({ text, tone, action }) => {
   const bannerElem = document.createElement('div');
   const textElem = document.createElement('span');
   bannerElem.className = `${BANNER_CLASS_NAMES.banner} ${BANNER_CLASS_NAMES.tonePrefix}${tone}`;

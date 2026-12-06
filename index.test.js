@@ -67,9 +67,10 @@ const HEADER_PAGE_ROUTES = [
   { route: '/code', page: 'code' },
   { route: '/p/K7M2QX', page: 'online' },
   { route: '/api/v1/', page: 'api' },
+  { route: '/design', page: 'design' },
 ];
 /** Every page of the site, the page of an online game included. */
-const PAGE_ROUTES = ['/', '/local', '/computer', '/code', '/p/K7M2QX'];
+const PAGE_ROUTES = ['/', '/local', '/computer', '/code', '/p/K7M2QX', '/design'];
 /** The page of the API docs, which the home page links to. */
 const API_DOCS_ROUTE = '/api/v1/';
 /** The label of the link of the home page to the API docs. */
@@ -100,6 +101,9 @@ const SITE_PAGES = [
   },
   {
     name: 'the page that joins a game by its code', route: '/code', title: 'Puissance 4 · Rejoindre une partie', script: '/code.js',
+  },
+  {
+    name: 'the page of the components', route: '/design', title: 'Puissance 4 · Composants', script: '/design.js',
   },
 ];
 /** The paths of the page of online games, which the Worker answers with `public/play.html`. */
@@ -411,6 +415,27 @@ describe('the Worker', () => {
 
     expect(noscriptElems).toHaveLength(1);
     expect(noscriptElems[0].textContent).toContain('Puissance 4 a besoin de JavaScript');
+  });
+
+  it('keeps the page of the components out of search engines and out of the links of the pages', async () => {
+    const design = await harness.fetch('/design');
+    const { document } = new JSDOM(await design.text()).window;
+    const otherRoutes = PAGE_ROUTES.filter((route) => route !== '/design');
+    const otherPages = await Promise.all(otherRoutes.map(async (route) => (
+      (await harness.fetch(route)).text()
+    )));
+
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
+    otherPages.forEach((page) => {
+      expect(page).not.toMatch(/href="\/?design/);
+    });
+  });
+
+  it('serves the page of online games at /play, where the page of the components reads it', async () => {
+    const response = await harness.fetch('/play');
+
+    expect(response.status).toBe(OK_STATUS);
+    expect(await response.text()).toContain('<script type="module" src="/play.js"></script>');
   });
 
   it('serves the favicon that each page links to', async () => {

@@ -249,3 +249,33 @@ describe('the setup dialog', () => {
     expect(isOpen()).toBe(true);
   });
 });
+
+describe('the parts of the setup that the page of the components shows', () => {
+  it('builds the three level cards, from the easiest, none checked', async () => {
+    const { buildLevelCards } = await import('./computer-setup.js');
+
+    const levelsElem = buildLevelCards();
+
+    expect(levelsElem.className).toBe('level-cards');
+    expect([...levelsElem.querySelectorAll('input')].map(({ value }) => value))
+      .toEqual(['easy', 'medium', 'hard']);
+    expect(levelsElem.querySelectorAll('input:checked')).toHaveLength(0);
+  });
+
+  it('builds the segments of « Qui commence ? », none checked', async () => {
+    const { buildSegmentedControl } = await import('./computer-setup.js');
+
+    const segmentsElem = buildSegmentedControl();
+
+    expect(segmentsElem.className).toBe('segmented-control');
+    expect([...segmentsElem.querySelectorAll('label')].map(({ textContent }) => textContent))
+      .toEqual(['Moi', 'L’ordinateur', 'Au hasard']);
+    expect(segmentsElem.querySelectorAll('input:checked')).toHaveLength(0);
+  });
+
+  it('builds new parts each time, which the dialog does not share', async () => {
+    const { buildLevelCards } = await import('./computer-setup.js');
+
+    expect(buildLevelCards()).not.toBe(buildLevelCards());
+  });
+});

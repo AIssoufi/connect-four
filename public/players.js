@@ -17,12 +17,14 @@ import {
  *   `getPlayerCardTexts` does. The texts of an online card also say whether the card is the one
  *   of the player, else of the opponent, and whether its player is online; those of a game
  *   against the computer say whether the card is the computer's.
+ * @param {Document|Element|ShadowRoot} [params.root] - Where the cards are: the page by default,
+ *   or a part of it, such as a state of the page of the components.
  */
-export const renderCardsFromTexts = ({ game, getTexts }) => {
+export const renderCardsFromTexts = ({ game, getTexts, root = document }) => {
   const nextPlayer = isGameOver(game) ? null : getNextPlayer(game);
   const tokensPerPlayer = getTokensPerPlayer(game?.board);
 
-  document.querySelectorAll(SELECTORS.playerCard).forEach((cardElem) => {
+  root.querySelectorAll(SELECTORS.playerCard).forEach((cardElem) => {
     const { player } = cardElem.dataset;
     const isTurn = player === nextPlayer;
     const isWinner = game?.state === GAME_STATES.won && player === game.winner;

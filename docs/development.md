@@ -191,6 +191,15 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   ([decision 0022](decisions/0022-build-the-header-of-every-page-from-one-module.md)).
   The page not found loads `public/not-found.js`, which also draws its board, and the API docs
   `public/api-docs.js`; `public/api-docs.css` gives Swagger UI the colors of the game.
+- `/design`, outside the navigation and with `noindex`, shows each component in its states, for
+  the owner and the visual test (step 11.1 of the [design roadmap](design/roadmap.md)).
+  `public/design.js` reads the pages of the site and draws each state of the table of
+  `public/design-specimens.js` in a shadow root, with the stylesheets and the icons of its page,
+  so that the stylesheets of the other pages never reach it. A state is built by the module that
+  builds it on its page, or taken from the page when no module builds it, such as the mode list:
+  `renderCardsFromTexts`, `renderConnection` and `renderCodeEntry` take a `root` for it.
+  `public/design-tokens.js` reads, in those stylesheets, the tokens of the rules that style each
+  component, and `public/design.css` lays the page out.
 - `public/header.js` lets « Règles » build the rules dialog with `public/rules-dialog.js`, from
   the copy and the steps of `public/constants.js`, the first time that it opens it.
   `public/board-picture.js` draws the board of each step with the classes of the board of the
