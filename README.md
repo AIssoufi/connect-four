@@ -112,4 +112,4 @@ More in [docs/development.md](docs/development.md). Deployment: [docs/deployment
 ## Author
 
 **Issoufi Adam**, React developer, Paris.
-[Portfolio](https://issoufi.fr) · [LinkedIn]([LINKEDIN_URL]) · [contact@issoufi.fr](mailto:contact@issoufi.fr)
+[Portfolio](https://issoufi.fr) · [LinkedIn](https://www.linkedin.com/in/issoufi/) · [contact@issoufi.fr](mailto:contact@issoufi.fr)
