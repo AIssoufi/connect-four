@@ -193,7 +193,7 @@ One card in the three modes (M3). Desktop: 200 px wide, padding `--space-6`, `--
 | To play | `--color-surface-raised`, the border, ring and lift of [Tints](#tokens), a pill « À toi » or « Son tour » | 01 Jaune, 11 Karim |
 | Winner | the same, with the pill « Victoire » and a trophy icon | 03, 16 |
 | Online | a line of presence under the tokens left: a 7 px `--color-online` dot and « En ligne » | 11 |
-| Offline | a dashed border, the token at `--opacity-faded`, « Hors ligne » in muted text | 13 |
+| Offline | a dashed `--color-border-strong` border, the token at `--opacity-faded` without its glow, « Hors ligne » in muted text, the dot of the chip muted (M14); it replaces the look of To play, as 13 draws it, and of Winner (M16) | 13 |
 | You | « Toi · 17 jetons », online and against the computer; never « (toi) » | 09, 11, 22 |
 | Computer | named « Ordinateur », a 24 px chip badge in `--color-surface-accent` at the bottom right of its token (16 px in the mobile chip), its level in the pill (« Moyen ») or in the line of small text (« Moyen · 17 jetons ») | 22, 23 |
 
