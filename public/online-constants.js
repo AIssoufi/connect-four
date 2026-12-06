@@ -21,7 +21,7 @@ export const NEW_ONLINE_GAME_PATH = '/online/new';
 /** The start of the path of the page of an online game, which the code of the game ends. */
 export const PLAY_PATH_PREFIX = '/p/';
 
-/** The home page, where « Annuler » and « Quitter la partie » lead. */
+/** The home page, where « Annuler », and « Quitter » once the round is over, lead. */
 export const HOME_PATH = '/';
 
 /**

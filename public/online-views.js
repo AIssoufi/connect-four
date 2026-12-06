@@ -21,7 +21,7 @@ const toggleShown = ({ selector, isShown }) => {
 
 /**
  * Shows one view of the page and hides the others, with the actions of its header: « Annuler »
- * on the invitation, « Quitter la partie » in the game. The view also goes on the `data-view`
+ * on the invitation, « Quitter » in the game and at its end. The view also goes on the `data-view`
  * attribute of the body, which the stylesheet reads.
  * @param {string} view - A view of `ONLINE_VIEWS`.
  */

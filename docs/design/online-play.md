@@ -144,7 +144,8 @@ From the server:
   seat in this round flips once per round since; the pending offer goes in the `state`, for a
   page opened again
   ([decisions/0016](../decisions/0016-swap-the-seats-for-a-rematch-on-the-same-code.md)).
-- **Quit**: « Quitter la partie » asks first (screen 18). The other seat wins the round by
+- **Quit**: « Quitter » in the header asks first (screen 18), and leads home without asking
+  once the round is over. The other seat wins the round by
   forfeit (`endReason: "forfeit"`, screen 17), which its score counts, and the game takes no
   more moves nor rematch. The quitter's key stops working, and the sockets of their other tabs
   close with `4001 seat_quit`

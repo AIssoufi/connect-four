@@ -184,3 +184,4 @@ The records that shaped this architecture, in [decisions/](decisions/):
 | [0016](decisions/0016-swap-the-seats-for-a-rematch-on-the-same-code.md) | Swap the seats for a rematch on the same code |
 | [0017](decisions/0017-end-an-online-game-that-a-player-quits-by-forfeit.md) | End an online game that a player quits by forfeit |
 | [0019](decisions/0019-search-the-computer-moves-in-a-web-worker.md) | Search the computer's moves in a Web Worker |
+| [0022](decisions/0022-build-the-header-of-every-page-from-one-module.md) | Build the header of every page from one module |

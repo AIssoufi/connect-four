@@ -227,19 +227,26 @@ since the rule of stylelint refuses what they remove.
 
 ### 10.2 One header on every page
 
-M1, M2, R3, T5, J2, M4, C4. Screens 01 to 26.
+M1, M2, R3, T5, J2, M4, C4, and C9, M12, M13, T16 from [the questions
+document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM) (in French), whose proposals apply
+until the designer decides. Screens 01 to 26.
 
-- One header module, in `public/`, that every page uses, the page not found and the API
+- One header module, `public/header.js`, that every page uses, the page not found and the API
   documentation included: the logo and « Puissance 4 », the presence pill of online games,
   « Règles », « GitHub », then the action of the page from [Other pieces](README.md#other-pieces).
   « Règles » opens the rules dialog on every page; « Première fois ? Voir comment jouer » goes.
+  « Quitter » stays at the end of an online game, and then leads home without asking.
 - The page to type a code loses its back arrow and puts its title in the page (19).
 - The page not found (26): the header, « Page introuvable », one sentence and « Retour à
-  l’accueil ».
-- The API documentation (25): the header, then Swagger UI in a dark theme built from the tokens;
-  its content stays in English.
-- **The header test**, `public/header.test.js`: it loads every HTML page of `public/` in jsdom and
-  fails on a page without the header, or with its items in another order.
+  l’accueil », and a board beside them from 600 px wide, hidden below as on the home page (M13).
+- The API documentation (25): the header, then Swagger UI in a dark theme built from the tokens,
+  GET in `--color-info` and POST in `--color-online` (C9). Its content stays in English, with the
+  texts of the OpenAPI document (T16). The parts that screen 25 does not draw take the tokens of
+  the pieces next to them, and the syntax highlighting is off (M12).
+- **The header test**, `public/header.test.js`: it loads every HTML page of `public/` and the
+  page not found in jsdom, and fails on a page without the header, or with its items in another
+  order.
+- A decision record: why one module builds the header.
 
 ### 10.3 The texts
 

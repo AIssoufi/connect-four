@@ -26,9 +26,9 @@ import {
   renderAim, renderBoard, renderControlPanel, renderLastMoveOutline,
 } from './board.js';
 import { setPlayerClass, setText } from './dom.js';
+import { startHeader } from './header.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
 import { renderCardsFromTexts } from './players.js';
-import { startRules } from './rules-dialog.js';
 import { renderStatus } from './status.js';
 import { getMoveRefusal } from './texts.js';
 import {
@@ -472,6 +472,7 @@ const startComputerPage = () => {
   window.history.replaceState(window.history.state, '', getComputerUrl(settings));
   computerPlayer = createComputerPlayer();
 
+  startHeader();
   const panelElem = document.querySelector(SELECTORS.controlPanel);
   panelElem.addEventListener('pointerdown', onControlPanelPointerDown);
   panelElem.addEventListener('click', onControlPanelClick);
@@ -488,7 +489,6 @@ const startComputerPage = () => {
   document.querySelector(SELECTORS.alert).addEventListener('click', onBannerClick);
   window.addEventListener('pagehide', onPageHide);
   window.addEventListener('pageshow', onPageShow);
-  startRules();
   startComputerSetup();
   startGame();
 };

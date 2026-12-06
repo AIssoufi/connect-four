@@ -1,5 +1,6 @@
 import { getPlayPath, isCompleteCode, readTypedCode } from './code-entry.js';
 import { setText } from './dom.js';
+import { startHeader } from './header.js';
 import { goTo } from './navigation.js';
 import {
   CODE_PAGE_SELECTORS, CODE_TILE_CLASS_NAMES, NO_CODE_IN_CLIPBOARD_MESSAGE, ONLINE_CODE_LENGTH,
@@ -96,11 +97,12 @@ const onPasteClick = async () => {
 };
 
 /**
- * Listens to the field, the paste button and the form, and shows what the field holds, such as a
- * code that the browser kept on a return to the page. The paste button shows only where the
- * browser lets a page read the clipboard.
+ * Fills the header, listens to the field, the paste button and the form, and shows what the field
+ * holds, such as a code that the browser kept on a return to the page. The paste button shows only
+ * where the browser lets a page read the clipboard.
  */
 const startCodePage = () => {
+  startHeader();
   const inputElem = getInput();
   if (!inputElem) return;
 

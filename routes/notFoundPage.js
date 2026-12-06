@@ -1,8 +1,9 @@
 /**
- * The 404 page of a browser, in French like the game: what happened, with links to the home page,
- * to the game on one screen and to the API docs. Static and without a script, it reuses the
- * tokens, the stylesheet and the icon of the game, by absolute paths since it answers any unknown
- * path. `not-found.css` lays it out.
+ * The 404 page of a browser, in French like the game (screen 26): the common header, « Page
+ * introuvable », one sentence and « Retour à l’accueil », next to a board on a wide screen. It
+ * reuses the tokens, the stylesheets and the icon of the game, by absolute paths since it answers
+ * any unknown path. `not-found.css` lays it out, and `not-found.js` fills the header and draws the
+ * board.
  */
 const NOT_FOUND_PAGE = `<!DOCTYPE html>
 <html lang="fr">
@@ -16,21 +17,21 @@ const NOT_FOUND_PAGE = `<!DOCTYPE html>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" type="text/css" href="/tokens.css">
   <link rel="stylesheet" type="text/css" href="/style.css">
+  <link rel="stylesheet" type="text/css" href="/rules.css">
   <link rel="stylesheet" type="text/css" href="/not-found.css">
+  <script type="module" src="/not-found.js"></script>
 </head>
 
 <body>
-  <header>
-    <h1>Puissance 4</h1>
-  </header>
-  <main id="not-found">
-    <h2>Page introuvable</h2>
-    <p>Aucune page ne se trouve à cette adresse. Elle a peut-être été mal saisie.</p>
-    <ul>
-      <li><a href="/">Retourner à l'accueil</a></li>
-      <li><a href="/local">Jouer sur cet écran</a></li>
-      <li><a href="/api/v1/">Lire la documentation de l'API</a></li>
-    </ul>
+  <header class="site-header" data-header-page="not-found"></header>
+  <main class="not-found">
+    <div class="not-found-text">
+      <p class="eyebrow">Erreur 404</p>
+      <h1 class="not-found-title">Page introuvable</h1>
+      <p class="not-found-lead">Cette adresse ne mène à aucune page du jeu. Le lien est peut-être incomplet, ou la page a changé de place.</p>
+      <a class="button button-primary not-found-button" href="/">Retour à l’accueil</a>
+    </div>
+    <div class="not-found-visual" aria-hidden="true"></div>
   </main>
 </body>
 

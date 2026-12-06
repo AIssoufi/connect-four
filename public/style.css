@@ -150,10 +150,15 @@ p {
   opacity: 1;
 }
 
-/* The header: the logo and the name, then the links and the action of the screen. */
+/*
+ * The header: the logo and the name, then the links and the action of the screen, which
+ * `header.js` builds on every page. Until it does, the header keeps the height of its row of
+ * 44 px controls, so that the page does not move down once it shows.
+ */
 .site-header {
   width: 100%;
   max-width: var(--page-max-width);
+  min-height: calc(44px + 2 * var(--space-6));
   margin: 0 auto;
   padding: var(--space-6) var(--space-8);
   display: flex;
@@ -995,6 +1000,7 @@ kbd {
 /* Narrow screens, and phones held sideways: the header actions become icon buttons. */
 @media (max-width: 599px), (orientation: landscape) and (max-height: 500px) {
   .site-header {
+    min-height: calc(44px + 2 * var(--space-4));
     padding: var(--space-4) var(--space-5);
   }
 
@@ -1277,6 +1283,7 @@ kbd {
  */
 @media (orientation: landscape) and (max-height: 500px) {
   .site-header {
+    min-height: calc(44px + 2 * var(--space-2));
     padding-block: var(--space-2);
   }
 

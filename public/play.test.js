@@ -11,7 +11,10 @@ import {
   COPY_FAILED_MESSAGE, MOVE_NOT_SENT_MESSAGE, OPPONENT_LEFT_DIALOG_DELAY_MS,
   QUIT_NOT_SENT_MESSAGE, REMATCH_NOT_SENT_MESSAGE, STORAGE_KEYS,
 } from './online-constants.js';
+import { goTo } from './navigation.js';
 import FakeSocket from './test-utils/fake-socket.js';
+
+vi.mock('./navigation.js', () => ({ goTo: vi.fn() }));
 
 const CODE = 'K7M2QX';
 const RED_KEY = 'red-key';
@@ -221,6 +224,7 @@ beforeEach(() => {
   localStorage.clear();
   FakeSocket.reset();
   fetchApi.mockReset();
+  vi.mocked(goTo).mockReset();
   vi.stubGlobal('fetch', fetchApi);
   vi.stubGlobal('WebSocket', FakeSocket);
   clipboard = { writeText: vi.fn(async () => {}) };
@@ -1157,6 +1161,20 @@ describe('the end of a round', () => {
     expect(isHidden('#cancel-rematch')).toBe(true);
   });
 
+  it('keeps « Quitter » in the header, which leads home without the confirmation (M2)', async () => {
+    const socket = await loadEndedRound({ seat: 'red' });
+    const leaveElem = document.querySelector('#leave-game');
+
+    leaveElem.click();
+
+    expect(leaveElem.hidden).toBe(false);
+    expect(getText('#leave-game')).toBe('Quitter');
+    expect(leaveElem.hasAttribute('aria-haspopup')).toBe(false);
+    expect(document.querySelector('#quit-dialog').hasAttribute('open')).toBe(false);
+    expect(goTo).toHaveBeenCalledWith('/');
+    expect(getSent(socket, 'quit')).toEqual([]);
+  });
+
   it('names a loss from the side of yellow, who starts the next round', async () => {
     await loadEndedRound({ seat: 'yellow' });
 
@@ -1350,7 +1368,7 @@ describe('quitting a game', () => {
   };
 
   /**
-   * Opens the confirmation of the quit from « Quitter la partie » in the header.
+   * Opens the confirmation of the quit from « Quitter » in the header.
    * @returns {HTMLElement} The confirmation.
    */
   const openQuitDialog = () => {
@@ -1396,6 +1414,8 @@ describe('quitting a game', () => {
     const dialogElem = openQuitDialog();
 
     expect(leaveElem.tagName).toBe('BUTTON');
+    expect(leaveElem.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(goTo).not.toHaveBeenCalled();
     expect(dialogElem.hasAttribute('open')).toBe(true);
     expect(getText('#quit-dialog-title')).toBe('Quitter la partie\u00a0?');
     expect(getText('#quit-dialog-text'))

@@ -3,7 +3,7 @@ import {
 } from './constants.js';
 import {
   ABORT_ERROR_NAME, CONNECTING_TEXT, COPY_CONFIRMATION_MS, COPY_FAILED_MESSAGE, CREATING_GAME_TEXT,
-  LINK_COPIED_TEXT, LIVE_FINAL_CLOSE_CODES, LIVE_MESSAGE_TYPES, LIVE_STATUSES,
+  HOME_PATH, LINK_COPIED_TEXT, LIVE_FINAL_CLOSE_CODES, LIVE_MESSAGE_TYPES, LIVE_STATUSES,
   MOVE_NOT_SENT_MESSAGE, NEW_ONLINE_GAME_PATH, ONLINE_ERROR_CODES, ONLINE_MESSAGE_SLOTS,
   ONLINE_SELECTORS, ONLINE_VIEWS, OPPONENT_LEFT_DIALOG_DELAY_MS, PLAY_PATH_PREFIX,
   QUIT_NOT_SENT_MESSAGE, REMATCH_ACTIONS, REMATCH_NOT_SENT_MESSAGE, REMATCH_STATUSES, SEATS,
@@ -18,8 +18,10 @@ import {
   renderAim, renderBoard, renderControlPanel, renderLastMoveOutline,
 } from './board.js';
 import { setText } from './dom.js';
+import { startHeader } from './header.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
 import { createAimSender, createLiveClient, isStateMessage } from './live-client.js';
+import { goTo } from './navigation.js';
 import {
   createOnlineGame, getLiveUrl, joinOnlineGame, normalizeCode, readOnlineGame,
 } from './online-api.js';
@@ -35,7 +37,6 @@ import {
   renderRematch, renderRoundResult, renderScore, renderTouchHint, showLoading, showView,
 } from './online-views.js';
 import { renderOnlinePlayerCards } from './online-players.js';
-import { startRules } from './rules-dialog.js';
 import {
   cleanNickname, forgetSeat, readNickname, readSeat, saveNickname, saveSeat,
 } from './seat-store.js';
@@ -241,9 +242,24 @@ const renderOnlineStatus = () => {
 };
 
 /**
+ * Lets « Quitter » in the header open the confirmation of the quit while the round goes on, and
+ * lead home without it once the round is over (M2): it then opens no dialog.
+ */
+const renderQuitButton = () => {
+  const leaveElem = document.querySelector(ONLINE_SELECTORS.leaveButton);
+  if (!leaveElem) return;
+
+  if (isGameOver(getGame())) {
+    leaveElem.removeAttribute('aria-haspopup');
+  } else {
+    leaveElem.setAttribute('aria-haspopup', 'dialog');
+  }
+};
+
+/**
  * Shows the game of the last `state`: the board with the outline of the opponent's last token,
  * whose columns take a move only on the turn of the player and while the socket is live, the
- * status, the player cards, the aims and the end of the round.
+ * status, the player cards, the aims, the end of the round and what « Quitter » does.
  */
 const renderGame = () => {
   const { game, you, players } = lastState;
@@ -253,6 +269,7 @@ const renderGame = () => {
   renderOnlineStatus();
   renderOnlinePlayerCards({ game, you, players });
   renderRoundEnd();
+  renderQuitButton();
   showAim();
   showOpponentAim();
   showTouchHint();
@@ -789,8 +806,8 @@ const onCancelClick = () => {
 };
 
 /**
- * Gives the focus back to the control that opened the confirmation of the quit, or to « Quitter
- * la partie » in the header when that control hid, such as in the dialog of an absent opponent.
+ * Gives the focus back to the control that opened the confirmation of the quit, or to « Quitter »
+ * in the header when that control hid, such as in the dialog of an absent opponent.
  */
 const focusQuitOpener = () => {
   const isOpenerShown = Boolean(quitOpenerElem?.isConnected)
@@ -804,11 +821,17 @@ const focusQuitOpener = () => {
 
 /**
  * Opens the confirmation of the quit (screen 18), from the header or from the dialog of an absent
- * opponent, which closes first.
- * @param {MouseEvent} event - The click on « Quitter la partie ».
+ * opponent, which closes first. Once the round is over, « Quitter » leads home without it (M2),
+ * as « Retour à l’accueil » does.
+ * @param {MouseEvent} event - The click on « Quitter ».
  */
 const onOpenQuitClick = (event) => {
   if (!lastState) return;
+
+  if (isGameOver(getGame())) {
+    goTo(HOME_PATH);
+    return;
+  }
 
   quitOpenerElem = event.currentTarget;
   closeOpponentDialog();
@@ -878,6 +901,7 @@ const startPage = () => {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+  startHeader();
   const panelElem = document.querySelector(SELECTORS.controlPanel);
   panelElem.addEventListener('pointerdown', onControlPanelPointerDown);
   panelElem.addEventListener('click', onControlPanelClick);
@@ -914,6 +938,5 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelector(selector).addEventListener('click', onBannerClick);
     });
   });
-  startRules();
   startPage();
 });

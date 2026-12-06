@@ -254,12 +254,20 @@ describe('« Coller depuis le presse-papiers »', () => {
 });
 
 describe('the page', () => {
-  it('leads back to the home page', async () => {
+  it('leads back to the home page by the brand of the common header, without a back arrow', async () => {
     await loadPage();
 
-    expect(document.querySelector('.back-button').getAttribute('href')).toBe('/');
-    expect(document.querySelector('.back-button').getAttribute('aria-label'))
-      .toBe('Retour à l’accueil');
+    expect(document.querySelector('.site-header .brand').getAttribute('href')).toBe('/');
+    expect(document.querySelector('.back-button')).toBeNull();
+    expect(document.querySelector('.code-intro .eyebrow').textContent).toBe('Rejoindre une partie');
+  });
+
+  it('opens the rules from « Règles » in the header', async () => {
+    await loadPage();
+
+    document.querySelector('.site-header [data-open-rules]').click();
+
+    expect(document.querySelector('.rules-dialog').hasAttribute('open')).toBe(true);
   });
 
   it('names the field by the title of the page, and describes it', async () => {

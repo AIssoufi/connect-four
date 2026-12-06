@@ -7,7 +7,9 @@ well. [The API docs](https://connect-four.issoufi.fr/api/v1/) show its routes wi
 
 `/api/v1/` shows the docs of the API with Swagger UI, from the OpenAPI 3.1 document
 `public/api/v1/openapi.yaml`. Keep that document in step with the routes of `routes/index.js` and
-`routes/online.js`.
+`routes/online.js`. The page has the header of the site, and `public/api-docs.css` gives the dark
+theme of Swagger UI the colors, fonts and spacings of the game's tokens; its texts are those of
+the document, in English.
 
 The page loads Swagger UI from jsDelivr, at the version of the `swagger-ui-dist` devDependency of
 `package.json`, which Dependabot bumps in a pull request of its own. That pull request fails
