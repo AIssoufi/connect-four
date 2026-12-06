@@ -280,9 +280,9 @@ T17; the proposal of T19 applies until the designer decides. All screens.
 
 ### 10.4 Cards, buttons and tokens
 
-C1, J3, M3, and M14 from [the questions
+C1, J3, M3, M14 and M16 from [the questions
 document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM) (in French), which the designer
-settled. Screens 01, 02, 08, 09, 11, 22, 23.
+settled. Screens 01, 02, 08, 09, 11, 13, 22, 23.
 
 - One player card in the three modes (M3): the token, the name, « 17 jetons »; « Toi · 17
   jetons » for your own card, never « (toi) »; a line of presence online; the bar of the tokens
@@ -291,6 +291,10 @@ settled. Screens 01, 02, 08, 09, 11, 22, 23.
   invitation says « Toi · en ligne » (09).
 - The chip of the online opponent always says « ● 17 jetons » on one line, the 6 px dot of their
   presence green while they are online and muted once they are away (M14).
+- The card of a player who left is dashed, its token faded, while the game goes on only (13).
+  Once the game is over, the card keeps the look of its result, the winner's ring and pill
+  « Victoire » included; the presence line and the pill of the header say the player left
+  (M16).
 - « Rejoindre la partie » becomes the primary button (C1); the kind « Player » goes.
 - The local game outlines the last move and says « Rouge a joué en colonne 5. » under the status
   (J3).

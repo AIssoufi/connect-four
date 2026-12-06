@@ -7,8 +7,14 @@ import {
 /** The stylesheet of the online page, read from disk: Vitest leaves out the CSS a test imports. */
 const onlineCss = readFileSync(new URL('./online.css', import.meta.url), 'utf8');
 
-/** The card of a player who is away, whose rules come after those of `style.css`. */
-const OFFLINE_CARD = '.player-card.is-offline';
+/**
+ * The card of a player who is away while the game goes on, whose rules come after those of
+ * `style.css`. Once the game is over, the card keeps the look of its result (M16).
+ */
+const OFFLINE_CARD = '[data-state="playing"] .player-card.is-offline';
+
+/** The properties that draw the look of an offline card, which only a game that goes on takes. */
+const OFFLINE_LOOK_PROPERTIES = ['border-style', 'opacity', '--player-glow', 'box-shadow'];
 
 /** The style rules of `online.css` outside its media queries, as the browser parses them. */
 let rules = [];
@@ -43,7 +49,7 @@ describe('the card of an offline player in online.css', () => {
       .toBe('var(--color-border-strong)');
   });
 
-  it('drops the surface and the ring of the turn and of the winner', () => {
+  it('drops the surface and the ring of the turn, while the game goes on', () => {
     expect(getValue({ selector: OFFLINE_CARD, property: 'background' }))
       .toBe('var(--color-surface)');
     expect(getValue({ selector: OFFLINE_CARD, property: 'box-shadow' })).toBe('none');
@@ -66,6 +72,22 @@ describe('the card of an offline player in online.css', () => {
   it('mutes « Hors ligne » under the tokens of the card', () => {
     expect(getValue({ selector: '.is-offline .player-presence', property: 'color' }))
       .toBe('var(--color-text-muted)');
+  });
+
+  it('leaves the look of the result to a game that is over (M16)', () => {
+    const rulesOutsideThePlay = rules
+      .filter(({ selectorText }) => selectorText.includes('.player-card.is-offline'))
+      .filter(({ selectorText }) => !selectorText.startsWith('[data-state="playing"]'))
+      .filter(({ style }) => OFFLINE_LOOK_PROPERTIES
+        .some((property) => style.getPropertyValue(property) !== ''));
+    expect(rulesOutsideThePlay.map(({ selectorText }) => selectorText)).toEqual([]);
+  });
+
+  it('keeps the presence muted once the game is over', () => {
+    expect(getValue({
+      selector: '.player-card.is-opponent.is-offline .player-chip-line::before',
+      property: 'background',
+    })).toBe('var(--color-text-muted)');
   });
 
   it('reads nothing for a selector that no rule has', () => {

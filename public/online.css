@@ -498,27 +498,29 @@
 
 /*
  * The card of a player who is away, as a card and as a chip (screen 13): a dashed border, the
- * token faded without its glow, and its texts muted. It takes the place of the look of their turn,
- * as screen 13 draws it while the absent player has to play, and of the look of the winner (M16).
+ * token faded without its glow, and its texts muted. It holds while the game goes on only, and
+ * takes the place of the look of their turn, as screen 13 draws it. Once the game is over, the
+ * card keeps the look of its result, the winner's ring, pill and glowing token included: the
+ * presence line of the card and the presence pill of the header say that the player left (M16).
  */
-.player-card.is-offline {
+[data-state="playing"] .player-card.is-offline {
   border-style: dashed;
   border-color: var(--color-border-strong);
   background: var(--color-surface);
   box-shadow: none;
 }
 
-.player-card.is-offline .player-token {
+[data-state="playing"] .player-card.is-offline .player-token {
   --player-glow: transparent;
 
   opacity: var(--opacity-faded);
 }
 
-.player-card.is-offline .player-pill {
+[data-state="playing"] .player-card.is-offline .player-pill {
   display: none;
 }
 
-.player-card.is-offline .player-chip-line {
+[data-state="playing"] .player-card.is-offline .player-chip-line {
   color: var(--color-text-muted);
   font-weight: inherit;
 }
