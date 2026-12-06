@@ -11,6 +11,8 @@
     "lint:css": "stylelint \"public/*.css\" --max-warnings 0",
     "lint:api": "redocly lint",
     "test": "vitest run",
+    "test:visual": "playwright test",
+    "test:visual:docker": "sh tests/visual/run-in-docker.sh",
     "prepare": "husky || true"
   },
   "author": "Issoufi Adam <issoufi.adam1@gmail.com>",
@@ -24,6 +26,7 @@
     "@commitlint/lint": "^21.2.4",
     "@commitlint/load": "^21.2.4",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.65.2",
     "@redocly/cli": "^2.84.0",
     "@stylistic/eslint-plugin": "^5.10.0",
     "eslint": "^10.15.0",

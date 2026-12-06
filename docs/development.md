@@ -308,6 +308,38 @@ They need Node.js 22.22.2+, 24.15+ or 26+ (the `engines` field of `package.json`
 that jsdom supports. `.nvmrc` gives the version used in development and in the CI: 26, the
 Active LTS release.
 
+## Run the visual test
+
+`tests/visual/pages.visual.js` captures each page of the site with
+[Playwright](https://playwright.dev/), at 1440 × 900 and at 390 × 844 with touch, once its fonts
+are loaded and with the motion off, and compares it with its approved capture of
+`tests/visual/captures/` (step 11.2 of [the design roadmap](design/roadmap.md),
+[decision 0023](decisions/0023-compare-each-page-with-its-approved-capture-in-ci.md)):
+
+- the home page, the game on one screen, the game against the computer, the page of a code,
+  `/design`, the API docs and the page not found, as each one loads;
+- the online page as it invites, as it is joined, in a game between Issoufi and Karim, and for a
+  code that no game has. The tiles and the link of the code of a new game are masked.
+
+`playwright.config.js` starts its own `wrangler dev` on port 8799. Fonts render a little
+differently on each system, so the test runs in the Docker image of Playwright, in CI as on a
+computer, with Docker running:
+
+```sh
+pnpm test:visual:docker                     # compares each page with its approved capture
+pnpm test:visual:docker --update-snapshots  # writes the captures of what changed
+```
+
+The dependencies for Linux go into two Docker volumes, `connect-four-visual-modules` and
+`connect-four-visual-store`, apart from the `node_modules` of the computer. A capture that
+differs leaves, in `test-results/visual/`, the approved one, the new one and their difference.
+
+A pull request that changes the look of a page updates its captures with `--update-snapshots`,
+and shows them; the owner approves them there. `tests/visual/image.test.js`, one of the Vitest
+tests, keeps `@playwright/test`, the image of the CI and the image of
+`tests/visual/run-in-docker.sh` on one version: a new version of Playwright changes the three
+together, and may change the captures.
+
 ## Lint
 
 `pnpm lint` runs the three checks, and fails on any error or warning:
@@ -336,6 +368,9 @@ and on `master` every Monday at 05:23 UTC:
 - `pnpm install --frozen-lockfile` and `pnpm test` on Node.js 22 and 24: the other LTS
   lines that `engines` accepts. Dependabot does not update this matrix:
   add each new LTS line of Node.js to it by hand.
+- `pnpm test:visual` in the Docker image of Playwright, the [visual test](#run-the-visual-test):
+  a capture that differs fails the job, which attaches the approved capture, the new one, their
+  difference and the report of Playwright as the artifact `visual-differences`.
 
 The audit fails the run on any advisory at or above moderate:
 

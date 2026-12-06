@@ -31,7 +31,7 @@ happening again.
 | Thing | Source of truth |
 | --- | --- |
 | Values: colors, sizes, radii, spacing, tints, halos | [`docs/design/tokens.json`](../design/tokens.json), copy of the design system [Puissance 4](https://claude.ai/artifact/NRmpf8MnXsuM9ZbL171WKj), declared in `public/tokens.css` |
-| Components and their states | `docs/design/README.md`, then the page `/design` of the site once it exists |
+| Components and their states | `docs/design/README.md`, then the page `/design` of the site |
 | Texts | [`docs/design/copy-guide.md`](../design/copy-guide.md) |
 | A screen not yet built | its PNG in `docs/design/screens/` |
 | A screen already built | the site and its page `/design`; the owner draws a new screen from them |
@@ -58,7 +58,7 @@ happening again.
 | tokens test | a token of `docs/design/tokens.json` missing from `public/tokens.css` or with another value, and a token of `public/tokens.css` that `tokens.json` does not hold, outside the tokens that the code owns |
 | copy test | « vous » to the player, `'`, a plain space before `:` `?` `!` `;`, a word of the « Not » column of the copy guide |
 | header test | a page without the common header, or with its items in another order |
-| visual test | a page whose capture at 1440 and 390 px differs from the approved one; the owner approves a new capture in the pull request that changes it |
+| [visual test](../development.md#run-the-visual-test) | a page whose capture at 1440 and 390 px differs from the approved one of `tests/visual/captures/`; the owner approves a new capture in the pull request that changes it |
 
 ## The README
 
