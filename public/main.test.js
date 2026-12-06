@@ -1086,7 +1086,7 @@ describe('playing again', () => {
 describe('aiming at a column', () => {
   it('shows the token to play over the column under the mouse, until it leaves', async () => {
     await loadPageWithGame(GAME_AFTER_RED_MOVE);
-    const panelElem = document.querySelector(SELECTORS.controlPanel);
+    const playAreaElem = document.querySelector(SELECTORS.playArea);
 
     sendPointerEvent({ type: 'pointerover', target: getPickers()[0].firstElementChild });
 
@@ -1095,13 +1095,13 @@ describe('aiming at a column', () => {
     expect(document.querySelector(`.${AIM_CLASS_NAMES.landingCell}`).dataset)
       .toMatchObject({ row: '0', column: '0' });
 
-    sendPointerEvent({ type: 'pointerleave', target: panelElem });
+    sendPointerEvent({ type: 'pointerleave', target: playAreaElem });
 
     expect(getAimedColumns()).toEqual([]);
     expect(document.querySelector(`.${AIM_CLASS_NAMES.landingCell}`)).toBeNull();
   });
 
-  it('shows no token for a finger, whose tap plays at once', async () => {
+  it('shows no token under a finger, whose first tap aims instead', async () => {
     await loadPageWithGame(NEW_GAME);
 
     sendPointerEvent({ type: 'pointerover', target: getPickers()[1], pointerType: 'touch' });
@@ -1168,5 +1168,201 @@ describe('aiming at a column', () => {
 
     expect(getAimedColumns()).toEqual([]);
     matchesSpy.mockRestore();
+  });
+});
+
+/**
+ * @param {object} params
+ * @param {number} params.rowIndex - The index of a row, from 0 for the top one.
+ * @param {number} params.columnIndex - The index of a column.
+ * @returns {HTMLElement} The cell of the board.
+ */
+const getCell = ({ rowIndex, columnIndex }) => (
+  document.querySelector(SELECTORS.board).children[rowIndex].children[columnIndex]
+);
+
+/**
+ * Taps an element with a finger, as a touch screen sends it: a press, then a click.
+ * @param {Element} target - The element tapped.
+ */
+const tap = (target) => {
+  sendPointerEvent({ type: 'pointerdown', target, pointerType: 'touch' });
+  target.click();
+};
+
+/** @returns {number[]} The columns of the moves sent, numbered from 1. */
+const getSentColumns = () => fetchGame.mock.calls
+  .filter(([route]) => route === getPlayRoute(NEW_GAME.id))
+  .map((call) => getPlayBody(call).column);
+
+/** The line under the board of a touch screen before any tap. */
+const TOUCH_HINT = 'Touche une colonne pour viser, puis touche-la encore pour jouer.';
+
+describe('playing from the board (P1)', () => {
+  it.each([0, 1])('plays in its column from a click on a cell of row %s', async (rowIndex) => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+
+    getCell({ rowIndex, columnIndex: 2 }).click();
+    await settle();
+
+    expect(getSentColumns()).toEqual([3]);
+  });
+
+  it('plays from a click on the token of a cell', async () => {
+    await loadPageWithGame(GAME_AFTER_RED_MOVE);
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_YELLOW_MOVE));
+
+    getCell({ rowIndex: 1, columnIndex: 0 }).querySelector(SELECTORS.cellToken).click();
+    await settle();
+
+    expect(getSentColumns()).toEqual([1]);
+  });
+
+  it('does nothing from a cell of a full column, where its button explains why', async () => {
+    await loadPageWithGame(GAME_WITH_FULL_COLUMN);
+
+    getCell({ rowIndex: 1, columnIndex: 1 }).click();
+    await settle();
+
+    expect(getSentColumns()).toEqual([]);
+    expect(getMessageText()).toBe('');
+
+    getPickers()[1].click();
+    expect(getMessageText())
+      .toBe(getMoveRefusal({ game: GAME_WITH_FULL_COLUMN, columnIndex: 1 }));
+  });
+
+  it('does nothing from a cell once the game is over', async () => {
+    await loadPageWithGame(WON_GAME);
+
+    getCell({ rowIndex: 0, columnIndex: 2 }).click();
+    await settle();
+
+    expect(getSentColumns()).toEqual([]);
+    expect(getMessageText()).toBe('');
+  });
+
+  it('does nothing from a click on the board beside the cells', async () => {
+    await loadPageWithGame(NEW_GAME);
+
+    document.querySelector(SELECTORS.board).click();
+    document.querySelector(SELECTORS.board).firstElementChild.click();
+    await settle();
+
+    expect(getSentColumns()).toEqual([]);
+  });
+
+  it('aims at the column of the cell under the mouse, with a pointer as cursor', async () => {
+    await loadPageWithGame(GAME_AFTER_RED_MOVE);
+    const boardElem = document.querySelector(SELECTORS.board);
+
+    sendPointerEvent({ type: 'pointermove', target: getCell({ rowIndex: 1, columnIndex: 0 }) });
+
+    expect(getAimedColumns()).toEqual([0]);
+    expect(document.querySelector(`.${AIM_CLASS_NAMES.landingCell}`).dataset)
+      .toMatchObject({ row: '0', column: '0' });
+    expect(boardElem.classList.contains(AIM_CLASS_NAMES.pointerBoard)).toBe(true);
+
+    sendPointerEvent({ type: 'pointerleave', target: document.querySelector(SELECTORS.playArea) });
+
+    expect(getAimedColumns()).toEqual([]);
+    expect(boardElem.classList.contains(AIM_CLASS_NAMES.pointerBoard)).toBe(false);
+  });
+
+  it('shows no aim and no pointer over a full column or once the game is over', async () => {
+    await loadPageWithGame(GAME_WITH_FULL_COLUMN);
+    const boardElem = document.querySelector(SELECTORS.board);
+
+    sendPointerEvent({ type: 'pointerover', target: getCell({ rowIndex: 0, columnIndex: 1 }) });
+    expect(getAimedColumns()).toEqual([]);
+    expect(boardElem.classList.contains(AIM_CLASS_NAMES.pointerBoard)).toBe(false);
+
+    await loadPageWithGame(WON_GAME);
+    sendPointerEvent({ type: 'pointerover', target: getCell({ rowIndex: 0, columnIndex: 2 }) });
+    expect(getAimedColumns()).toEqual([]);
+    expect(document.querySelector(SELECTORS.board).classList
+      .contains(AIM_CLASS_NAMES.pointerBoard)).toBe(false);
+  });
+
+  it('gives the cells no focus: the buttons stay the only stops of the keyboard', async () => {
+    await loadPageWithGame(NEW_GAME);
+
+    const focusableCells = document.querySelectorAll(`${SELECTORS.board} [tabindex]`);
+
+    expect(focusableCells).toHaveLength(0);
+  });
+});
+
+describe('playing on a touch screen (R2)', () => {
+  it('says how to play before any tap', async () => {
+    await loadPageWithGame(NEW_GAME);
+
+    expect(getText(SELECTORS.touchHint)).toBe(TOUCH_HINT);
+  });
+
+  it('aims with a first tap on a cell, and plays with a second tap in its column', async () => {
+    await loadPageWithGame(NEW_GAME);
+
+    tap(getCell({ rowIndex: 0, columnIndex: 2 }));
+    await settle();
+
+    expect(getSentColumns()).toEqual([]);
+    expect(getAimedColumns()).toEqual([2]);
+    expect(getText(SELECTORS.touchHint)).toBe('Touche encore la colonne 3 pour lâcher ton jeton.');
+
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+    tap(getPickers()[2]);
+    await settle();
+
+    expect(getSentColumns()).toEqual([3]);
+    expect(getText(SELECTORS.touchHint)).toBe(TOUCH_HINT);
+  });
+
+  it('moves the aim to another column tapped', async () => {
+    await loadPageWithGame(NEW_GAME);
+
+    tap(getPickers()[0]);
+    tap(getCell({ rowIndex: 1, columnIndex: 1 }));
+    await settle();
+
+    expect(getSentColumns()).toEqual([]);
+    expect(getAimedColumns()).toEqual([1]);
+    expect(getText(SELECTORS.touchHint)).toBe('Touche encore la colonne 2 pour lâcher ton jeton.');
+  });
+
+  it('aims at nothing from a tap on a full column, or once the game is over', async () => {
+    await loadPageWithGame(GAME_WITH_FULL_COLUMN);
+
+    tap(getCell({ rowIndex: 0, columnIndex: 1 }));
+    expect(getAimedColumns()).toEqual([]);
+    expect(getText(SELECTORS.touchHint)).toBe(TOUCH_HINT);
+
+    await loadPageWithGame(WON_GAME);
+    tap(getCell({ rowIndex: 0, columnIndex: 2 }));
+    expect(getAimedColumns()).toEqual([]);
+  });
+
+  it('forgets the column aimed at in a new game', async () => {
+    await loadPageWithGame(NEW_GAME);
+    tap(getPickers()[1]);
+    fetchGame.mockResolvedValueOnce(gameResponse(NEW_GAME));
+
+    clickNewGame();
+    await settle();
+
+    expect(getAimedColumns()).toEqual([]);
+    expect(getText(SELECTORS.touchHint)).toBe(TOUCH_HINT);
+  });
+
+  it('plays at once from a click of the mouse', async () => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+
+    sendPointerEvent({ type: 'pointerdown', target: getCell({ rowIndex: 1, columnIndex: 0 }) });
+    getCell({ rowIndex: 1, columnIndex: 0 }).click();
+    await settle();
+
+    expect(getSentColumns()).toEqual([1]);
   });
 });

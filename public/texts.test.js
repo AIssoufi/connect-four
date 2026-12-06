@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   fillText, getCellLabel, getChipLine, getColumnLabel, getLocalMoveLine, getMoveNumberText,
   getMoveRefusal, getMoveText, getPlayerCardTexts, getStatusDetail, getStatusText,
-  getTokensLeftText,
+  getTokensLeftText, getTouchHint,
 } from './texts.js';
 import { DRAW_DETAIL_TEXT, DRAW_TEXT, GAME_OVER_MESSAGE } from './constants.js';
 
@@ -232,6 +232,29 @@ describe('getChipLine', () => {
     ['no pill', undefined],
   ])('writes the tokens alone for %s', (_case, pill) => {
     expect(getChipLine({ pill, tokens: '17 jetons' })).toBe('17 jetons');
+  });
+});
+
+describe('getTouchHint', () => {
+  /** The line before any tap, the same in the three modes (T3). */
+  const HINT = 'Touche une colonne pour viser, puis touche-la encore pour jouer.';
+
+  it.each([
+    [0, 'Touche encore la colonne 1 pour lâcher ton jeton.'],
+    [6, 'Touche encore la colonne 7 pour lâcher ton jeton.'],
+  ])('tells to tap column index %s again once a tap aimed at it', (columnIndex, line) => {
+    expect(getTouchHint(columnIndex)).toBe(line);
+  });
+
+  it.each([
+    ['no column', null],
+    ['no value', undefined],
+    ['a column that is no integer', 1.5],
+    ['a negative column', -1],
+    ['a column given as text', '2'],
+    ['a column that is not a number', Number.NaN],
+  ])('says how to play for %s', (_case, columnIndex) => {
+    expect(getTouchHint(columnIndex)).toBe(HINT);
   });
 });
 

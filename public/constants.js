@@ -62,7 +62,9 @@ export const SELECTORS = {
   alert: '#game-alert',
   newGameButton: '#new-game',
   replayButton: '#replay',
+  touchHint: '#touch-hint',
   columnPicker: '[data-column]',
+  columnButton: '#control-panel [data-column]',
   playerCard: '[data-player]',
   playerName: '.player-name',
   playerTokens: '.player-tokens',
@@ -128,11 +130,13 @@ export const CURRENT_PLAYER_CLASS_PREFIX = 'current-player-is-';
 
 /**
  * The class names that show where the next token goes: the button of the column aimed at, the
- * board while a column is aimed at, and the cell where the token would land.
+ * board while a column is aimed at, the board while the mouse or the pen aims at a column that the
+ * page can play, whose cursor is then a pointer (P1), and the cell where the token would land.
  */
 export const AIM_CLASS_NAMES = {
   picker: 'is-aimed',
   board: 'has-aim',
+  pointerBoard: 'is-pointer-aim',
   landingCell: 'is-landing',
 };
 
@@ -463,8 +467,20 @@ export const LINE_DIRECTIONS = {
   diagonal: 'diagonal',
 };
 
-/** The `pointerType` of a finger on a touch screen, whose tap plays at once without aiming. */
+/**
+ * The `pointerType` of a finger on a touch screen, whose first tap on a column aims at it and whose
+ * second tap plays it (R2).
+ */
 export const TOUCH_POINTER_TYPE = 'touch';
+
+/** The line under the board of a touch screen, the same in every mode (T3). */
+export const TOUCH_HINT_TEXT = 'Touche une colonne pour viser, puis touche-la encore pour jouer.';
+
+/**
+ * The line under the board of a touch screen once a tap aimed at a column, which a second tap
+ * plays. `{number}` is the number of the column, from 1.
+ */
+export const TOUCH_AIM_HINT_TEXT = 'Touche encore la colonne {number} pour lâcher ton jeton.';
 
 /** The class names of the token drawn before the status, one per player it names. */
 export const STATUS_TOKEN_CLASS_NAME = 'token status-token';
@@ -538,15 +554,15 @@ export const BOARD_PICTURE_CLASS_NAMES = {
 
 /**
  * The three steps of the rules, each with its board, top row first. The first step shows red
- * aiming at the fourth column, where its token would land; its text on a phone says to touch the
- * column. The second shows the four red tokens of a won line, the third a full board with no
- * line, a draw.
+ * aiming at the fourth column, where its token would land; its text says to click the column, and
+ * on a touch screen to touch it twice (T4). The second shows the four red tokens of a won line,
+ * the third a full board with no line, a draw.
  */
 export const RULES_STEPS = [
   {
     title: 'Choisis une colonne',
-    text: 'Ton jeton tombe tout en bas, dans la première case libre.',
-    touchText: 'Touche une colonne\u00a0: ton jeton tombe tout en bas, dans la première case libre.',
+    text: 'Clique sur une colonne\u00a0: ton jeton tombe dans la première case libre.',
+    touchText: 'Touche une colonne pour viser, puis touche-la encore\u00a0: ton jeton tombe dans la première case libre.',
     picture: {
       rows: ['.......', '.......', '.......', '.......', '...Y...', '..RY...'],
       player: 'red',

@@ -674,12 +674,17 @@ p {
 }
 
 /* The column strip and the board, which the column strip plays into. */
+/*
+ * The column strip and the board: the whole column plays (P1), and two quick taps on a column
+ * aim then play rather than zoom the page (R2).
+ */
 .play-area {
   grid-area: board;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--strip-gap);
+  touch-action: manipulation;
 }
 
 /* One button per column, centered over its column of the board. */
@@ -759,6 +764,11 @@ p {
   background: var(--color-column-band);
   opacity: 0;
   transition: opacity var(--motion-fast);
+}
+
+/* The mouse or the pen aims at a column that the page can play: its cells and its gaps play it. */
+.board.is-pointer-aim {
+  cursor: pointer;
 }
 
 .board.has-aim::before {

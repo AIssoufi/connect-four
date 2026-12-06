@@ -36,9 +36,13 @@ its board, its turn and its result, so that the game goes on. When the server st
 board of the page, the move was not played: the banner keeps the error and offers to send the
 move again, as it does when that read fails too.
 
+The whole column plays: its button above the board, any of its cells and the gaps between them.
 With a mouse or the keyboard, the token of the player to play shows over the column aimed at,
-and a dashed ring marks the cell where it would land. The tokens fall into their cell, and the
-four winning tokens light up one after the other, unless the system asks for reduced motion.
+and a dashed ring marks the cell where it would land; a click anywhere in the column plays, and
+the cursor is a pointer over a column that can be played. On a touch screen, a first tap anywhere
+in a column aims at it, and a second one drops the token. The cells take no focus: the buttons
+stay the stops of the keyboard. The tokens fall into their cell, and the four winning tokens
+light up one after the other, unless the system asks for reduced motion.
 
 « Règles », in the header of every page, opens the rules: three steps, each drawn on a small
 board, with the keys of the game. A phone shows them one at a time in a sheet at the bottom of
@@ -79,7 +83,8 @@ game.
   line under the status says its column, such as « Karim a joué en colonne 5. », with the color of
   an opponent who gave no nickname. The outline goes with the next move and at the end of the
   round; after a reload, it comes back with the opponent's next move.
-- On a touch screen, a first tap on a column aims at it, and a second one drops the token.
+- On a touch screen, a first tap anywhere in a column aims at it, and a second one drops the
+  token.
 - Each browser keeps the key of its seat: a reload, or a lost connection that the page opens
   again by itself after 1, 2, 4 and then 8 seconds, gets the seat back.
 - When the opponent stays away for 4 seconds, a dialog says so and offers to send the link
@@ -119,7 +124,8 @@ it.
   game against the computer is a local game.
 - The end shows the winner, « Rejouer », and the score of the session at that level, which the
   browser forgets when the tab closes.
-- On a touch screen, a first tap aims at a column and a second one drops the token.
+- On a touch screen, a first tap anywhere in a column aims at it and a second one drops the
+  token.
 
 ## Stack
 
@@ -170,12 +176,13 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
 - The local game loads `public/main.js` as an ES module, which runs the game. It draws the
   board, the column buttons and the token aimed at with `public/board.js`, the status with
   `public/status.js`, the player cards with `public/players.js` and the messages with
-  `public/banner.js`. It follows the column under the mouse or the keyboard focus with
-  `public/aim.js`, moves the focus between the columns, or to them from the rest of the page,
-  with `public/keyboard.js`, and calls the API through `public/api.js`. These modules import
-  their rules from `public/utils.js` and the winning cells from `public/winning-cells.js`, write
-  their texts with `public/texts.js` from the copy of `public/constants.js`, and change a text,
-  or build an element or an icon, with `public/dom.js`.
+  `public/banner.js`. It follows the column under the mouse, on its button, its cells or
+  between them, or the keyboard focus with `public/aim.js`, moves the focus between the
+  columns, or to them from the rest of the page, with `public/keyboard.js`, and calls the API
+  through `public/api.js`. These modules import their rules from `public/utils.js` and the
+  winning cells from `public/winning-cells.js`, write their texts with `public/texts.js` from the
+  copy of `public/constants.js`, and change a text, or build an element or an icon, with
+  `public/dom.js`.
 - Every page, the page not found and the API docs included, names its header with
   `data-header-page`, and its script fills it with `public/header.js`: the logo and the name, a
   link to the home page, then the items of the page from `HEADER_ITEMS_BY_PAGE` of

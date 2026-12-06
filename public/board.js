@@ -199,15 +199,18 @@ export const renderControlPanel = ({ game, seat }) => {
 };
 
 /**
- * Shows where the next token goes when a player aims at a column, with the mouse or the keyboard:
- * the token of the player to play over the column, a light band behind it, and a dashed ring in
- * the cell where the token would land. Nothing shows once the game is over, for a full column, or
- * without a column.
+ * Shows where the next token goes when a player aims at a column, with the mouse, the keyboard or
+ * a first tap: the token of the player to play over the column, a light band behind it, and a
+ * dashed ring in the cell where the token would land. Nothing shows once the game is over, for a
+ * full column, or without a column. While the mouse or the pen aims at the column, the cursor
+ * over the board is a pointer (P1).
  * @param {object} params
  * @param {object} [params.game] - The game status shown on the page.
  * @param {number|null} params.columnIndex - The index of the column aimed at, or `null`.
+ * @param {boolean} [params.isPointerAim] - Whether the mouse or the pen aims at that column, on a
+ *   turn of the page.
  */
-export const renderAim = ({ game, columnIndex }) => {
+export const renderAim = ({ game, columnIndex, isPointerAim = false }) => {
   const boardElem = document.querySelector(SELECTORS.board);
   const pickerElems = Array.from(document.querySelector(SELECTORS.controlPanel).children);
   const canPlay = !isGameOver(game) && getNextPlayer(game) !== null;
@@ -222,6 +225,7 @@ export const renderAim = ({ game, columnIndex }) => {
     cellElem.classList.remove(AIM_CLASS_NAMES.landingCell);
   });
   boardElem.classList.toggle(AIM_CLASS_NAMES.board, hasAim);
+  boardElem.classList.toggle(AIM_CLASS_NAMES.pointerBoard, hasAim && isPointerAim === true);
   if (!hasAim) {
     return;
   }

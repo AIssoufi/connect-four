@@ -193,7 +193,6 @@ export const ONLINE_SELECTORS = {
   copyStatus: '#copy-status',
   opponentAim: '#opponent-aim',
   opponentMove: '#opponent-move',
-  touchHint: '#touch-hint',
   opponentDialog: '#opponent-dialog',
   opponentDialogTitle: '#opponent-dialog-title',
   opponentDialogText: '#opponent-dialog-text',
@@ -296,12 +295,6 @@ export const OPPONENT_AIM_TEXT = '{name} vise la colonne {number}';
  * `{name}` is their nickname, `{column}` the number of the column, from 1.
  */
 export const OPPONENT_MOVE_LINE_TEXT = '{name} a joué en colonne {column}.';
-
-/** The hint under the board once a tap aimed at a column, which a second tap plays. */
-export const TOUCH_AIM_HINT = 'Touche encore la colonne {number} pour lâcher ton jeton.';
-
-/** The hint under the board of a touch screen before any tap. */
-export const ONLINE_TOUCH_HINT = 'Touche une colonne pour viser, puis touche-la encore pour jouer.';
 
 /** Whether a player has a live socket open, as their card says. */
 export const PRESENCE_TEXTS = {

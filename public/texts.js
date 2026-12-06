@@ -3,8 +3,8 @@ import {
   EMPTY_CELL_NAME, FULL_COLUMN_LABEL, FULL_COLUMN_MESSAGE, GAME_OVER_MESSAGE, GAME_OVER_TEXTS,
   GAME_STATES, LINE_DIRECTION_NAMES, LOCAL_MOVE_LINE_TEXT, MOVE_NUMBER_TEXT, MOVE_TEXT, PAGE_LOCALE,
   PLAYER_CARD_LABEL, PLAYER_CARD_TURN_LABEL, PLAYER_CARD_WINNER_LABEL, TOKENS_LEFT_TEXTS,
-  TURN_PILL_TEXT, TURN_TEXT, WIN_CELLS_TEXT, WIN_LINE_TEXT, WIN_TEXT, WINNER_PILL_TEXT,
-  WINNING_CELL_LABEL, WINNING_CELL_NAME,
+  TOUCH_AIM_HINT_TEXT, TOUCH_HINT_TEXT, TURN_PILL_TEXT, TURN_TEXT, WIN_CELLS_TEXT, WIN_LINE_TEXT,
+  WIN_TEXT, WINNER_PILL_TEXT, WINNING_CELL_LABEL, WINNING_CELL_NAME,
 } from './constants.js';
 import {
   countPlayedTokens, getNextPlayer, getPlayerColorName, getPluralText, getPositionNumber,
@@ -244,6 +244,23 @@ export const getLocalMoveLine = ({ player, columnIndex }) => {
   return fillText({
     template: LOCAL_MOVE_LINE_TEXT,
     values: { color: capitalize(colorName), column: getPositionNumber(columnIndex) },
+  });
+};
+
+/**
+ * Writes the line under the board of a touch screen, the same in the three modes: how to play,
+ * then, once a first tap aimed at a column, that a second tap on it plays (R2, T3).
+ * @param {number|null} [columnIndex] - The column that a tap aimed at, from 0; `null` for none.
+ * @returns {string} The line, the one before any tap for a value that is no column.
+ * @example getTouchHint(2) // 'Touche encore la colonne 3 pour lâcher ton jeton.'
+ */
+export const getTouchHint = (columnIndex) => {
+  const hasColumn = Number.isInteger(columnIndex) && columnIndex >= 0;
+  if (!hasColumn) return TOUCH_HINT_TEXT;
+
+  return fillText({
+    template: TOUCH_AIM_HINT_TEXT,
+    values: { number: getPositionNumber(columnIndex) },
   });
 };
 

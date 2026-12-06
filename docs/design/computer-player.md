@@ -68,8 +68,8 @@ The Content-Security-Policy needs `worker-src 'self'` for the Web Worker, writte
 - **Last move**: the page outlines the computer's last token and says its column in a line under
   the status, as [README.md](README.md#board) describes, until the player plays. The line for
   screen readers says the column and the row of each move.
-- **Touch**: a first tap on a column aims at it, and a second one drops the token; the line under
-  the board says so.
+- **Touch**: a first tap anywhere in a column aims at it, and a second one drops the token, as in
+  every mode (R2); the line under the board says so.
 - **New game or leaving**: the page stops the worker of a game it leaves (`worker.terminate()`),
   so a late answer never plays in a new game.
 - **Score**: per level, in `sessionStorage`. Its pill shows from the first game that ends in the

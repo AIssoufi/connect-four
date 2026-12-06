@@ -299,10 +299,16 @@ P1, R2, T3, T4. Screens 01, 02, 14, 15.
 - The line under the board and step 1 of the rules take the texts of the copy guide.
 - Tests in jsdom: a click on a cell of each row plays in its column; nothing on a full column,
   out of turn or after the end; a tap aims then plays.
+- A button of the strip keeps its message for a full column or a game over, which the keyboard
+  and screen readers need; a cell then does nothing.
+- The online game says the line of a touch screen before any tap too, which it left empty.
 
 The README then takes the four answers of R1 to R4: it keeps « souvent » for Facile, drops its
 note on the single tap, says that « Règles » is on every page, and says 320 px once #201 has
-shipped.
+shipped. Since [decision
+0020](../decisions/0020-present-the-features-and-the-architecture-on-pages-of-their-own.md),
+these promises are in [`docs/features.md`](../features.md), which already said « often » and
+320 px.
 
 ## 11. Keep design and code the same
 

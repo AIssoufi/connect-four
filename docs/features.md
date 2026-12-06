@@ -36,7 +36,8 @@
 
 <img src="readme/features/local-game.png" alt="Two players on one screen, the token of yellow waiting above column 5" width="640">
 
-- **Preview before you play**, with a mouse or the keyboard: the token waits above the column and a ring marks the cell where it will land.
+- **The whole column plays**: its button above the board, or any of its cells.
+- **Preview before you play**, with a mouse, the keyboard or a first tap: the token waits above the column and a ring marks the cell where it will land.
 - **The last move stays in sight**: the token played last is outlined, and the status says its column, for the player who looked away.
 - **The winning line lights up**, the other tokens fade.
 - **One click for a new game.**
@@ -45,7 +46,7 @@
 
 <img src="readme/features/rules.png" alt="The rules dialog: three illustrated steps" width="640">
 
-Three illustrated steps, from the header of each game and from the home page, and nothing that opens by itself.
+Three illustrated steps, from « Règles » in the header of every page, and nothing that opens by itself.
 
 ## Accessibility
 
@@ -65,4 +66,4 @@ Three illustrated steps, from the header of each game and from the home page, an
   </tr>
 </table>
 
-Down to 320 px wide, in portrait and in landscape, with a two-tap drop online and against the computer, so a move is never played by mistake.
+Down to 320 px wide, in portrait and in landscape, with a two-tap drop in every mode, so a move is never played by mistake.

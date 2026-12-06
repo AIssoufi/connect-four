@@ -132,6 +132,16 @@ const getPicker = (columnIndex) => document.querySelector(
 );
 
 /**
+ * @param {object} params
+ * @param {number} params.rowIndex - A row, from 0 for the top one.
+ * @param {number} params.columnIndex - A column, from 0.
+ * @returns {HTMLElement} The cell of the board.
+ */
+const getCell = ({ rowIndex, columnIndex }) => (
+  document.querySelector(SELECTORS.board).children[rowIndex].children[columnIndex]
+);
+
+/**
  * Plays a column as the player, with a click, then lets the answer of the API arrive.
  * @param {object} params
  * @param {number} params.columnIndex - The column, from 0.
@@ -456,21 +466,21 @@ describe('a touch screen', () => {
   it('aims at a column with a first tap, and plays it with a second one', async () => {
     await loadPage({ search: '?level=moyen&first=me', game: gameAfter('') });
 
-    expect(getText(COMPUTER_SELECTORS.touchHint))
+    expect(getText(SELECTORS.touchHint))
       .toBe('Touche une colonne pour viser, puis touche-la encore pour jouer.');
 
     tap(2);
     await settle();
 
     expect(getSentMoves()).toEqual([]);
-    expect(getText(COMPUTER_SELECTORS.touchHint)).toBe('Touche encore la colonne 3 pour lâcher ton jeton.');
+    expect(getText(SELECTORS.touchHint)).toBe('Touche encore la colonne 3 pour lâcher ton jeton.');
 
     fetchGame.mockResolvedValueOnce(gameResponse(gameAfter('2')));
     tap(2);
     await settle();
 
     expect(getSentMoves()).toEqual([{ playerId: 'red', column: 3 }]);
-    expect(getText(COMPUTER_SELECTORS.touchHint))
+    expect(getText(SELECTORS.touchHint))
       .toBe('Touche une colonne pour viser, puis touche-la encore pour jouer.');
   });
 
@@ -481,6 +491,69 @@ describe('a touch screen', () => {
     await settle();
 
     expect(getSentMoves()).toEqual([]);
-    expect(getText(COMPUTER_SELECTORS.touchHint)).toBe('Touche encore la colonne 6 pour lâcher ton jeton.');
+    expect(getText(SELECTORS.touchHint)).toBe('Touche encore la colonne 6 pour lâcher ton jeton.');
+  });
+
+  it('aims with a first tap on a cell of the board, and plays with a second one (R2)', async () => {
+    await loadPage({ search: '?level=moyen&first=me', game: gameAfter('') });
+    const cellElem = getCell({ rowIndex: 0, columnIndex: 4 });
+    const pressEvent = new Event('pointerdown', { bubbles: true });
+    Object.defineProperty(pressEvent, 'pointerType', { value: 'touch' });
+    cellElem.dispatchEvent(pressEvent);
+    cellElem.click();
+    await settle();
+
+    expect(getSentMoves()).toEqual([]);
+    expect(getText(SELECTORS.touchHint)).toBe('Touche encore la colonne 5 pour lâcher ton jeton.');
+
+    fetchGame.mockResolvedValueOnce(gameResponse(gameAfter('4')));
+    tap(4);
+    await settle();
+
+    expect(getSentMoves()).toEqual([{ playerId: 'red', column: 5 }]);
+  });
+});
+
+describe('playing from the board (P1)', () => {
+  it('plays the column of a cell clicked on the turn of the player', async () => {
+    await loadPage({ search: '?level=moyen&first=me', game: gameAfter('') });
+    fetchGame.mockResolvedValueOnce(gameResponse(gameAfter('3')));
+
+    getCell({ rowIndex: 2, columnIndex: 3 }).click();
+    await settle();
+
+    expect(getSentMoves()).toEqual([{ playerId: 'red', column: 4 }]);
+  });
+
+  it('does nothing from a cell while the computer thinks, and no aim shows', async () => {
+    await loadPage({ search: '?level=moyen&first=computer', game: gameAfter('') });
+    const cellElem = getCell({ rowIndex: 5, columnIndex: 1 });
+
+    const moveEvent = new Event('pointermove', { bubbles: true });
+    Object.defineProperty(moveEvent, 'pointerType', { value: 'mouse' });
+    cellElem.dispatchEvent(moveEvent);
+    cellElem.click();
+    await settle();
+
+    expect(getSentMoves()).toEqual([]);
+    expect(document.querySelector(SELECTORS.board).classList.contains('has-aim')).toBe(false);
+    expect(document.querySelector(SELECTORS.board).classList.contains('is-pointer-aim'))
+      .toBe(false);
+    expect(document.querySelector(`${SELECTORS.message} ${SELECTORS.bannerText}`)).toBeNull();
+  });
+
+  it('does nothing from a cell of a full column, and from a cell once the game is over', async () => {
+    await loadPage({ search: '?level=moyen&first=me', game: gameAfter('000000') });
+
+    getCell({ rowIndex: 3, columnIndex: 0 }).click();
+    await settle();
+    expect(getSentMoves()).toEqual([]);
+    expect(document.querySelector(`${SELECTORS.message} ${SELECTORS.bannerText}`)).toBeNull();
+
+    await loadPage({ search: '?level=moyen&first=me', game: gameAfter('0101010', RED_COLUMN_WIN) });
+    getCell({ rowIndex: 0, columnIndex: 5 }).click();
+    await settle();
+    expect(getSentMoves()).toEqual([]);
+    expect(document.querySelector(`${SELECTORS.message} ${SELECTORS.bannerText}`)).toBeNull();
   });
 });

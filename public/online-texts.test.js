@@ -5,7 +5,7 @@ import {
   getOnlineStatusText, getOpponentAimText, getOpponentLeftTexts, getOpponentMoveLine,
   getOpponentSeat, getSeatName,
   getRematchDeclinedMessage, getRematchOffer, getRematchTexts, getRoundResult, getScoreTexts,
-  getShownLink, getTouchAimHint, isScoreShown, isSeatOnline,
+  getShownLink, isScoreShown, isSeatOnline,
 } from './online-texts.js';
 
 const PLAYERS = {
@@ -253,7 +253,7 @@ describe('getConnectionTexts', () => {
   });
 });
 
-describe('getOpponentAimText and getTouchAimHint', () => {
+describe('getOpponentAimText', () => {
   it('names the opponent and the column they aim at', () => {
     expect(getOpponentAimText({ players: PLAYERS, seat: 'yellow', columnIndex: 2 }))
       .toBe('Karim vise la colonne 3');
@@ -261,10 +261,6 @@ describe('getOpponentAimText and getTouchAimHint', () => {
 
   it.each([null, undefined, 1.5, '2'])('writes nothing for the column %s', (columnIndex) => {
     expect(getOpponentAimText({ players: PLAYERS, seat: 'yellow', columnIndex })).toBe('');
-  });
-
-  it('tells the player to tap the column again', () => {
-    expect(getTouchAimHint(2)).toBe('Touche encore la colonne 3 pour lâcher ton jeton.');
   });
 });
 
