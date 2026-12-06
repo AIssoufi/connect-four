@@ -1,40 +1,78 @@
-/* The 404 page that the Worker answers to a browser, on top of `tokens.css` and `style.css`. */
-body > header {
+/*
+ * The 404 page that the Worker answers to a browser (screen 26), on top of `tokens.css`,
+ * `style.css` and `rules.css`: under the common header, what happened and « Retour à l’accueil »,
+ * then, from 600 px wide, an empty board where yellow aims, as the home page shows its board.
+ */
+.not-found {
   width: 100%;
   max-width: var(--page-max-width);
   margin: 0 auto;
-  padding: var(--space-6) var(--space-8);
+  padding: var(--space-4) var(--space-6) var(--space-10);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12) var(--space-16);
 }
 
-body > header h1 {
+.not-found-text {
+  flex: 1 1 420px;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.not-found-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--text-xl);
+  font-size: var(--text-2xl);
   font-weight: 700;
+  line-height: 1.15;
   letter-spacing: -0.02em;
 }
 
-#not-found {
-  padding: var(--space-12) var(--space-4);
-  text-align: center;
-}
-
-#not-found h2 {
-  margin: 0 0 var(--space-3);
-  font-family: var(--font-display);
-  font-size: var(--text-3xl);
-  letter-spacing: -0.02em;
-}
-
-#not-found p {
+.not-found-lead {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.5;
   color: var(--color-text-secondary);
 }
 
-#not-found ul {
-  padding: 0;
-  list-style: none;
+.not-found-button {
+  margin-top: var(--space-2);
+  align-self: flex-start;
+  text-decoration: none;
 }
 
-#not-found li {
-  margin: var(--space-2) 0;
+.not-found-visual {
+  container-type: inline-size;
+  flex: 0 1 406px;
+  min-width: 0;
+  display: none;
+  justify-content: center;
+}
+
+.not-found-visual .board-picture {
+  --board-width: min(406px, 100cqi);
+}
+
+/* Medium and wide screens: the title and the lead of a computer, and the board. */
+@media (min-width: 600px) {
+  .not-found {
+    padding: var(--space-10) var(--space-8) var(--space-12);
+  }
+
+  .not-found-title {
+    font-size: var(--text-3xl);
+    line-height: 1.1;
+  }
+
+  .not-found-lead {
+    font-size: var(--text-lg);
+  }
+
+  .not-found-visual {
+    display: flex;
+  }
 }

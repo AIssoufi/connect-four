@@ -1,0 +1,522 @@
+/*
+ * The API docs (screen 25), on top of `tokens.css`, `style.css`, `rules.css` and the stylesheet
+ * of Swagger UI: under the common header, Swagger UI in the dark theme of the game. The class
+ * `dark-mode` of the page turns on the dark rules of Swagger UI; these rules, of the same weight
+ * and read after them, take every color, size and space that the docs show from the tokens.
+ * Each method gets the tint of its pill: GET `--color-info`, POST `--color-online`.
+ */
+html.dark-mode {
+  background: var(--color-bg);
+}
+
+.api-docs {
+  flex: 1;
+  width: 100%;
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-5) var(--space-10);
+}
+
+/* The docs themselves: the fonts of the game, Swagger UI keeping its own widths. */
+html.dark-mode .swagger-ui {
+  background: none;
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+html.dark-mode .swagger-ui .wrapper {
+  max-width: none;
+  padding: 0;
+}
+
+html.dark-mode .swagger-ui code,
+html.dark-mode .swagger-ui pre,
+html.dark-mode .swagger-ui .opblock-summary-path,
+html.dark-mode .swagger-ui .parameter__type,
+html.dark-mode .swagger-ui .response-col_status,
+html.dark-mode .swagger-ui .prop-type,
+html.dark-mode .swagger-ui .json-schema-2020-12__attribute {
+  font-family: var(--font-mono);
+}
+
+/* The title of the API, its version and the link of its spec. */
+html.dark-mode .swagger-ui .information-container {
+  padding: 0;
+}
+
+html.dark-mode .swagger-ui .info {
+  margin: var(--space-3) 0 var(--space-7);
+}
+
+html.dark-mode .swagger-ui .info hgroup.main {
+  margin: 0 0 var(--space-4);
+}
+
+html.dark-mode .swagger-ui .info .title {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+html.dark-mode .swagger-ui .info .title small,
+html.dark-mode .swagger-ui .info .title small.version-stamp {
+  margin-left: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  vertical-align: middle;
+}
+
+html.dark-mode .swagger-ui .info .title small pre {
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+html.dark-mode .swagger-ui .info a,
+html.dark-mode .swagger-ui .info .link,
+html.dark-mode .swagger-ui .info .url {
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+html.dark-mode .swagger-ui .info a:hover {
+  color: var(--color-text);
+}
+
+html.dark-mode .swagger-ui .markdown p,
+html.dark-mode .swagger-ui .renderedMarkdown p,
+html.dark-mode .swagger-ui .markdown li,
+html.dark-mode .swagger-ui .renderedMarkdown li {
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+html.dark-mode .swagger-ui .info .description,
+html.dark-mode .swagger-ui .info p,
+html.dark-mode .swagger-ui .info li,
+html.dark-mode .swagger-ui .info .markdown p,
+html.dark-mode .swagger-ui .info .renderedMarkdown p {
+  color: var(--color-text-secondary);
+  font-size: var(--text-md);
+}
+
+html.dark-mode .swagger-ui .markdown code,
+html.dark-mode .swagger-ui .renderedMarkdown code {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* The server of « Try it out »: this site. */
+html.dark-mode .swagger-ui .scheme-container {
+  margin: 0 0 var(--space-7);
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html.dark-mode .swagger-ui .scheme-container .schemes > .schemes-server-container > label,
+html.dark-mode .swagger-ui .servers > label,
+html.dark-mode .swagger-ui .servers-title {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+html.dark-mode .swagger-ui select {
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-raised);
+  box-shadow: none;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+}
+
+/* The sections of the tags of the spec, « game » and « online », and their rows. */
+html.dark-mode .swagger-ui .opblock-tag-section {
+  margin-bottom: var(--space-7);
+}
+
+html.dark-mode .swagger-ui .opblock-tag {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border-bottom: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+html.dark-mode .swagger-ui .opblock-tag:hover {
+  background: none;
+}
+
+html.dark-mode .swagger-ui .opblock-tag small {
+  padding: 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+html.dark-mode .swagger-ui .opblock-tag svg,
+html.dark-mode .swagger-ui .opblock-control-arrow svg,
+html.dark-mode .swagger-ui .models-control svg,
+html.dark-mode .swagger-ui .expand-operation svg {
+  color: var(--color-text-secondary);
+  fill: var(--color-text-secondary);
+}
+
+html.dark-mode .swagger-ui .opblock,
+html.dark-mode .swagger-ui .opblock.opblock-get,
+html.dark-mode .swagger-ui .opblock.opblock-post {
+  margin: 0 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+html.dark-mode .swagger-ui .opblock .opblock-summary,
+html.dark-mode .swagger-ui .opblock.opblock-get .opblock-summary,
+html.dark-mode .swagger-ui .opblock.opblock-post .opblock-summary {
+  padding: var(--space-4);
+  border-color: var(--color-border);
+}
+
+html.dark-mode .swagger-ui .opblock .opblock-summary-control {
+  gap: var(--space-4);
+}
+
+html.dark-mode .swagger-ui .opblock .opblock-summary-method,
+html.dark-mode .swagger-ui .opblock.opblock-get .opblock-summary-method,
+html.dark-mode .swagger-ui .opblock.opblock-post .opblock-summary-method {
+  min-width: 56px;
+  padding: var(--space-1) 0;
+  border: 1px solid;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-shadow: none;
+}
+
+html.dark-mode .swagger-ui .opblock.opblock-get .opblock-summary-method {
+  border-color: color-mix(in srgb, var(--color-info) var(--alpha-line), transparent);
+  background: color-mix(in srgb, var(--color-info) var(--alpha-tint), transparent);
+  color: var(--color-info);
+}
+
+html.dark-mode .swagger-ui .opblock.opblock-post .opblock-summary-method {
+  border-color: color-mix(in srgb, var(--color-online) var(--alpha-line), transparent);
+  background: color-mix(in srgb, var(--color-online) var(--alpha-tint), transparent);
+  color: var(--color-online);
+}
+
+html.dark-mode .swagger-ui .opblock .opblock-summary-path-description-wrapper {
+  flex: 1;
+  gap: var(--space-4);
+  padding: 0;
+}
+
+html.dark-mode .swagger-ui .opblock .opblock-summary-path,
+html.dark-mode .swagger-ui .opblock .opblock-summary-path a {
+  padding: 0;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+html.dark-mode .swagger-ui .opblock .opblock-summary-description {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: right;
+}
+
+/* An open row: its description, its parameters, « Try it out » and its responses. */
+html.dark-mode .swagger-ui .opblock.is-open .opblock-summary {
+  border-bottom: 1px solid var(--color-border);
+}
+
+html.dark-mode .swagger-ui .opblock .opblock-section-header,
+html.dark-mode .swagger-ui .opblock.opblock-get .opblock-section-header,
+html.dark-mode .swagger-ui .opblock.opblock-post .opblock-section-header {
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  box-shadow: none;
+}
+
+html.dark-mode .swagger-ui .opblock .opblock-section-header h4,
+html.dark-mode .swagger-ui .opblock .opblock-section-header label,
+html.dark-mode .swagger-ui .opblock .tab-header .tab-item h4 span,
+html.dark-mode .swagger-ui .responses-inner h4,
+html.dark-mode .swagger-ui .responses-inner h5,
+html.dark-mode .swagger-ui .opblock .responses-inner h4,
+html.dark-mode .swagger-ui .opblock .responses-inner h5 {
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+html.dark-mode .swagger-ui .opblock.opblock-get .opblock-section-header .tab-header .tab-item .opblock-title span::after,
+html.dark-mode .swagger-ui .opblock.opblock-post .opblock-section-header .tab-header .tab-item .opblock-title span::after {
+  background: var(--color-text);
+}
+
+html.dark-mode .swagger-ui .opblock-description-wrapper,
+html.dark-mode .swagger-ui .opblock-description-wrapper p,
+html.dark-mode .swagger-ui .opblock .opblock-description-wrapper p,
+html.dark-mode .swagger-ui .opblock-title_normal,
+html.dark-mode .swagger-ui .opblock-title_normal p {
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+}
+
+html.dark-mode .swagger-ui .opblock.opblock-get .opblock-body > .opblock-description-wrapper,
+html.dark-mode .swagger-ui .opblock.opblock-post .opblock-body > .opblock-description-wrapper,
+html.dark-mode .swagger-ui .opblock.opblock-get .opblock-body > .opblock-title_normal,
+html.dark-mode .swagger-ui .opblock.opblock-post .opblock-body > .opblock-title_normal {
+  border-top-color: var(--color-border);
+}
+
+html.dark-mode .swagger-ui table thead tr td,
+html.dark-mode .swagger-ui table thead tr th,
+html.dark-mode .swagger-ui .opblock.opblock-get thead tr td,
+html.dark-mode .swagger-ui .opblock.opblock-get thead tr th,
+html.dark-mode .swagger-ui .opblock.opblock-post thead tr td,
+html.dark-mode .swagger-ui .opblock.opblock-post thead tr th {
+  border-bottom-color: var(--color-border);
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+}
+
+html.dark-mode .swagger-ui .parameter__name,
+html.dark-mode .swagger-ui .response-col_status,
+html.dark-mode .swagger-ui .response-col_links,
+html.dark-mode .swagger-ui .response-col_description,
+html.dark-mode .swagger-ui table.headers td {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+html.dark-mode .swagger-ui .parameter__type,
+html.dark-mode .swagger-ui .parameter__in,
+html.dark-mode .swagger-ui .parameter__extension,
+html.dark-mode .swagger-ui .response-col_status .response-undocumented,
+html.dark-mode .swagger-ui .response-col_links .response-undocumented {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+html.dark-mode .swagger-ui .parameter__name.required::after,
+html.dark-mode .swagger-ui .opblock .parameter__name.required::after,
+html.dark-mode .swagger-ui .opblock .parameter__name.required span {
+  color: var(--color-danger-text);
+}
+
+/* The buttons: « Try it out » and « Clear » secondary, « Execute » primary, « Cancel » danger. */
+html.dark-mode .swagger-ui .btn,
+html.dark-mode .swagger-ui .opblock .opblock-section-header .try-out__btn,
+html.dark-mode .swagger-ui .opblock .btn.btn-clear {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: none;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+html.dark-mode .swagger-ui .opblock .btn.execute {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-weight: 700;
+}
+
+html.dark-mode .swagger-ui .btn.cancel,
+html.dark-mode .swagger-ui .opblock .opblock-section-header .try-out__btn.cancel {
+  border-color: color-mix(in srgb, var(--color-danger) var(--alpha-line), transparent);
+  background: color-mix(in srgb, var(--color-danger) var(--alpha-tint), transparent);
+  color: var(--color-danger-text);
+}
+
+/* The fields of « Try it out ». */
+html.dark-mode .swagger-ui input[type="text"],
+html.dark-mode .swagger-ui input,
+html.dark-mode .swagger-ui textarea {
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+html.dark-mode .swagger-ui input::placeholder,
+html.dark-mode .swagger-ui textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+html.dark-mode .swagger-ui textarea[disabled] {
+  border-color: var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-text-secondary);
+}
+
+/* The code: the examples, the curl command and the answers. */
+html.dark-mode .swagger-ui .opblock .highlight-code pre.microlight,
+html.dark-mode .swagger-ui .opblock pre.microlight,
+html.dark-mode .swagger-ui .opblock-body pre.microlight,
+html.dark-mode .swagger-ui textarea.curl {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg) !important;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+html.dark-mode .swagger-ui .copy-to-clipboard,
+html.dark-mode .swagger-ui .download-contents {
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-accent);
+  color: var(--color-text);
+}
+
+html.dark-mode .swagger-ui .opblock .model-example .tab button,
+html.dark-mode .swagger-ui .tab li,
+html.dark-mode .swagger-ui .tab li button.tablinks {
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+}
+
+html.dark-mode .swagger-ui .opblock .model-example .tabitem.active button {
+  color: var(--color-text);
+}
+
+html.dark-mode .swagger-ui .opblock .model-example .tabitem::after {
+  background: var(--color-text);
+}
+
+html.dark-mode .swagger-ui .opblock .response-control-media-type--accept-controller select.content-type {
+  border-color: var(--color-border-strong);
+}
+
+html.dark-mode .swagger-ui .opblock .response-control-media-type--accept-controller .response-control-media-type__accept-message {
+  color: var(--color-online);
+}
+
+/* The schemas, at the end of the docs. */
+html.dark-mode .swagger-ui section.models,
+html.dark-mode .swagger-ui section.models h4,
+html.dark-mode .swagger-ui section.models.is-open h4 {
+  border-color: var(--color-border);
+}
+
+html.dark-mode .swagger-ui section.models {
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+html.dark-mode .swagger-ui section.models h4,
+html.dark-mode .swagger-ui section.models h4 span {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}
+
+html.dark-mode .swagger-ui section.models .model-container,
+html.dark-mode .swagger-ui .model-box,
+html.dark-mode .swagger-ui .json-schema-2020-12,
+html.dark-mode .swagger-ui .json-schema-2020-12 button {
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+html.dark-mode .swagger-ui .json-schema-2020-12 button svg {
+  color: var(--color-text-secondary);
+}
+
+html.dark-mode .swagger-ui .json-schema-2020-12__title,
+html.dark-mode .swagger-ui .json-schema-2020-12-property .json-schema-2020-12__title,
+html.dark-mode .swagger-ui .json-schema-2020-12-keyword__name--primary,
+html.dark-mode .swagger-ui .json-schema-2020-12-keyword__value--primary,
+html.dark-mode .swagger-ui .model-box .model,
+html.dark-mode .swagger-ui .model-box .model-title,
+html.dark-mode .swagger-ui .model-title {
+  color: var(--color-text);
+}
+
+html.dark-mode .swagger-ui .json-schema-2020-12-expand-deep-button,
+html.dark-mode .swagger-ui .json-schema-2020-12-keyword__name--secondary,
+html.dark-mode .swagger-ui .json-schema-2020-12-keyword__value--secondary,
+html.dark-mode .swagger-ui .json-schema-2020-12-keyword--description,
+html.dark-mode .swagger-ui .json-schema-2020-12__attribute--muted,
+html.dark-mode .swagger-ui .json-schema-2020-12-json-viewer__name--secondary,
+html.dark-mode .swagger-ui .json-schema-2020-12-json-viewer__value--secondary,
+html.dark-mode .swagger-ui .model .property,
+html.dark-mode .swagger-ui .prop-format {
+  color: var(--color-text-muted);
+}
+
+html.dark-mode .swagger-ui .json-schema-2020-12__attribute--primary,
+html.dark-mode .swagger-ui .model .prop-type,
+html.dark-mode .swagger-ui .prop-type {
+  color: var(--color-info);
+}
+
+html.dark-mode .swagger-ui .json-schema-2020-12-body {
+  border-color: var(--color-border-strong);
+}
+
+html.dark-mode .swagger-ui .json-schema-2020-12__constraint,
+html.dark-mode .swagger-ui .json-schema-2020-12__constraint--string {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+  background: var(--color-surface-accent);
+  color: var(--color-text-secondary);
+}
+
+html.dark-mode .swagger-ui .json-schema-2020-12-property--required > .json-schema-2020-12:first-of-type > .json-schema-2020-12-head .json-schema-2020-12__title::after,
+html.dark-mode .swagger-ui .model .property-row.required .star {
+  color: var(--color-danger-text);
+}
+
+/* The loading of the spec. */
+html.dark-mode .swagger-ui .loading-container .loading::after {
+  color: var(--color-text-secondary);
+}
+
+/* Medium and wide screens: the margins and the title of a computer. */
+@media (min-width: 600px) {
+  .api-docs {
+    padding: var(--space-4) var(--space-8) var(--space-12);
+  }
+
+  html.dark-mode .swagger-ui .info .title {
+    font-size: var(--text-3xl);
+  }
+}

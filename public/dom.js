@@ -42,22 +42,30 @@ export const createElem = ({ tagName, className, text }) => {
 };
 
 /**
- * Creates an icon drawn with lines, which screen readers skip.
+ * Creates an icon drawn with lines, or filled like a mark, which screen readers skip.
  * @param {object} params
  * @param {string} params.className - Its class names.
  * @param {string[]} params.paths - The `d` attribute of each of its paths, in a 24 px box.
  * @param {number} [params.strokeWidth] - The width of its lines.
+ * @param {boolean} [params.isFilled] - Whether its paths are filled rather than drawn with
+ *   lines, as the GitHub mark is.
  * @returns {SVGSVGElement} The icon.
  */
-export const createIcon = ({ className, paths, strokeWidth = ICON_STROKE_WIDTH }) => {
+export const createIcon = ({
+  className, paths, strokeWidth = ICON_STROKE_WIDTH, isFilled = false,
+}) => {
   const iconElem = document.createElementNS(SVG_NAMESPACE, 'svg');
   iconElem.setAttribute('class', className);
   iconElem.setAttribute('viewBox', ICON_VIEW_BOX);
-  iconElem.setAttribute('fill', 'none');
-  iconElem.setAttribute('stroke', 'currentColor');
-  iconElem.setAttribute('stroke-width', String(strokeWidth));
-  iconElem.setAttribute('stroke-linecap', 'round');
-  iconElem.setAttribute('stroke-linejoin', 'round');
+  if (isFilled) {
+    iconElem.setAttribute('fill', 'currentColor');
+  } else {
+    iconElem.setAttribute('fill', 'none');
+    iconElem.setAttribute('stroke', 'currentColor');
+    iconElem.setAttribute('stroke-width', String(strokeWidth));
+    iconElem.setAttribute('stroke-linecap', 'round');
+    iconElem.setAttribute('stroke-linejoin', 'round');
+  }
   iconElem.setAttribute('aria-hidden', 'true');
   iconElem.setAttribute('focusable', 'false');
   paths.forEach((pathData) => {

@@ -9,9 +9,9 @@ import {
 } from './api.js';
 import { renderMessage } from './banner.js';
 import { renderAim, renderBoard, renderControlPanel } from './board.js';
+import { startHeader } from './header.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
 import { renderPlayerCards } from './players.js';
-import { startRules } from './rules-dialog.js';
 import { renderStatus } from './status.js';
 import { getMoveRefusal } from './texts.js';
 import { getBoardKey, getNextPlayer, getPositionNumber } from './utils.js';
@@ -190,6 +190,7 @@ const thenShowAim = (listener) => (event) => {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+  startHeader();
   const panelElem = document.querySelector(SELECTORS.controlPanel);
   panelElem.addEventListener('click', onControlPanelClick);
   panelElem.addEventListener('focusin', onControlPanelFocusIn);
@@ -203,6 +204,5 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelector(SELECTORS.replayButton).addEventListener('click', startGame);
   document.querySelector(SELECTORS.message).addEventListener('click', onBannerClick);
   document.querySelector(SELECTORS.alert).addEventListener('click', onBannerClick);
-  startRules();
   startGame();
 });

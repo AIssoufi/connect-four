@@ -487,9 +487,8 @@ export const GAME_MESSAGE_SLOTS = {
 };
 
 /*
- * The rules dialog (screens 14 and 15), which « Règles » in the header of the local game and
- * « Première fois ? Voir comment jouer » on the home page open. `public/rules-dialog.js` builds it
- * from these constants, the same on both pages.
+ * The rules dialog (screens 14 and 15), which « Règles » in the header of every page opens.
+ * `public/rules-dialog.js` builds it from these constants, the same on every page.
  */
 
 /** The attribute of the controls that open the rules dialog. */
@@ -617,3 +616,192 @@ export const RULES_ACTIONS = {
 
 /** The paths of the cross of « Fermer », drawn in a 24 px box. */
 export const CLOSE_ICON_PATHS = ['M6 6l12 12', 'M18 6 6 18'];
+
+/**
+ * The pages of the site, as the attribute `data-header-page` of their header names them: each
+ * page gets the same header, and only its items after « GitHub » change (M1, M2).
+ */
+export const HEADER_PAGES = {
+  home: 'home',
+  local: 'local',
+  computer: 'computer',
+  online: 'online',
+  code: 'code',
+  notFound: 'not-found',
+  api: 'api',
+};
+
+/** The items of the header that can follow the brand. */
+export const HEADER_ITEMS = {
+  presence: 'presence',
+  rules: 'rules',
+  github: 'github',
+  newGame: 'new-game',
+  cancel: 'cancel',
+  quit: 'quit',
+};
+
+/**
+ * The items of the header of each page, after the brand, in their order (M1): the presence pill
+ * of online games, « Règles », « GitHub », then the action of the page (M2). The online page shows
+ * « Annuler » on the invitation of the host and « Quitter » in the game, one at a time.
+ */
+export const HEADER_ITEMS_BY_PAGE = {
+  [HEADER_PAGES.home]: [HEADER_ITEMS.rules, HEADER_ITEMS.github],
+  [HEADER_PAGES.local]: [HEADER_ITEMS.rules, HEADER_ITEMS.github, HEADER_ITEMS.newGame],
+  [HEADER_PAGES.computer]: [HEADER_ITEMS.rules, HEADER_ITEMS.github, HEADER_ITEMS.newGame],
+  [HEADER_PAGES.online]: [
+    HEADER_ITEMS.presence, HEADER_ITEMS.rules, HEADER_ITEMS.github, HEADER_ITEMS.cancel,
+    HEADER_ITEMS.quit,
+  ],
+  [HEADER_PAGES.code]: [HEADER_ITEMS.rules, HEADER_ITEMS.github],
+  [HEADER_PAGES.notFound]: [HEADER_ITEMS.rules, HEADER_ITEMS.github],
+  [HEADER_PAGES.api]: [HEADER_ITEMS.rules, HEADER_ITEMS.github],
+};
+
+/** The selector of the header of a page, which `public/header.js` fills. */
+export const HEADER_SELECTOR = '[data-header-page]';
+
+/** The home page, which the brand of the header links to. */
+export const HOME_PAGE_PATH = '/';
+
+/** The name of the game, next to its logo in the header. */
+export const BRAND_NAME = 'Puissance 4';
+
+/** The repository of the game, which « GitHub » links to. */
+export const GITHUB_URL = 'https://github.com/AIssoufi/connect-four';
+
+/**
+ * The tokens of the logo: four disks in a square of 36 units, red and yellow in turns, without
+ * the markers of the tokens of the game (J2).
+ */
+export const LOGO_DISKS = [
+  { player: 'red', x: 10, y: 10 },
+  { player: 'yellow', x: 26, y: 10 },
+  { player: 'yellow', x: 10, y: 26 },
+  { player: 'red', x: 26, y: 26 },
+];
+
+/** The box of the logo, and the radius of each of its disks. */
+export const LOGO_VIEW_BOX = '0 0 36 36';
+export const LOGO_DISK_RADIUS = 7;
+
+/** The class names of the header. */
+export const HEADER_CLASS_NAMES = {
+  brand: 'brand',
+  logo: 'brand-logo',
+  logoDiskPrefix: 'logo-',
+  name: 'brand-name',
+  actions: 'header-actions',
+  ghostButton: 'button button-ghost header-button',
+  secondaryButton: 'button button-secondary header-button',
+  icon: 'icon',
+  smallIcon: 'icon icon-small',
+  label: 'button-label',
+  hiddenLabel: 'visually-hidden',
+  pill: 'connection-pill',
+  pillDot: 'connection-dot',
+  pillText: 'connection-text',
+};
+
+/**
+ * The icons of the header, drawn in a 24 px box: the paths of each and the width of their lines.
+ * The GitHub mark is the official one, filled rather than drawn with lines.
+ */
+export const HEADER_ICONS = {
+  help: {
+    paths: [
+      'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0',
+      'M9.5 9a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8',
+      'M12 17h.01',
+    ],
+    strokeWidth: 2,
+  },
+  github: {
+    paths: [
+      'M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12',
+    ],
+    isFilled: true,
+  },
+  refresh: {
+    paths: [
+      'M3 12a9 9 0 0 1 15.5-6.2L21 8',
+      'M21 3v5h-5',
+      'M21 12a9 9 0 0 1-15.5 6.2L3 16',
+      'M3 21v-5h5',
+    ],
+    strokeWidth: 2.2,
+  },
+  close: { paths: CLOSE_ICON_PATHS, strokeWidth: 2.2 },
+  exit: {
+    paths: ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'm16 17 5-5-5-5', 'M21 12H9'],
+    strokeWidth: 2,
+  },
+};
+
+/**
+ * The buttons and links of the header, by item: their element, look, icon and text, a text for
+ * screen readers alone after it, and their attributes. « Annuler » and « Quitter » start hidden:
+ * the online page shows the one of its view.
+ */
+export const HEADER_CONTROLS = {
+  [HEADER_ITEMS.rules]: {
+    tagName: 'button',
+    className: HEADER_CLASS_NAMES.ghostButton,
+    icon: HEADER_ICONS.help,
+    label: 'Règles',
+    hiddenLabel: ' du jeu',
+    attributes: { 'aria-haspopup': 'dialog', 'data-open-rules': '' },
+  },
+  [HEADER_ITEMS.github]: {
+    tagName: 'a',
+    className: HEADER_CLASS_NAMES.ghostButton,
+    icon: HEADER_ICONS.github,
+    label: 'GitHub',
+    hiddenLabel: ', code source du jeu',
+    attributes: { href: GITHUB_URL },
+  },
+  [HEADER_ITEMS.newGame]: {
+    tagName: 'button',
+    className: HEADER_CLASS_NAMES.secondaryButton,
+    icon: HEADER_ICONS.refresh,
+    isIconSmall: true,
+    label: 'Nouvelle partie',
+    attributes: { id: 'new-game' },
+  },
+  [HEADER_ITEMS.cancel]: {
+    tagName: 'a',
+    className: HEADER_CLASS_NAMES.secondaryButton,
+    icon: HEADER_ICONS.close,
+    isIconSmall: true,
+    label: 'Annuler',
+    attributes: { id: 'cancel-invite', href: HOME_PAGE_PATH, hidden: '' },
+  },
+  [HEADER_ITEMS.quit]: {
+    tagName: 'button',
+    className: HEADER_CLASS_NAMES.secondaryButton,
+    icon: HEADER_ICONS.exit,
+    isIconSmall: true,
+    label: 'Quitter',
+    attributes: {
+      id: 'leave-game', 'aria-haspopup': 'dialog', 'data-open-quit': '', hidden: '',
+    },
+  },
+};
+
+/** The presence pill of an online game, in the header, which `public/play.js` fills. */
+export const PRESENCE_PILL_ID = 'connection-pill';
+
+/**
+ * The board of the page not found (screen 26): empty, with yellow aiming at the fourth column,
+ * whose token would land at the bottom.
+ */
+export const NOT_FOUND_BOARD = {
+  rows: ['.......', '.......', '.......', '.......', '.......', '.......'],
+  player: 'yellow',
+  aimColumn: 3,
+  landingCell: { row: 5, column: 3 },
+};
+
+/** The box of the page not found that holds its board. */
+export const NOT_FOUND_VISUAL_SELECTOR = '.not-found-visual';

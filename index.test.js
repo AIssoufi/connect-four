@@ -56,12 +56,18 @@ const SWAGGER_UI_VERSION = JSON.parse(
 const SVG_ICON_LINK_PATTERN = /<link rel="icon" type="image\/svg\+xml" href="([^"]+)">/;
 /** The icon of the game page, which the API docs page shows too. */
 const GAME_ICON_ROUTE = '/favicon.svg';
-/** The repository of the game, which the GitHub button of the pages links to. */
-const REPOSITORY_URL = 'https://github.com/AIssoufi/connect-four';
-/** The name of the GitHub button for screen readers: its label, then what it links to. */
-const GITHUB_BUTTON_NAME = 'GitHub, code source du jeu';
-/** The pages with a GitHub button in their header: all but the page that joins by a code. */
-const GITHUB_BUTTON_ROUTES = ['/', '/local', '/computer', '/p/K7M2QX'];
+/**
+ * The pages and the name that each gives its header, which `public/header.js` fills: every page
+ * of the site, the API docs included. `public/header.test.js` checks what it fills in.
+ */
+const HEADER_PAGE_ROUTES = [
+  { route: '/', page: 'home' },
+  { route: '/local', page: 'local' },
+  { route: '/computer', page: 'computer' },
+  { route: '/code', page: 'code' },
+  { route: '/p/K7M2QX', page: 'online' },
+  { route: '/api/v1/', page: 'api' },
+];
 /** Every page of the site, the page of an online game included. */
 const PAGE_ROUTES = ['/', '/local', '/computer', '/code', '/p/K7M2QX'];
 /** The page of the API docs, which the home page links to. */
@@ -121,7 +127,7 @@ const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0
 const PNG_WIDTH_OFFSET = 16;
 const PNG_HEIGHT_OFFSET = 20;
 /** The stylesheets of the 404 page, which the assets of `public/` must serve. */
-const NOT_FOUND_PAGE_STYLESHEETS = ['/tokens.css', '/style.css', '/not-found.css'];
+const NOT_FOUND_PAGE_STYLESHEETS = ['/tokens.css', '/style.css', '/rules.css', '/not-found.css'];
 /** The API docs page, without and with its trailing slash: links resolve against either one. */
 const DOCS_PAGE_URLS = ['http://localhost/api/v1', 'http://localhost/api/v1/'];
 const GAME_NOT_FOUND = { status: NOT_FOUND_STATUS, body: { code: 'game_not_found', message: 'No game has this id.' } };
@@ -376,13 +382,15 @@ describe('the Worker', () => {
     expect(page).toContain(`<script type="module" src="${script}"></script>`);
   });
 
-  it.each(GITHUB_BUTTON_ROUTES)('links the GitHub button of %s to the code', async (route) => {
+  it.each(HEADER_PAGE_ROUTES)('gives $route the common header of $page', async ({ route, page }) => {
     const response = await harness.fetch(route);
     const { document } = new JSDOM(await response.text()).window;
-    const links = Array.from(document.querySelectorAll('a[href^="https://github.com/"]'));
+    const headers = Array.from(document.querySelectorAll('header'));
+    const headerScript = await harness.fetch('/header.js');
 
-    expect(links.map(({ href }) => href)).toEqual([REPOSITORY_URL]);
-    expect(links[0].textContent.replace(/\s+/g, ' ').trim()).toBe(GITHUB_BUTTON_NAME);
+    expect(headers.map(({ dataset }) => dataset.headerPage)).toEqual([page]);
+    expect(headers[0].className).toBe('site-header');
+    expect(headerScript.status).toBe(OK_STATUS);
   });
 
   it('links the home page to the API docs, which it serves', async () => {
@@ -677,10 +685,12 @@ describe('the Worker', () => {
 
     expect(response.status).toBe(NOT_FOUND_STATUS);
     expect(response.headers.get('Content-Type')).toBe('text/html; charset=utf-8');
-    expect(page).toContain('<a href="/">Retourner à l\'accueil</a>');
-    expect(page).toContain('<a href="/local">Jouer sur cet écran</a>');
+    expect(page).toContain('<h1 class="not-found-title">Page introuvable</h1>');
+    expect(page).toContain('<a class="button button-primary not-found-button" href="/">Retour à l’accueil</a>');
+    expect(page).toContain('<header class="site-header" data-header-page="not-found"></header>');
     NOT_FOUND_PAGE_STYLESHEETS.forEach((route) => expect(page).toContain(`href="${route}"`));
     stylesheets.forEach(({ status }) => expect(status).toBe(OK_STATUS));
+    expect((await harness.fetch('/not-found.js')).status).toBe(OK_STATUS);
   });
 
   describe('online games', () => {

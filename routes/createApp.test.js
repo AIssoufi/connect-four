@@ -136,12 +136,14 @@ describe('createApp', () => {
     expect(readSecurityHeaders(response)).toEqual(SECURITY_HEADERS);
     expect(page).toContain('<html lang="fr">');
     expect(page).toContain('<title>Page introuvable - Puissance 4</title>');
-    expect(page).toContain('<a href="/">Retourner à l\'accueil</a>');
-    expect(page).toContain('<a href="/local">Jouer sur cet écran</a>');
-    expect(page).toContain('<a href="/api/v1/">Lire la documentation de l\'API</a>');
+    expect(page).toContain('<header class="site-header" data-header-page="not-found"></header>');
+    expect(page).toContain('<p class="eyebrow">Erreur 404</p>');
+    expect(page).toContain('<h1 class="not-found-title">Page introuvable</h1>');
+    expect(page).toContain('<a class="button button-primary not-found-button" href="/">Retour à l’accueil</a>');
+    expect(page.match(/<a /g)).toHaveLength(1);
     expect(page).toContain('href="/style.css"');
     expect(page).toContain('href="/favicon.svg"');
-    expect(page).not.toContain('<script');
+    expect(page).toContain('<script type="module" src="/not-found.js"></script>');
     expect(page).not.toContain('\u2014');
   });
 

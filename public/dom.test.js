@@ -81,6 +81,22 @@ describe('createIcon', () => {
     expect(createIcon({ className: 'icon', paths: [], strokeWidth: 2.2 }).getAttribute('stroke-width'))
       .toBe('2.2');
   });
+
+  it('fills a mark, such as the one of GitHub, without lines', () => {
+    const iconElem = createIcon({ className: 'icon', paths: ['M0 0h24v24H0z'], isFilled: true });
+
+    expect(iconElem.getAttribute('fill')).toBe('currentColor');
+    expect(['stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin']
+      .filter((name) => iconElem.hasAttribute(name))).toEqual([]);
+    expect(iconElem.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('draws lines unless it is told to fill', () => {
+    const iconElem = createIcon({ className: 'icon', paths: [], isFilled: false });
+
+    expect(iconElem.getAttribute('fill')).toBe('none');
+    expect(iconElem.getAttribute('stroke')).toBe('currentColor');
+  });
 });
 
 describe('setPlayerClass', () => {

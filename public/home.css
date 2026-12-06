@@ -167,14 +167,9 @@
   text-decoration: underline;
 }
 
-/* « Première fois ? Voir comment jouer », a button that opens the rules, drawn as a link. */
+/* « Documentation de l’API », a link of the second rank. */
 .home-link-secondary {
-  padding: 0;
-  border: 0;
-  background: none;
   color: var(--color-text-secondary);
-  font-family: inherit;
-  cursor: pointer;
 }
 
 .home-link-secondary:hover {

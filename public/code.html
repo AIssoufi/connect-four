@@ -22,27 +22,19 @@
   <link rel="preload" href="/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" type="text/css" href="/tokens.css">
   <link rel="stylesheet" type="text/css" href="/style.css">
+  <link rel="stylesheet" type="text/css" href="/rules.css">
   <link rel="stylesheet" type="text/css" href="/code.css">
 </head>
 
 <body>
   <svg class="icon-sprite" aria-hidden="true" focusable="false">
-    <symbol id="icon-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M19 12H5"/>
-      <path d="m11 18-6-6 6-6"/>
-    </symbol>
     <symbol id="icon-paste" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <rect x="8" y="4" width="12" height="16" rx="2"/>
       <path d="M4 8v10a2 2 0 0 0 2 2h8"/>
     </symbol>
   </svg>
 
-  <header class="code-header">
-    <a class="button button-secondary back-button" href="/" aria-label="Retour à l’accueil">
-      <svg class="icon icon-small" aria-hidden="true" focusable="false"><use href="#icon-arrow-left"/></svg>
-    </a>
-    <p class="code-header-title">Rejoindre une partie</p>
-  </header>
+  <header class="site-header" data-header-page="code"></header>
 
   <noscript>
     <p class="banner banner-warning noscript-banner">
@@ -53,6 +45,7 @@
   <main class="code-screen">
     <form id="code-form" class="code-form" novalidate>
       <div class="code-intro">
+        <p class="eyebrow">Rejoindre une partie</p>
         <h1 id="code-title" class="code-title">Saisis le code</h1>
         <p id="code-help" class="code-lead">Les 6 caractères que ton adversaire t’a donnés, sans te soucier des majuscules.</p>
       </div>

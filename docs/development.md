@@ -38,11 +38,10 @@ With a mouse or the keyboard, the token of the player to play shows over the col
 and a dashed ring marks the cell where it would land. The tokens fall into their cell, and the
 four winning tokens light up one after the other, unless the system asks for reduced motion.
 
-« Règles » in the header of the game, or « Première fois ? Voir comment jouer » on the home page,
-opens the rules: three steps, each drawn on a small board, with the keys of the game. A phone
-shows them one at a time in a sheet at the bottom of the screen, with « Passer » and « Suivant ».
-« Fermer », Escape, « C’est parti » or a click beside the dialog closes it, and the focus goes
-back to the control that opened it.
+« Règles », in the header of every page, opens the rules: three steps, each drawn on a small
+board, with the keys of the game. A phone shows them one at a time in a sheet at the bottom of
+the screen, with « Passer » and « Suivant ». « Fermer », Escape, « C’est parti » or a click beside
+the dialog closes it, and the focus goes back to the control that opened it.
 
 The page can also be played on a phone, with the keyboard alone and with a screen reader:
 
@@ -89,10 +88,11 @@ game.
   « Proposer une revanche » sends the offer, which « Annuler » takes back; the other player
   reads it with « Accepter » and « Non merci ». The next round plays on the same code, colors
   swapped, so the player who played yellow plays red and starts, and the score stays.
-- « Quitter la partie » in the header asks first, in a dialog or a bottom sheet on a phone.
-  « Quitter » leads home, and the other player wins the round by forfeit, which the score
-  counts: their page says so, and offers « Nouvelle partie à distance ». The game then takes no
-  more moves, and the key of the player who quit no longer opens it.
+- « Quitter » in the header asks first, in a dialog or a bottom sheet on a phone. « Quitter »
+  in it leads home, and the other player wins the round by forfeit, which the score counts:
+  their page says so, and offers « Nouvelle partie à distance ». The game then takes no more
+  moves, and the key of the player who quit no longer opens it. Once the round is over,
+  « Quitter » in the header leads home without asking.
 - « Règles » in the header opens the rules, as in the local game.
 - The keyboard and screen readers play as in the local game, and screen readers announce each
   step of the rematch.
@@ -174,10 +174,18 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   their rules from `public/utils.js` and the winning cells from `public/winning-cells.js`, write
   their texts with `public/texts.js` from the copy of `public/constants.js`, and change a text,
   or build an element or an icon, with `public/dom.js`.
-- The local game and the home page build the rules dialog with `public/rules-dialog.js`, from
-  the copy and the steps of `public/constants.js`, the first time that a control with
-  `data-open-rules` opens it. `public/board-picture.js` draws the board of each step with the
-  classes of the board of the game, and `public/rules.css` styles the dialog
+- Every page, the page not found and the API docs included, names its header with
+  `data-header-page`, and its script fills it with `public/header.js`: the logo and the name, a
+  link to the home page, then the items of the page from `HEADER_ITEMS_BY_PAGE` of
+  `public/constants.js`, the presence pill of an online game, « Règles », « GitHub » and the
+  action of the page
+  ([decision 0022](decisions/0022-build-the-header-of-every-page-from-one-module.md)).
+  The page not found loads `public/not-found.js`, which also draws its board, and the API docs
+  `public/api-docs.js`; `public/api-docs.css` gives Swagger UI the colors of the game.
+- `public/header.js` lets « Règles » build the rules dialog with `public/rules-dialog.js`, from
+  the copy and the steps of `public/constants.js`, the first time that it opens it.
+  `public/board-picture.js` draws the board of each step with the classes of the board of the
+  game, and `public/rules.css` styles the dialog
   ([decision 0015](decisions/0015-build-the-rules-dialog-from-one-module.md)).
 - The Worker answers `/online/new` and `/p/{code}` with `public/play.html`, which it fetches from
   the files through the `ASSETS` binding (`worker/playPage.js`), so the page keeps their headers.
@@ -263,8 +271,11 @@ does not take yet: each one says when to remove it.
 - the rules dialog and the boards of its steps (`public/rules-dialog.test.js`,
   `public/board-picture.test.js`), in a jsdom document, with and without the modal dialogs of a
   browser;
+- the header of every page (`public/header.test.js`): it reads every HTML page of `public/` and
+  the page not found, and fails on a page without the common header, or whose header shows its
+  items in another order than `docs/design/README.md` gives;
 - the page scripts (`public/main.test.js`, `public/play.test.js`, `public/home.test.js`,
-  `public/code.test.js`), each run on the elements of its page in a
+  `public/code.test.js`, `public/not-found.test.js`), each run on the elements of its page in a
   [jsdom](https://github.com/jsdom/jsdom) document with a fake `fetch`;
 - the whole Worker (`index.test.js`), run in the local Workers runtime by `createTestHarness` of
   Wrangler, with its files and its Durable Objects: two WebSocket clients play an online game to

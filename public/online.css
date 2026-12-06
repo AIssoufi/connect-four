@@ -679,13 +679,8 @@
  * The end of a round (screens 12 and 16): a trophy for the winner, the score, then « Retour à
  * l’accueil » and « Proposer une revanche », or the offer of the opponent. The actions take the
  * place of « Rejouer » in the grid of the game: at the bottom of a narrow screen, under the status
- * of a wider one.
+ * of a wider one. « Quitter » stays in the header, and leads home without the confirmation.
  */
-[data-state="won"] #leave-game,
-[data-state="draw"] #leave-game {
-  display: none;
-}
-
 .status-trophy {
   display: none;
   width: 28px;
@@ -876,7 +871,7 @@
 }
 
 /*
- * Quitting a game (screens 17 and 18). « Quitter la partie » asks first, in a dialog that becomes
+ * Quitting a game (screens 17 and 18). « Quitter » asks first, in a dialog that becomes
  * a bottom sheet on a narrow screen, whose « Quitter » takes the danger tone. The player whose
  * opponent quit reads it under an icon in their color, with « Nouvelle partie à distance » in
  * place of the rematch, and the board keeps its tokens bright: no line won.
