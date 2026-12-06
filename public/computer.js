@@ -9,7 +9,7 @@ import {
 import { startComputerSetup } from './computer-setup.js';
 import {
   describeComputerGameMove, getComputerCardTexts, getComputerEyebrow, getComputerMoveText,
-  getComputerScoreTexts, getComputerStatusText, getComputerTouchAimHint, getReplayText,
+  getComputerScoreTexts, getComputerStatusText, getComputerTouchAimHint,
 } from './computer-texts.js';
 import { getDropDurationMs } from './computer-timing.js';
 import {
@@ -249,9 +249,6 @@ const updateGame = (game) => {
   });
   countResult(game);
   showScore();
-  setText({
-    selector: COMPUTER_SELECTORS.replayLabel, text: getReplayText({ game, you: colors.you }),
-  });
   showThinking();
   showAim();
   showTouchHint();

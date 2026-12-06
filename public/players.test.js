@@ -78,7 +78,7 @@ describe('renderPlayerCards', () => {
     });
 
     expect(readCard('red')).toMatchObject({
-      label: 'Joueur rouge, gagnant', classes: [PLAYER_CARD_CLASS_NAMES.winner], pill: 'Gagnant',
+      label: 'Joueur rouge, victoire', classes: [PLAYER_CARD_CLASS_NAMES.winner], pill: 'Victoire',
     });
     expect(readCard('yellow')).toMatchObject({ classes: [], pill: '' });
   });

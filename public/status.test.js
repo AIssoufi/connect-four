@@ -180,7 +180,7 @@ describe('renderStatus, the last move for screen readers', () => {
 
     renderStatus({ game: PLAYING_GAME });
 
-    expect(getText(SELECTORS.lastMove)).toBe('Rouge a joué colonne 1, ligne 2.');
+    expect(getText(SELECTORS.lastMove)).toBe('Rouge a joué en colonne 1, ligne 2.');
     expect(getText(SELECTORS.status)).toBe('Au tour de jaune');
   });
 
@@ -190,7 +190,7 @@ describe('renderStatus, the last move for screen readers', () => {
 
     renderStatus({ game: AFTER_YELLOW });
 
-    expect(getText(SELECTORS.lastMove)).toBe('Jaune a joué colonne 2, ligne 2.');
+    expect(getText(SELECTORS.lastMove)).toBe('Jaune a joué en colonne 2, ligne 2.');
     expect(getText(SELECTORS.status)).toBe('Au tour de rouge');
   });
 
@@ -199,7 +199,7 @@ describe('renderStatus, the last move for screen readers', () => {
 
     renderStatus({ game: WON_GAME });
 
-    expect(getText(SELECTORS.lastMove)).toBe('Rouge a joué colonne 1, ligne 1.');
+    expect(getText(SELECTORS.lastMove)).toBe('Rouge a joué en colonne 1, ligne 1.');
     expect(getText(SELECTORS.status)).toBe('Rouge a gagné');
   });
 
@@ -210,7 +210,7 @@ describe('renderStatus, the last move for screen readers', () => {
       game: { ...AFTER_YELLOW, state: 'draw', board: [['yellow', 'red'], ['red', 'yellow']] },
     });
 
-    expect(getText(SELECTORS.lastMove)).toBe('Jaune a joué colonne 1, ligne 1.');
+    expect(getText(SELECTORS.lastMove)).toBe('Jaune a joué en colonne 1, ligne 1.');
     expect(getText(SELECTORS.detail)).toBe(DRAW_DETAIL_TEXT);
   });
 
@@ -223,7 +223,7 @@ describe('renderStatus, the last move for screen readers', () => {
     await flushObservers();
 
     expect(records).toEqual([]);
-    expect(getText(SELECTORS.lastMove)).toBe('Rouge a joué colonne 1, ligne 2.');
+    expect(getText(SELECTORS.lastMove)).toBe('Rouge a joué en colonne 1, ligne 2.');
     expect(getText(SELECTORS.status)).toBe('Karim est parti');
   });
 
@@ -273,7 +273,7 @@ describe('renderStatus, the last move for screen readers', () => {
 
     renderStatus({ game: { ...PLAYING_GAME, board: [[0, 0], [0, 'red']] } });
 
-    expect(getText(SELECTORS.lastMove)).toBe('Rouge a joué colonne 2, ligne 2.');
+    expect(getText(SELECTORS.lastMove)).toBe('Rouge a joué en colonne 2, ligne 2.');
   });
 
   it('does not fail on a page without the line of the last move', () => {

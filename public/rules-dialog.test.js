@@ -151,7 +151,8 @@ describe('the rules dialog, in a browser with modal dialogs', () => {
     const keysElem = getDialog().querySelector('.rules-keys');
     expect([...keysElem.querySelectorAll('kbd')].map((kbdElem) => kbdElem.textContent))
       .toEqual(['←', '→', 'Entrée']);
-    expect(keysElem.textContent).toContain(RULES_TEXTS.keysIntro);
+    expect(keysElem.textContent).toBe('←→choisir une colonne ·Entréejouer');
+    expect(keysElem.textContent).not.toContain('Au clavier');
   });
 
   it('labels « Fermer », whose cross is hidden from screen readers', async () => {

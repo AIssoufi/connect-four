@@ -194,19 +194,6 @@ export const getComputerCardTexts = ({ you, level }) => ({
 };
 
 /**
- * Writes the button that starts the next game: a revenge after a loss.
- * @param {object} params
- * @param {object} [params.game] - The game status that the API returned.
- * @param {string} params.you - The color of the player.
- * @returns {string} « Prendre ma revanche » once the computer won, « Rejouer » otherwise.
- */
-export const getReplayText = ({ game, you }) => {
-  const hasComputerWon = game?.state === GAME_STATES.won
-    && getPlayerColorName(game.winner) !== null && game.winner !== you;
-  return hasComputerWon ? COMPUTER_GAME_TEXTS.revenge : COMPUTER_GAME_TEXTS.replay;
-};
-
-/**
  * Writes the score pill of the session, the player first.
  * @param {object} params
  * @param {{ you: number, computer: number }} params.score - The games won by each side.

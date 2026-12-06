@@ -176,7 +176,7 @@ export const TURN_TEXT = 'Au tour de {color}';
  * `{color}` is the name of the player's color, capitalized, `{column}` and `{row}` the numbers of
  * the cell, from 1 for the left column and the top row.
  */
-export const MOVE_TEXT = '{color} a joué colonne {column}, ligne {row}.';
+export const MOVE_TEXT = '{color} a joué en colonne {column}, ligne {row}.';
 
 /** The text that says who won: `{color}` is the capitalized name of the winner's color. */
 export const WIN_TEXT = '{color} a gagné';
@@ -243,7 +243,7 @@ export const SHORT_TOKENS_LEFT_TEXTS = {
 export const TURN_PILL_TEXT = 'À toi';
 
 /** The pill of the card of the winner. */
-export const WINNER_PILL_TEXT = 'Gagnant';
+export const WINNER_PILL_TEXT = 'Victoire';
 
 /** The line of a player chip that has a pill: `{pill}`, then `{tokens}` from the short texts. */
 export const CHIP_LINE_TEXT = '{pill} · {tokens}';
@@ -255,7 +255,7 @@ export const PLAYER_CARD_LABEL = 'Joueur {color}';
 export const PLAYER_CARD_TURN_LABEL = 'Joueur {color}, à son tour';
 
 /** The name of the card of the winner. */
-export const PLAYER_CARD_WINNER_LABEL = 'Joueur {color}, gagnant';
+export const PLAYER_CARD_WINNER_LABEL = 'Joueur {color}, victoire';
 
 /** The language of the page, which joins the lists of its texts, such as `a, b et c`. */
 export const PAGE_LOCALE = 'fr';
@@ -288,22 +288,22 @@ export const DRAW_TEXT = 'Match nul';
 export const DRAW_DETAIL_TEXT = 'Le plateau est plein, personne n’a aligné quatre jetons.';
 
 /** The message shown when a player picks a column once the game is over. */
-export const GAME_OVER_MESSAGE = 'La partie est terminée\u00a0: lancez une nouvelle partie.';
+export const GAME_OVER_MESSAGE = 'La partie est terminée\u00a0: lance une nouvelle partie.';
 
 /** The message shown when the server refuses a move without a code that the page knows. */
-export const MOVE_REFUSED_MESSAGE = 'Coup refusé par le serveur\u00a0: rechargez la page.';
+export const MOVE_REFUSED_MESSAGE = 'Coup refusé par le serveur\u00a0: recharge la page.';
 
 /** The message shown when the game no longer exists on the server. */
-export const GAME_NOT_FOUND_MESSAGE = 'Cette partie n’existe plus\u00a0: lancez une nouvelle partie.';
+export const GAME_NOT_FOUND_MESSAGE = 'Cette partie n’existe plus\u00a0: lance une nouvelle partie.';
 
 /** The message shown when this address started too many games. */
-export const TOO_MANY_STARTS_MESSAGE = 'Trop de parties lancées depuis cette adresse\u00a0: réessayez dans une minute.';
+export const TOO_MANY_STARTS_MESSAGE = 'Trop de parties lancées depuis cette adresse\u00a0: réessaie dans une minute.';
 
 /** The message shown when the server fails, or answers what the page cannot read. */
-export const SERVER_ERROR_MESSAGE = 'Erreur du serveur\u00a0: réessayez.';
+export const SERVER_ERROR_MESSAGE = 'Erreur du serveur\u00a0: réessaie.';
 
 /** The message shown when the server cannot be reached. */
-export const CONNECTION_ERROR_MESSAGE = 'Connexion au serveur impossible\u00a0: réessayez.';
+export const CONNECTION_ERROR_MESSAGE = 'Connexion au serveur impossible\u00a0: réessaie.';
 
 /** The message shown when the server finds a column full that the page still shows free. */
 export const SERVER_FULL_COLUMN_MESSAGE = 'Cette colonne est pleine.';
@@ -312,43 +312,43 @@ export const SERVER_FULL_COLUMN_MESSAGE = 'Cette colonne est pleine.';
 export const NOT_YOUR_TURN_MESSAGE = 'Ce n’est pas le tour de ce joueur.';
 
 /** The message shown when the player of the move has no token left. */
-export const NO_TOKEN_LEFT_MESSAGE = 'Ce joueur n’a plus de jeton\u00a0: lancez une nouvelle partie.';
+export const NO_TOKEN_LEFT_MESSAGE = 'Ce joueur n’a plus de jeton\u00a0: lance une nouvelle partie.';
 
 /** The message shown when the server cannot read the move that the page sent. */
-export const INVALID_MOVE_MESSAGE = 'Coup illisible pour le serveur\u00a0: rechargez la page.';
+export const INVALID_MOVE_MESSAGE = 'Coup illisible pour le serveur\u00a0: recharge la page.';
 
 /** The message shown when the server knows neither of the two colors of the move. */
-export const INVALID_PLAYER_MESSAGE = 'Joueur inconnu du serveur\u00a0: rechargez la page.';
+export const INVALID_PLAYER_MESSAGE = 'Joueur inconnu du serveur\u00a0: recharge la page.';
 
 /** The message shown when the column of the move is not on the board. */
-export const INVALID_COLUMN_MESSAGE = 'Cette colonne n’existe pas\u00a0: rechargez la page.';
+export const INVALID_COLUMN_MESSAGE = 'Cette colonne n’existe pas\u00a0: recharge la page.';
 
 /** The message shown when the server cannot read the request for a reason other than its move. */
-export const INVALID_REQUEST_MESSAGE = 'Requête illisible pour le serveur\u00a0: rechargez la page.';
+export const INVALID_REQUEST_MESSAGE = 'Requête illisible pour le serveur\u00a0: recharge la page.';
 
 /** The message shown when the request is too large for the server. */
-export const BODY_TOO_LARGE_MESSAGE = 'Requête trop volumineuse pour le serveur\u00a0: rechargez la page.';
+export const BODY_TOO_LARGE_MESSAGE = 'Requête trop volumineuse pour le serveur\u00a0: recharge la page.';
 
 /** The message shown when the server does not accept the format of the request. */
-export const UNSUPPORTED_FORMAT_MESSAGE = 'Format de requête refusé par le serveur\u00a0: rechargez la page.';
+export const UNSUPPORTED_FORMAT_MESSAGE = 'Format de requête refusé par le serveur\u00a0: recharge la page.';
 
 /** The message shown when the page calls an address or a method that the API does not serve. */
-export const UNKNOWN_ROUTE_MESSAGE = 'Adresse inconnue du serveur\u00a0: rechargez la page.';
+export const UNKNOWN_ROUTE_MESSAGE = 'Adresse inconnue du serveur\u00a0: recharge la page.';
 
 /** The message shown when both seats of the online game are taken. */
-export const GAME_FULL_MESSAGE = 'Cette partie a déjà deux joueurs\u00a0: demandez un nouveau code.';
+export const GAME_FULL_MESSAGE = 'Cette partie a déjà deux joueurs\u00a0: demande un nouveau code.';
 
 /** The message shown when the server refuses the nickname. */
-export const INVALID_NICKNAME_MESSAGE = 'Pseudo refusé\u00a0: choisissez-en un de 1 à 20 caractères.';
+export const INVALID_NICKNAME_MESSAGE = 'Pseudo refusé\u00a0: choisis-en un de 1 à 20 caractères.';
 
 /** The message shown when the live connection of an online game cannot open. */
-export const UPGRADE_REQUIRED_MESSAGE = 'Connexion en direct impossible\u00a0: rechargez la page.';
+export const UPGRADE_REQUIRED_MESSAGE = 'Connexion en direct impossible\u00a0: recharge la page.';
 
 /** The message shown when a move of the host reaches the server before the guest joins. */
 export const WAITING_FOR_OPPONENT_MESSAGE = 'Ton adversaire n’est pas encore arrivé.';
 
 /** The message shown when the server cannot read a message of the live connection. */
-export const INVALID_LIVE_MESSAGE_MESSAGE = 'Message refusé par le serveur\u00a0: rechargez la page.';
+export const INVALID_LIVE_MESSAGE_MESSAGE = 'Message refusé par le serveur\u00a0: recharge la page.';
 
 /** The message shown when a rematch reaches the server before the end of the round. */
 export const ROUND_NOT_OVER_MESSAGE = 'La manche n’est pas finie\u00a0: la revanche attendra.';
@@ -496,13 +496,12 @@ export const RULES_OPENER_SELECTOR = '[data-open-rules]';
 
 /** The French copy of the rules dialog. `{step}` and `{count}` number the step shown. */
 export const RULES_TEXTS = {
-  title: 'Comment jouer',
-  goal: 'Le but\u00a0: être le premier à aligner quatre jetons de sa couleur.',
+  title: 'Règles du jeu',
+  goal: 'Le but\u00a0: aligner quatre jetons de ta couleur avant ton adversaire.',
   close: 'Fermer',
-  keysIntro: 'Au clavier\u00a0:',
   previousKey: '←',
   nextKey: '→',
-  chooseKeys: 'choisir,',
+  chooseKeys: 'choisir une colonne ·',
   playKey: 'Entrée',
   play: 'jouer',
   skip: 'Passer',
@@ -548,7 +547,7 @@ export const RULES_STEPS = [
   },
   {
     title: 'Aligne-en quatre',
-    text: 'À l’horizontale, à la verticale ou en diagonale. Le premier qui y arrive gagne.',
+    text: 'À l’horizontale, à la verticale ou en diagonale. La partie revient à qui en aligne quatre en premier.',
     picture: {
       rows: ['.......', '.......', '.......', '.......', '..YY...', '.RRRRY.'],
       winningCells: [

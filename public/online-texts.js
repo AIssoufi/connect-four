@@ -5,10 +5,11 @@ import {
   CONNECTING_TEXT, END_REASONS, FORFEIT_EYEBROW_TEXT, FORFEIT_LOSS_DETAIL_TEXT,
   FORFEIT_WIN_DETAIL_TEXT, INVITE_CODE_LABEL, INVITED_BY_TEXT, INVITED_TEXT, JOIN_DETAIL_BY_TEXT,
   JOIN_DETAIL_TEXT, LABEL_PART_SEPARATOR, LIVE_PILL_TEXT, LIVE_STATUSES, LIVE_WITH_TEXT,
-  ONLINE_CARD_LABEL_PARTS, OPPONENT_AIM_TEXT, OPPONENT_LEFT_TITLE, OPPONENT_MOVE_LINE_TEXT,
-  OPPONENT_OFFLINE_CHIP_TEXT, OFFER_REMATCH_TEXT, OPPONENT_OFFLINE_PILL_TEXT, OPPONENT_QUIT_TEXT,
-  OPPONENT_THINKING_TEXT, PLAY_PATH_PREFIX, PLAYER_MOVE_TEXT, PLAYER_WON_TEXT, PRESENCE_TEXTS,
-  QUIT_DIALOG_TEXT, RECONNECTING_TEXT, REMATCH_DECLINED_MESSAGE,
+  ONLINE_CARD_LABEL_PARTS, OPPONENT_AIM_TEXT, OPPONENT_LEFT_TEXT, OPPONENT_LEFT_TITLE,
+  OPPONENT_MOVE_LINE_TEXT, OPPONENT_OFFLINE_CHIP_TEXT, OFFER_REMATCH_TEXT,
+  OPPONENT_OFFLINE_PILL_TEXT, OPPONENT_QUIT_TEXT, OPPONENT_THINKING_TEXT, PLAY_PATH_PREFIX,
+  PLAYER_MOVE_TEXT, PLAYER_WON_TEXT, PRESENCE_TEXTS, QUIT_DIALOG_TEXT, RECONNECTING_TEXT,
+  REMATCH_DECLINED_MESSAGE,
   REMATCH_NOTE_THEY_START, REMATCH_NOTE_YOU_START, REMATCH_OFFER_THEY_START, REMATCH_OFFER_TITLE,
   REMATCH_OFFER_YOU_START, ROUND_RESULTS, SCORE_LABEL, SCORE_TEXT, SEATS, THEIR_TURN_PILL_TEXT,
   TOUCH_AIM_HINT, WAITING_FOR_PLAYER_TEXT, WAITING_FOR_REMATCH_TEXT, YOU_QUIT_TEXT, YOU_WON_TEXT,
@@ -244,7 +245,7 @@ export const getConnectionTexts = ({ status, you, players }) => {
   const values = { name: getSeatName({ players, seat: opponentSeat }) };
   if (!isSeatOnline({ players, seat: opponentSeat })) {
     return {
-      pill: OPPONENT_OFFLINE_PILL_TEXT,
+      pill: fillText({ template: OPPONENT_OFFLINE_PILL_TEXT, values }),
       chip: fillText({ template: OPPONENT_OFFLINE_CHIP_TEXT, values }),
       isWarning: true,
     };
@@ -331,16 +332,20 @@ export const getJoinTexts = (players) => {
 };
 
 /**
- * Writes the title of the dialog shown while the opponent is offline.
+ * Writes the title and the text of the dialog shown while the opponent is offline (screen 13).
  * @param {object} params
  * @param {object} [params.players] - The players of the game.
  * @param {string} params.seat - The seat of the opponent.
- * @returns {string} The title, such as `Karim s’est déconnecté`.
+ * @returns {{ title: string, text: string }} The texts, such as the title `Karim a perdu la
+ *   connexion`.
  */
-export const getOpponentLeftTitle = ({ players, seat }) => fillText({
-  template: OPPONENT_LEFT_TITLE,
-  values: { name: getSeatName({ players, seat }) },
-});
+export const getOpponentLeftTexts = ({ players, seat }) => {
+  const values = { name: getSeatName({ players, seat }) };
+  return {
+    title: fillText({ template: OPPONENT_LEFT_TITLE, values }),
+    text: fillText({ template: OPPONENT_LEFT_TEXT, values }),
+  };
+};
 
 /**
  * Builds the link of an online game, which the host sends to the guest.

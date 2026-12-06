@@ -148,7 +148,7 @@ describe('the setup dialog', () => {
 
     expect(getChecked('level')).toBe('medium');
     expect(getChecked('first')).toBe('me');
-    expect(getNote()).toBe('Celui qui commence joue les rouges. Tu joueras les rouges.');
+    expect(getNote()).toBe('Qui commence joue les rouges. Tu joueras les rouges.');
   });
 
   it('checks the last setup chosen', () => {
@@ -163,9 +163,9 @@ describe('the setup dialog', () => {
   });
 
   it.each([
-    ['computer', 'Celui qui commence joue les rouges. Tu joueras les jaunes.'],
-    ['random', 'Celui qui commence joue les rouges. Les couleurs seront tirées au sort.'],
-    ['me', 'Celui qui commence joue les rouges. Tu joueras les rouges.'],
+    ['computer', 'Qui commence joue les rouges. Tu joueras les jaunes.'],
+    ['random', 'Qui commence joue les rouges. Les couleurs seront tirées au sort.'],
+    ['me', 'Qui commence joue les rouges. Tu joueras les rouges.'],
   ])('follows the choice %s in the line under « Qui commence ? »', (first, note) => {
     openWith();
     check({ name: 'first', value: first });

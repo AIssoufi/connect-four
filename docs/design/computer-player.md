@@ -62,8 +62,7 @@ The Content-Security-Policy needs `worker-src 'self'` for the Web Worker, writte
   `me`, `computer` or `random`. The setup of screen 21 opens this address; a reload keeps the
   settings and starts a new game.
 - **Who starts**: « Moi », « L'ordinateur » or « Au hasard ». The one who starts plays red, as in
-  every game. « Prendre ma revanche » and « Rejouer » keep the same choice; « Au hasard » draws
-  again.
+  every game. « Rejouer » keeps the same choice; « Au hasard » draws again.
 - **Timing**: the computer's token drops no sooner than 500 ms after the player's token has
   landed. Without that pause, the computer seems to play before the player saw their own move.
 - **Last move**: the page outlines the computer's last token and says its column in a line under
@@ -76,8 +75,7 @@ The Content-Security-Policy needs `worker-src 'self'` for the Web Worker, writte
 - **Score**: per level, in `sessionStorage`. Its pill shows from the first game that ends in the
   session at that level, then stays through the next games.
 - **Changer de niveau**: opens the setup of screen 21 from the page, as a link under the board
-  while a game is played, and as a button beside « Rejouer » or « Prendre ma revanche » once it
-  ends.
+  while a game is played, and as a button beside « Rejouer » once it ends.
 
 ## Tests
 
@@ -121,14 +119,13 @@ where the documents moved on since 2026-12-05.
   `localStorage` (« Moyen » and « Moi » the first time), as a dialog on desktop and a bottom sheet
   on mobile; the line under « Qui commence ? » follows the choice (« Tu joueras les rouges. »,
   « Tu joueras les jaunes. », « Les couleurs seront tirées au sort. »); the 500 ms pause; the end
-  texts « Tu as gagné », « L'ordinateur a gagné », « Match nul », with « Prendre ma revanche »
-  after a loss and « Rejouer » otherwise; the score of the session per level in
-  `sessionStorage`.
+  texts « Tu as gagné », « L’ordinateur a gagné », « Match nul », then « Rejouer », after a loss
+  too (T6); the score of the session per level in `sessionStorage`.
 
 **Home page (07)**: the pill becomes « Nouveau : à distance et contre l'ordinateur », which T14
-removed on 2026-12-06, the lead text « Jouez contre l'ordinateur, à deux sur le même écran, ou
-envoyez un lien à un ami. », and the mode list takes the place of the two cards, in this order:
-« À distance », « Contre l'ordinateur », « Sur cet écran ».
+removed on 2026-12-06, the lead text « Envoie un lien à un ami, joue contre l’ordinateur, ou à
+deux sur le même écran. » (T1, T13), and the mode list takes the place of the two cards, in this
+order: « À distance », « Contre l’ordinateur », « Sur cet écran ».
 
 **`docs/design/online-play.md`**: a row in the table of pages, `/computer`, `public/computer.html`,
 screens 22 to 24.

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   describeComputerGameMove, getComputerCardTexts, getComputerEyebrow, getComputerMoveText,
   getComputerScoreTexts, getComputerStatusText, getComputerTouchAimHint, getLevelName,
-  getReplayText,
 } from './computer-texts.js';
 
 /** A board of 2 rows and 3 columns where red played the first column and yellow the second. */
@@ -83,14 +82,14 @@ describe('describeComputerGameMove', () => {
     const describeMove = describeComputerGameMove('red');
 
     expect(describeMove({ board: BOARD, rowIndex: 1, columnIndex: 0 }))
-      .toBe('Tu as joué colonne 1, ligne 2.');
+      .toBe('Tu as joué en colonne 1, ligne 2.');
   });
 
   it('writes the move of the computer', () => {
     const describeMove = describeComputerGameMove('red');
 
     expect(describeMove({ board: BOARD, rowIndex: 1, columnIndex: 1 }))
-      .toBe('L’ordinateur a joué colonne 2, ligne 2.');
+      .toBe('L’ordinateur a joué en colonne 2, ligne 2.');
   });
 
   it.each([
@@ -159,11 +158,11 @@ describe('getComputerCardTexts', () => {
   });
 
   it.each([
-    ['red', 'Toi, rouge, gagnant'],
-    ['yellow', 'Ordinateur, jaune, niveau moyen, gagnant'],
+    ['red', 'Toi, rouge, victoire'],
+    ['yellow', 'Ordinateur, jaune, niveau moyen, victoire'],
   ])('writes the card of the winner %s', (player, label) => {
     expect(getTexts({ player, tokensLeft: 15, isWinner: true })).toMatchObject({
-      label, pill: 'Gagnant', chipLine: 'Gagnant · 15 jetons',
+      label, pill: 'Victoire', chipLine: 'Victoire · 15 jetons',
     });
   });
 
@@ -177,22 +176,6 @@ describe('getComputerCardTexts', () => {
     expect(getTexts({ player, tokensLeft: 21 })).toEqual({
       name: '', label: '', pill: '', tokens: '', chipLine: '', isComputer: false,
     });
-  });
-});
-
-describe('getReplayText', () => {
-  it('offers a revenge once the computer won', () => {
-    expect(getReplayText({ game: YELLOW_WON_GAME, you: 'red' })).toBe('Prendre ma revanche');
-  });
-
-  it.each([
-    ['a win of the player', YELLOW_WON_GAME, 'yellow'],
-    ['a draw', DRAW_GAME, 'red'],
-    ['a game played', PLAYING_GAME, 'red'],
-    ['no game', undefined, 'red'],
-    ['an unknown winner', { ...YELLOW_WON_GAME, winner: 'green' }, 'red'],
-  ])('offers to play again after %s', (name, game, you) => {
-    expect(getReplayText({ game, you })).toBe('Rejouer');
   });
 });
 

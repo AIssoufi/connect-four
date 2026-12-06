@@ -307,7 +307,7 @@ html:has(.rules-dialog[open]) {
   }
 }
 
-/* Wide screens: the three steps side by side, each numbered, with the keys and « C'est parti ». */
+/* Wide screens: the three steps side by side, each numbered, with the keys and « C’est parti ». */
 @media (min-width: 960px) {
   .rules-dialog {
     max-width: 1000px;

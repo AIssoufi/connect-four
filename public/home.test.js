@@ -119,7 +119,7 @@ describe('the nickname of the home page', () => {
 describe('the modes of the home page', () => {
   /** The three ways to play, in their order: their title, their line and where they lead. */
   const MODES = [
-    { title: 'À distance', text: 'Envoie un lien, ton adversaire joue de chez lui.', href: '/online/new' },
+    { title: 'À distance', text: 'Envoie un lien, ton adversaire joue de son côté.', href: '/online/new' },
     { title: 'Contre l’ordinateur', text: 'Trois niveaux, du débutant au coriace.', href: '/computer' },
     { title: 'Sur cet écran', text: 'Deux joueurs, un seul appareil, chacun son tour.', href: '/local' },
   ];

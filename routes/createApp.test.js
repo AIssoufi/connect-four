@@ -135,7 +135,7 @@ describe('createApp', () => {
     expect(readPageHeaders(response)).toEqual(PAGE_HEADERS);
     expect(readSecurityHeaders(response)).toEqual(SECURITY_HEADERS);
     expect(page).toContain('<html lang="fr">');
-    expect(page).toContain('<title>Page introuvable - Puissance 4</title>');
+    expect(page).toContain('<title>Puissance 4 · Page introuvable</title>');
     expect(page).toContain('<header class="site-header" data-header-page="not-found"></header>');
     expect(page).toContain('<p class="eyebrow">Erreur 404</p>');
     expect(page).toContain('<h1 class="not-found-title">Page introuvable</h1>');

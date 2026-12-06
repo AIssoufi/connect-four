@@ -196,12 +196,15 @@ const closeDialog = (selector) => {
 
 /**
  * Opens the dialog that says that the opponent left.
- * @param {string} title - The title of the dialog, which names the opponent.
+ * @param {object} [texts]
+ * @param {string} [texts.title] - The title of the dialog, which names the opponent.
+ * @param {string} [texts.text] - Its text, which names the opponent too.
  */
-export const openOpponentDialog = (title) => {
+export const openOpponentDialog = ({ title, text } = {}) => {
   if (isDialogOpen(ONLINE_SELECTORS.opponentDialog)) return;
 
   setText({ selector: ONLINE_SELECTORS.opponentDialogTitle, text: title });
+  setText({ selector: ONLINE_SELECTORS.opponentDialogText, text });
   openDialog(ONLINE_SELECTORS.opponentDialog);
 };
 

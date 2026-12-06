@@ -59,9 +59,9 @@ describe('fillText', () => {
 describe('getMoveText', () => {
   it('names the player, then the column and the row of the cell, numbered from 1', () => {
     expect(getMoveText({ board: BOARD, rowIndex: 1, columnIndex: 1 }))
-      .toBe('Rouge a joué colonne 2, ligne 2.');
+      .toBe('Rouge a joué en colonne 2, ligne 2.');
     expect(getMoveText({ board: BOARD, rowIndex: 1, columnIndex: 0 }))
-      .toBe('Jaune a joué colonne 1, ligne 2.');
+      .toBe('Jaune a joué en colonne 1, ligne 2.');
   });
 
   it('names the bottom row of a real board as row 6', () => {
@@ -69,7 +69,7 @@ describe('getMoveText', () => {
     board[ROW_COUNT - 1][3] = 'red';
 
     expect(getMoveText({ board, rowIndex: ROW_COUNT - 1, columnIndex: 3 }))
-      .toBe('Rouge a joué colonne 4, ligne 6.');
+      .toBe('Rouge a joué en colonne 4, ligne 6.');
   });
 
   it.each([
@@ -236,10 +236,10 @@ describe('getPlayerCardTexts', () => {
       player: 'yellow', tokensLeft: 14, isTurn: true, isWinner: true,
     })).toEqual({
       name: 'Jaune',
-      label: 'Joueur jaune, gagnant',
-      pill: 'Gagnant',
+      label: 'Joueur jaune, victoire',
+      pill: 'Victoire',
       tokens: '14 jetons restants',
-      chipLine: 'Gagnant · 14 jetons',
+      chipLine: 'Victoire · 14 jetons',
     });
   });
 

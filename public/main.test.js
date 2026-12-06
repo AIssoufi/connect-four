@@ -871,7 +871,7 @@ describe('showing the status', () => {
 
     const liveElem = document.querySelector('[aria-live]');
     const moveElem = document.querySelector(SELECTORS.lastMove);
-    expect(moveElem.textContent).toBe('Rouge a joué colonne 1, ligne 2.');
+    expect(moveElem.textContent).toBe('Rouge a joué en colonne 1, ligne 2.');
     expect(moveElem.classList.contains('visually-hidden')).toBe(true);
     expect(liveElem.contains(moveElem)).toBe(true);
     const liveOrder = liveElem.querySelectorAll(`${SELECTORS.lastMove}, ${SELECTORS.status}`);
@@ -920,7 +920,7 @@ describe('showing the player cards', () => {
     await loadPageWithGame(WON_GAME);
 
     expect(readPlayerCard('red')).toMatchObject({
-      label: 'Joueur rouge, gagnant', classes: [PLAYER_CARD_CLASS_NAMES.winner], pill: 'Gagnant',
+      label: 'Joueur rouge, victoire', classes: [PLAYER_CARD_CLASS_NAMES.winner], pill: 'Victoire',
     });
     expect(readPlayerCard('yellow')).toMatchObject({ label: 'Joueur jaune', classes: [] });
   });
