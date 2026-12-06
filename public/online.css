@@ -496,6 +496,33 @@
   background: var(--color-text-muted);
 }
 
+/*
+ * The card of a player who is away, as a card and as a chip (screen 13): a dashed border, the
+ * token faded without its glow, and its texts muted. It takes the place of the look of their turn,
+ * as screen 13 draws it while the absent player has to play, and of the look of the winner (M16).
+ */
+.player-card.is-offline {
+  border-style: dashed;
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+.player-card.is-offline .player-token {
+  --player-glow: transparent;
+
+  opacity: var(--opacity-faded);
+}
+
+.player-card.is-offline .player-pill {
+  display: none;
+}
+
+.player-card.is-offline .player-chip-line {
+  color: var(--color-text-muted);
+  font-weight: inherit;
+}
+
 .aim-pill {
   margin-top: var(--space-1);
   padding: var(--space-2) var(--space-3);
