@@ -9,7 +9,8 @@ design shows, and keep the README and its two pages as the owner set them.
 
 - A worker that changes what a visitor sees opens the screens of its ticket in
   `docs/design/screens/`, and reads its values in `docs/design/reference/` and in the tokens of
-  `public/tokens.css`. It builds from the tokens: no color, font or radius written out in a rule.
+  `docs/design/tokens.json`. It builds from the tokens: no color, font size, radius or spacing
+  written out in a rule.
 - Where a screen and the code disagree, the screen wins, unless it breaks a rule of accessibility
   of `docs/design/README.md`, or the behavior of the game today: then the worker reports it to the
   master, which asks the owner.
@@ -19,6 +20,45 @@ design shows, and keep the README and its two pages as the owner set them.
   wide, and says what differs in its verdict, along with its four widths.
 - [docs/design/roadmap.md](../design/roadmap.md) lists the tickets of the redesign, in order;
   the master creates them from it.
+
+## Design and code stay the same
+
+An audit of 2026-12-06 found 33 differences between the screens and the site: texts that changed
+from one mode to the next, seven backgrounds for one blue, four headers, twenty font sizes. Each
+came from a value, a component or a text that a ticket wrote on its own. These rules keep it from
+happening again.
+
+| Thing | Source of truth |
+| --- | --- |
+| Values: colors, sizes, radii, spacing, tints, halos | [`docs/design/tokens.json`](../design/tokens.json), copy of the design system [Puissance 4](https://claude.ai/artifact/NRmpf8MnXsuM9ZbL171WKj), declared in `public/tokens.css` |
+| Components and their states | `docs/design/README.md`, then the page `/design` of the site once it exists |
+| Texts | [`docs/design/copy-guide.md`](../design/copy-guide.md) |
+| A screen not yet built | its PNG in `docs/design/screens/` |
+| A screen already built | the site and its page `/design`; the owner draws a new screen from them |
+
+- **Nothing new without the owner.** A value that `tokens.json` does not hold, a component or a
+  state that `docs/design/README.md` does not describe, a text that the screens and the copy guide
+  do not give: the worker stops and reports it to the master, which asks the owner. The worker
+  never picks a value between two tokens, never adds a token, never writes a text of its own.
+- **Back into the docs.** A decision that the owner takes while a ticket is built goes, in the
+  same pull request, into `docs/design/README.md`, `docs/design/tokens.json` or
+  `docs/design/copy-guide.md`. The master tells the owner, who carries it into the design system
+  on claude.ai.
+- **One component, one place.** The header, the buttons, the player card, the board, the banner
+  and the dialog are written once, in `public/`, and every page uses them. A page that needs
+  another look of a component adds a state to it, described in `docs/design/README.md`; it does
+  not copy it.
+- **The checks refuse the rest.** `pnpm test` and `pnpm run lint` fail on a break of these rules;
+  the reviewer does not approve a pull request that switches a check off or adds an exception
+  that the owner did not ask for.
+
+| Check | Refuses |
+| --- | --- |
+| stylelint | a color, font size, radius, spacing, opacity or shadow written out in a rule of `public/*.css` instead of a token |
+| tokens test | a token of `docs/design/tokens.json` missing from `public/tokens.css` or with another value, and a token of `public/tokens.css` that `tokens.json` does not hold, outside the tokens that the code owns |
+| copy test | « vous » to the player, `'`, a plain space before `:` `?` `!` `;`, a word of the « Not » column of the copy guide |
+| header test | a page without the common header, or with its items in another order |
+| visual test | a page whose capture at 1440 and 390 px differs from the approved one; the owner approves a new capture in the pull request that changes it |
 
 ## The README
 
