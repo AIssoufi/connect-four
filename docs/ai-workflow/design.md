@@ -58,7 +58,16 @@ happening again.
 | tokens test | a token of `docs/design/tokens.json` missing from `public/tokens.css` or with another value, and a token of `public/tokens.css` that `tokens.json` does not hold, outside the tokens that the code owns |
 | copy test | « vous » to the player, `'`, a plain space before `:` `?` `!` `;`, a word of the « Not » column of the copy guide |
 | header test | a page without the common header, or with its items in another order |
-| [visual test](../development.md#run-the-visual-test) | a page whose capture at 1440 and 390 px differs from the approved one of `tests/visual/captures/`; the owner approves a new capture in the pull request that changes it |
+| [visual test](../development.md#run-the-visual-test) | a page whose capture at 1440 and 390 px differs from the approved one of `tests/visual/captures/` |
+
+- **A new capture is reported.** A ticket that changes the look updates the captures of the pages
+  it changes, with `pnpm test:visual:docker --update-snapshots`, and merges on green without
+  waiting for the owner. In the same pull request, it notes the new captures in
+  `docs/deviations/C4-<n>.md` as one deviation that is not blocking: for each capture, the page,
+  the width, 1440 or 390, and why it changed, with a link to its file in
+  `tests/visual/captures/`. The owner and the designer read it on `master`, and ask for a fix
+  when a capture is wrong
+  ([decision 0024](../decisions/0024-merge-a-new-capture-and-report-it-as-a-deviation.md)).
 
 ## The README
 

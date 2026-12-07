@@ -348,6 +348,7 @@ designer draws the screen of this page from what it shows.
   390 px, with the fonts loaded and the motion off, and compares them with the approved captures
   of `tests/visual/`. A difference fails the job and attaches the before, the after and their
   difference.
-- A pull request that changes the look updates the captures it changes, and the owner approves
-  them in it.
+- A pull request that changes the look updates the captures it changes, and the ticket session
+  lists each new capture in a deviation that is not blocking, which the owner reads after the
+  merge ([decision 0024](../decisions/0024-merge-a-new-capture-and-report-it-as-a-deviation.md)).
 - A decision record: why Playwright, its cost in time of CI, and what it does not catch.

@@ -94,7 +94,7 @@ How the pieces fit, with the flow of a move, an online game and the computer: [d
 
 This project started in 2019 as a small Express app and was rebuilt in 2026. Every choice is written down:
 
-- [**Decisions**](docs/decisions/): 23 records, one per technical choice, with the options turned down.
+- [**Decisions**](docs/decisions/): 24 records, one per technical choice, with the options turned down.
 - [**Evolution**](docs/evolution.md): each change of the stack, with its figures before and after.
 - [**Design**](docs/design/README.md): every screen was drawn before it was coded.
 - [**Components**](https://connect-four.issoufi.fr/design): every component of the game in each of its states, drawn by the code of the site, with the tokens it uses.
