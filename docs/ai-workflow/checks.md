@@ -12,8 +12,9 @@ a merge. In this repository:
 - **No check switched off**: a session never switches a check off, or adds an exception to
   stylelint or to the tests, that the owner did not ask for: see
   [Design and code stay the same](design.md#design-and-code-stay-the-same).
-- **The merge** waits for the required checks below, and for an answer to any blocking deviation.
-  Until 2026-12-07, two reviewer sub-agents checked each change, and the master merged.
+- **The merge** waits for every check of the pull request to be green, the required ones below and
+  the others, and for an answer to any blocking deviation. Until 2026-12-07, two reviewer
+  sub-agents checked each change, and the master merged.
 
 ## Guardrails in the repository
 
@@ -28,6 +29,7 @@ slipping through:
 | Vitest: engine, routes, storage, page, the whole Worker, hooks | `Lint and test` | yes |
 | `pnpm audit --audit-level moderate`, also every Monday on `master` | `Lint and test` | yes |
 | The same tests on the other LTS lines that `engines` accepts | `Test on Node.js 22`, `24` | yes |
+| Playwright: each page at 1440 and 390 px against its approved capture (`pnpm test:visual`) | `Visual test` | no |
 | commitlint on each commit and on the title | `Check the commit messages…` | no |
 | commitlint on each new commit, before it is written | the `commit-msg` hook | |
 

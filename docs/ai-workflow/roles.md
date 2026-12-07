@@ -10,8 +10,9 @@
 | Ticket session | `C4-<n>` | Works in its own worktree on the branch `C4-<n>`, checks, tests and merges its own pull request |
 | Dependabot | `app/dependabot` | Not an agent: weekly pull requests for npm and GitHub Actions |
 
-- A ticket session merges only once every required check is green and no blocking deviation waits
-  for an answer: the `Protect master` ruleset enforces the checks on GitHub.
+- A ticket session merges only once every check of its pull request is green and no blocking
+  deviation waits for an answer: the `Protect master` ruleset enforces the required checks on
+  GitHub.
 - A ticket session that finds something outside its ticket notes it as a deviation, never as a fix
   on the way; it becomes an issue of its own.
 - Dependabot proposes no major npm update (`.github/dependabot.yml`): each one goes through its own
