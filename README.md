@@ -87,7 +87,7 @@ How the pieces fit, with the flow of a move, an online game and the computer: [d
 | Runtime | Cloudflare Workers, Durable Objects with SQLite, WebSocket Hibernation |
 | API | Express 5, documented in OpenAPI 3.1 |
 | Front end | HTML, CSS and JavaScript modules, no framework, no build |
-| Quality | 2446 Vitest tests on Node.js 22, 24 and 26, a Playwright capture of every page, ESLint, stylelint, Redocly, Conventional Commits, all in CI |
+| Quality | 2470 Vitest tests on Node.js 22, 24 and 26, a Playwright capture of every page, ESLint, stylelint, Redocly, Conventional Commits, all in CI |
 | Hosting | 0 € on the Cloudflare free plan |
 
 ## How it is made
