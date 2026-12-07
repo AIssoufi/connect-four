@@ -5,8 +5,8 @@ how they hand over to each other. This page gives what this repository adds.
 
 | Tool | In this repository |
 | --- | --- |
-| [Claude Code][claude-code] | Runs `MASTER-C4`, the `C4-<n>` workers and their reviewers |
-| [cmux][cmux] | One workspace per agent, titled `MASTER-C4` or `C4-<n>`, and their messages |
+| [Claude Code][claude-code] | Runs the master session and the `C4-<n>` ticket sessions |
+| [cmux][cmux] | One workspace per session, titled `connect-four master` or `C4-<n>`, the browser split of a ticket session, and its message to the master |
 | [Worktrunk][worktrunk] | A worktree per ticket from `origin/master`, set up by `.config/wt.toml` |
 | [GitHub][github] | The `C4-` autolink, Project 12 and the `Protect master` ruleset |
 | commitlint 21, Husky 9 | Conventional Commits and the `Refs: C4-<n>` trailer |

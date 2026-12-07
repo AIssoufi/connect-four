@@ -1,10 +1,11 @@
 # How agents work on this repository
 
-Since October 2026, Claude Code agents maintain this repository: a master turns its problems into
-GitHub issues, and one worker per issue implements it, has it reviewed and opens the pull request.
-The setup is shared with the other repositories of the owner, and the [agentic architecture
-docs][agentic-architecture] of the GitHub profile describe it. These pages give only what is
-specific to this repository.
+Since October 2026, Claude Code agents maintain this repository. Since 2026-12-07, a master session
+starts one ticket session per issue, which implements it, checks it in a browser, writes the tests
+and merges its own pull request; what it decides alone goes to a deviation that the designer
+answers, so no session waits. The setup is shared with the other repositories of the owner, and
+the [agentic architecture docs][agentic-architecture] of the GitHub profile describe it. These
+pages give only what is specific to this repository.
 
 ## This repository at a glance
 
@@ -14,15 +15,17 @@ specific to this repository.
 | Base branch | `master`, with no `develop`: every pull request targets it |
 | Deployment | Workers Builds deploys `master` to <https://connect-four.issoufi.fr> on each merge |
 | Board | GitHub Project 12, *connect-four roadmap*, with a *Status* and a *Priority* field |
-| Agents | the master `MASTER-C4`, and one worker per ticket, named after it, such as `C4-18` |
+| Sessions | the master `connect-four master`, and one session per ticket, named after it, such as `C4-18` |
+| Deviations | `docs/deviations/C4-<n>.md`, one file per ticket, answered by the designer |
 | Records | [docs/decisions/](../decisions/) and [docs/evolution.md](../evolution.md) |
 
 ## Pages
 
 - [Roles](roles.md): who does what here.
 - [Life of a ticket](ticket-lifecycle.md): from an issue to a deployed merge.
-- [Reviews](reviews.md): the reviews, and the checks that the repository enforces itself.
-- [Journal](journal.md): where the history of the work is recorded.
+- [Checks](checks.md): the checks of a ticket session, and those that the repository enforces
+  itself.
+- [Traces](traces.md): where the history of the work is recorded.
 - [Tooling](tooling.md): the tools and their versions in this repository.
 - [Design](design.md): the screens to match, and the README and its two pages, which stay as the
   owner set them.

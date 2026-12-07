@@ -98,7 +98,7 @@ This project started in 2019 as a small Express app and was rebuilt in 2026. Eve
 - [**Evolution**](docs/evolution.md): each change of the stack, with its figures before and after.
 - [**Design**](docs/design/README.md): every screen was drawn before it was coded.
 - [**Components**](https://connect-four.issoufi.fr/design): every component of the game in each of its states, drawn by the code of the site, with the tokens it uses.
-- [**AI-assisted workflow**](docs/ai-workflow/overview.md): a lead agent turns problems into issues, one agent per issue codes it and gets it reviewed, and I review and merge every pull request.
+- [**AI-assisted workflow**](docs/ai-workflow/overview.md): a master agent starts one agent per issue, which codes it, checks it in a browser, tests it and merges it once CI is green, and writes down every choice it made alone for the designer.
 
 ## Run it locally
 

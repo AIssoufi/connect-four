@@ -3,27 +3,30 @@
 [Life of a ticket][ticket-lifecycle] gives the steps shared by every repository. In this
 repository, a ticket goes through these steps.
 
-1. **Issue.** The master creates a GitHub issue in English and adds it to Project 12, with a
-   *Status* (*Todo*, *In Progress*, *In Review*, *Done*) and a *Priority* from P0 to P3.
+1. **Issue.** A GitHub issue in English, in Project 12, with a *Priority* from P0 to P3. The
+   master session takes the open issues by priority, the oldest first within one.
 2. **Start.** The worktree is named `connect-four.C4-<n>`, on the branch `C4-<n>` taken from
    `origin/master`. The `pre-start` hook of `.config/wt.toml` installs the dependencies with
    `pnpm install --frozen-lockfile`, which also sets up the Git hooks before the first commit
-   (see [Tooling](tooling.md#worktrunk-project-hooks)). The ticket moves to *In Progress*.
+   (see [Tooling](tooling.md#worktrunk-project-hooks)). A ticket session starts there in its own
+   cmux workspace, with the single instruction `Traite le ticket C4-<n>.`
 3. **Commits.** Conventional Commits, each with a `Refs: C4-<n>` trailer in its last paragraph.
    On a branch named after a ticket, the `prepare-commit-msg` hook adds that trailer. On every
    branch, the `commit-msg` hook runs commitlint (see *Commit messages* in
-   [docs/development.md](../development.md#commit-messages)). The worker rebases on
+   [docs/development.md](../development.md#commit-messages)). The session rebases on
    `origin/master` rather than merging it.
-4. **Review** before the pull request: see [Reviews](reviews.md).
-5. **Pull request** against `master`, with `Closes #<n>`; the ticket moves to *In Review*. Its
-   title is a Conventional Commit too, which commitlint checks.
-6. **Checks.** GitHub Actions runs `Lint and test`, `Test on Node.js 22`, `Test on Node.js 24` and
-   `Check the commit messages and the title`. No preview is deployed for a pull request
-   ([#35](https://github.com/AIssoufi/connect-four/issues/35)).
-7. **Merge.** The master checks the pull request on GitHub and merges it with a merge commit
-   whose body is `Closes #<n>`. The `Protect master` ruleset requires the first three checks to
-   pass on a branch up to date with `master`, and refuses force pushes and the deletion of
-   `master`.
+4. **Browser check and tests** before the pull request: see [Checks](checks.md). What the
+   session decides alone goes to `docs/deviations/C4-<n>.md`.
+5. **Pull request** against `master`, with its deviations and `Closes #<n>`. Its title is a
+   Conventional Commit too, which commitlint checks.
+6. **Checks.** GitHub Actions runs `Lint and test`, `Test on Node.js 22`, `Test on Node.js 24`,
+   `Visual test` and `Check the commit messages and the title`. No preview is deployed for a
+   pull request ([#35](https://github.com/AIssoufi/connect-four/issues/35)).
+7. **Merge.** Once the checks are green, the ticket session merges its own pull request with a
+   merge commit whose body is `Closes #<n>`, tells the master `DONE:`, and the master removes the
+   worktree. A pull request it cannot merge stays open, and it tells the master `WAITING:` with the
+   reason. The `Protect master` ruleset requires the first three checks to pass on a branch up
+   to date with `master`, and refuses force pushes and the deletion of `master`.
 8. **Deployment.** Workers Builds deploys the new `master` to <https://connect-four.issoufi.fr>
    at once: a merge is a release.
 
