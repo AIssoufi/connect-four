@@ -1,7 +1,8 @@
 # 0023. Compare each page with its approved capture in CI
 
 - Date: 2026-12-06
-- Status: Accepted
+- Status: Accepted; the approval of a new capture is amended by
+  [0024](0024-merge-a-new-capture-and-report-it-as-a-deviation.md)
 
 ## Context
 
@@ -39,7 +40,10 @@ out: they check classes, texts and the rules of the style sheets, never what a p
 - A capture that differs fails the job, which attaches the approved capture, the new one, their
   difference and the report of Playwright. A pull request that changes the look updates the
   captures it changes, with `pnpm test:visual:docker --update-snapshots`, and shows them: the
-  owner approves them in it.
+  owner approves them in it. Amended on 2026-12-08 by
+  [0024](0024-merge-a-new-capture-and-report-it-as-a-deviation.md): the ticket session merges the
+  new captures without that approval, and lists them in a deviation that the owner reads after
+  the merge.
 
 ## Alternatives considered
 

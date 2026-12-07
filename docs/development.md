@@ -334,11 +334,16 @@ The dependencies for Linux go into two Docker volumes, `connect-four-visual-modu
 `connect-four-visual-store`, apart from the `node_modules` of the computer. A capture that
 differs leaves, in `test-results/visual/`, the approved one, the new one and their difference.
 
-A pull request that changes the look of a page updates its captures with `--update-snapshots`,
-and shows them; the owner approves them there. `tests/visual/image.test.js`, one of the Vitest
-tests, keeps `@playwright/test`, the image of the CI and the image of
-`tests/visual/run-in-docker.sh` on one version: a new version of Playwright changes the three
-together, and may change the captures.
+A pull request that changes the look of a page updates its captures with `--update-snapshots`.
+The ticket session merges it once every check is green, and notes the new captures, each with
+its page, its width and why it changed, as a deviation that is not blocking: the owner reads it
+on `master` after the merge
+([decision 0024](decisions/0024-merge-a-new-capture-and-report-it-as-a-deviation.md),
+[Design](ai-workflow/design.md#design-and-code-stay-the-same)).
+
+`tests/visual/image.test.js`, one of the Vitest tests, keeps `@playwright/test`, the image of the
+CI and the image of `tests/visual/run-in-docker.sh` on one version: a new version of Playwright
+changes the three together, and may change the captures.
 
 ## Lint
 
