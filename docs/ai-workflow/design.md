@@ -7,19 +7,20 @@ design shows, and keep the README and its two pages as the owner set them.
 
 [docs/design/](../design/README.md) is the source of truth for the look:
 
-- A worker that changes what a visitor sees opens the screens of its ticket in
+- A ticket session that changes what a visitor sees opens the screens of its ticket in
   `docs/design/screens/`, and reads its values in `docs/design/reference/` and in the tokens of
   `docs/design/tokens.json`. It builds from the tokens: no color, font size, radius or spacing
   written out in a rule.
 - Where a screen and the code disagree, the screen wins, unless it breaks a rule of accessibility
-  of `docs/design/README.md`, or the behavior of the game today: then the worker reports it to the
-  master, which asks the owner.
-- A worker that needs a screen that does not exist, or a state that `docs/design/README.md` does
-  not describe, does not invent one: it reports it to the master, which asks the owner.
-- The **visual tester** compares the page with the screens of the ticket, at 1440 px and 390 px
-  wide, and says what differs in its verdict, along with its four widths.
-- [docs/design/roadmap.md](../design/roadmap.md) lists the tickets of the redesign, in order;
-  the master creates them from it.
+  of `docs/design/README.md`, or the behavior of the game today: then the session keeps the rule or
+  the behavior and notes a deviation in `docs/deviations/C4-<n>.md`, which the designer answers.
+- A session that needs a screen that does not exist, or a state that `docs/design/README.md` does
+  not describe, does not invent one: it notes a deviation, and builds meanwhile with what exists
+  already, the choice that is cheapest to undo.
+- In its browser check, the session compares the page with the screens of the ticket, at 1440 px
+  and 390 px wide, and its pull request says what differs.
+- [docs/design/roadmap.md](../design/roadmap.md) lists the tickets of the redesign, in order, each
+  one an issue.
 
 ## Design and code stay the same
 
@@ -38,19 +39,18 @@ happening again.
 
 - **Nothing new without the owner.** A value that `tokens.json` does not hold, a component or a
   state that `docs/design/README.md` does not describe, a text that the screens and the copy guide
-  do not give: the worker stops and reports it to the master, which asks the owner. The worker
-  never picks a value between two tokens, never adds a token, never writes a text of its own.
-- **Back into the docs.** A decision that the owner takes while a ticket is built goes, in the
-  same pull request, into `docs/design/README.md`, `docs/design/tokens.json` or
-  `docs/design/copy-guide.md`. The master tells the owner, who carries it into the design system
-  on claude.ai.
+  do not give: the session notes it as a deviation, which the designer answers, and builds meanwhile
+  with the nearest existing token, component or text. It never picks a value between two tokens,
+  never adds a token, never makes a text of its own final.
+- **Back into the docs.** An answer to a deviation goes, in the same pull request or in a
+  follow-up ticket, into `docs/design/README.md`, `docs/design/tokens.json` or
+  `docs/design/copy-guide.md`, and the owner carries it into the design system on claude.ai.
 - **One component, one place.** The header, the buttons, the player card, the board, the banner
   and the dialog are written once, in `public/`, and every page uses them. A page that needs
   another look of a component adds a state to it, described in `docs/design/README.md`; it does
   not copy it.
 - **The checks refuse the rest.** `pnpm test` and `pnpm run lint` fail on a break of these rules;
-  the reviewer does not approve a pull request that switches a check off or adds an exception
-  that the owner did not ask for.
+  a session never switches a check off or adds an exception that the owner did not ask for.
 
 | Check | Refuses |
 | --- | --- |

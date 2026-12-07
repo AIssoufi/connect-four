@@ -1,8 +1,8 @@
-# Journal
+# Traces
 
-The journals of the agents, who was who and who did what, live outside the repository: see
-[Traceability][traceability] and, for the lessons learned from mistakes, [Continuous
-improvement][continuous-improvement]. The repository keeps its own record of the work.
+[Traceability][traceability] describes the traces shared by every repository, and [Continuous
+improvement][continuous-improvement] how a mistake becomes a prevention. The repository keeps its
+own record of the work.
 
 ## In Git and on GitHub
 
@@ -12,7 +12,9 @@ improvement][continuous-improvement]. The repository keeps its own record of the
 - **One merge commit per pull request** on `master`, whose body is `Closes #<n>` (`Refs #<n>` for
   a follow-up, free text for Dependabot), so `git log --merges --reverse` lists the pull requests
   in the order they shipped.
-- **Project 12** keeps the status and the priority of each ticket.
+- **Project 12** keeps the priority of each ticket.
+- **The deviations**: `docs/deviations/C4-<n>.md` holds what a ticket session decided alone, its
+  provisional choice and the designer's answer, published on `master`.
 
 ## In the docs
 
