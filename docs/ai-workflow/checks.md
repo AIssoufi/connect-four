@@ -13,8 +13,8 @@ a merge. In this repository:
   stylelint or to the tests, that the owner did not ask for: see
   [Design and code stay the same](design.md#design-and-code-stay-the-same).
 - **The merge** waits for every check of the pull request to be green, the required ones below and
-  the others, and for an answer to any blocking deviation. Until 2026-12-07, two reviewer
-  sub-agents checked each change, and the master merged.
+  the others, and for an answer to any deviation of its ticket labelled `blocks-merge`. Until
+  2026-12-07, two reviewer sub-agents checked each change, and the master merged.
 
 ## Guardrails in the repository
 

@@ -2,10 +2,10 @@
 
 Since October 2026, Claude Code agents maintain this repository. Since 2026-12-07, a master session
 starts one ticket session per issue, which implements it, checks it in a browser, writes the tests
-and merges its own pull request; what it decides alone goes to a deviation that the designer
-answers, so no session waits. The setup is shared with the other repositories of the owner, and
-the [agentic architecture docs][agentic-architecture] of the GitHub profile describe it. These
-pages give only what is specific to this repository.
+and merges its own pull request; what it decides alone becomes a deviation, a GitHub issue that
+the designer or the owner answers, so no session waits. The setup is shared with the other
+repositories of the owner, and the [agentic architecture docs][agentic-architecture] of the GitHub
+profile describe it. These pages give only what is specific to this repository.
 
 ## This repository at a glance
 
@@ -16,13 +16,14 @@ pages give only what is specific to this repository.
 | Deployment | Workers Builds deploys `master` to <https://connect-four.issoufi.fr> on each merge |
 | Board | GitHub Project 12, *connect-four roadmap*, with a *Status* and a *Priority* field |
 | Sessions | the master `connect-four master`, and one session per ticket, named after it, such as `C4-18` |
-| Deviations | `docs/deviations/C4-<n>.md`, one file per ticket, answered by the designer |
+| Deviations | issues labelled `deviation`, each a sub-issue of its ticket, answered on GitHub: see [Deviations](ticket-lifecycle.md#deviations) |
 | Records | [docs/decisions/](../decisions/) and [docs/evolution.md](../evolution.md) |
 
 ## Pages
 
 - [Roles](roles.md): who does what here.
-- [Life of a ticket](ticket-lifecycle.md): from an issue to a deployed merge.
+- [Life of a ticket](ticket-lifecycle.md): from an issue to a deployed merge, and the deviations
+  noted on the way.
 - [Checks](checks.md): the checks of a ticket session, and those that the repository enforces
   itself.
 - [Traces](traces.md): where the history of the work is recorded.

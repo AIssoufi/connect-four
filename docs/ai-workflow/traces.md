@@ -13,8 +13,12 @@ own record of the work.
   a follow-up, free text for Dependabot), so `git log --merges --reverse` lists the pull requests
   in the order they shipped.
 - **Project 12** keeps the priority of each ticket.
-- **The deviations**: `docs/deviations/C4-<n>.md` holds what a ticket session decided alone, its
-  provisional choice and the designer's answer, published on `master`.
+- **The deviations**: an issue labelled `deviation`, a sub-issue of its ticket, holds each choice
+  that a ticket session made alone: what it found, its provisional choice, the `Décision :` of the
+  designer or the owner, and the pull request that applied it. The label stays on the closed
+  issues, so `is:issue label:deviation` lists them all (see
+  [Deviations](ticket-lifecycle.md#deviations)). Those written before December 2026 stay in
+  `docs/deviations/C4-<n>.md`, as an archive.
 
 ## In the docs
 
