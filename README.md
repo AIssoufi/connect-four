@@ -87,14 +87,14 @@ How the pieces fit, with the flow of a move, an online game and the computer: [d
 | Runtime | Cloudflare Workers, Durable Objects with SQLite, WebSocket Hibernation |
 | API | Express 5, documented in OpenAPI 3.1 |
 | Front end | HTML, CSS and JavaScript modules, no framework, no build |
-| Quality | 2470 Vitest tests on Node.js 22, 24 and 26, a Playwright capture of every page, ESLint, stylelint, Redocly, Conventional Commits, all in CI |
+| Quality | 2464 Vitest tests on Node.js 22, 24 and 26, a Playwright capture of every page, ESLint, stylelint, Redocly, Conventional Commits, all in CI |
 | Hosting | 0 € on the Cloudflare free plan |
 
 ## How it is made
 
 This project started in 2019 as a small Express app and was rebuilt in 2026. Every choice is written down:
 
-- [**Decisions**](docs/decisions/): 24 records, one per technical choice, with the options turned down.
+- [**Decisions**](docs/decisions/): 25 records, one per technical choice, with the options turned down.
 - [**Evolution**](docs/evolution.md): each change of the stack, with its figures before and after.
 - [**Design**](docs/design/README.md): every screen was drawn before it was coded.
 - [**Components**](https://connect-four.issoufi.fr/design): every component of the game in each of its states, drawn by the code of the site, with the tokens it uses.

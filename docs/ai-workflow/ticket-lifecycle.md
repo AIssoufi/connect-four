@@ -10,9 +10,9 @@ repository, a ticket goes through these steps.
    `pnpm install --frozen-lockfile`, which also sets up the Git hooks before the first commit
    (see [Tooling](tooling.md#worktrunk-project-hooks)). A ticket session starts there in its own
    cmux workspace, with the single instruction `Traite le ticket C4-<n>.`
-3. **Commits.** Conventional Commits, each with a `Refs: C4-<n>` trailer in its last paragraph.
-   On a branch named after a ticket, the `prepare-commit-msg` hook adds that trailer. On every
-   branch, the `commit-msg` hook runs commitlint (see *Commit messages* in
+3. **Commits.** Conventional Commits. On a branch named after a ticket, the `prepare-commit-msg`
+   hook adds a `Refs: C4-<n>` trailer to the last paragraph of each; commitlint does not require
+   it. On every branch, the `commit-msg` hook runs commitlint (see *Commit messages* in
    [docs/development.md](../development.md#commit-messages)). The session rebases on
    `origin/master` rather than merging it.
 4. **Browser check and tests** before the pull request: see [Checks](checks.md). What the

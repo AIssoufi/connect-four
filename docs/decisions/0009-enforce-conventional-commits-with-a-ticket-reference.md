@@ -1,7 +1,8 @@
 # 0009. Enforce Conventional Commits with a ticket reference
 
 - Date: 2026-10-20
-- Status: Accepted
+- Status: Superseded by [0025](0025-stop-requiring-a-ticket-reference-in-commit-messages.md) for
+  the ticket reference; Conventional Commits still stand
 
 ## Context
 

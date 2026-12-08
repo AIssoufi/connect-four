@@ -6,9 +6,10 @@ own record of the work.
 
 ## In Git and on GitHub
 
-- **The ticket in every name**: the branch `C4-<n>`, the `Refs: C4-<n>` trailer of each commit,
-  and `Closes #<n>` in the pull request. The `C4-` autolink turns `C4-<n>` in a commit message,
-  an issue or a pull request into a link to the issue.
+- **The ticket in every name**: the branch `C4-<n>`, the `Refs: C4-<n>` trailer that the
+  `prepare-commit-msg` hook adds to each commit of that branch, and `Closes #<n>` in the pull
+  request. A commit outside a ticket names none. The `C4-` autolink turns `C4-<n>` in a commit
+  message, an issue or a pull request into a link to the issue.
 - **One merge commit per pull request** on `master`, whose body is `Closes #<n>` (`Refs #<n>` for
   a follow-up, free text for Dependabot), so `git log --merges --reverse` lists the pull requests
   in the order they shipped.

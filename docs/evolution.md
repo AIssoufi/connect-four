@@ -103,7 +103,8 @@ Decision: [0001. Check every pull request in GitHub Actions](decisions/0001-chec
 
 Nothing checked the commit messages, and nothing tied a commit to its ticket. commitlint now
 requires a Conventional Commit with a `Refs: C4-<n>` trailer, in a Git hook and in the CI, which
-also checks the title of each pull request.
+also checks the title of each pull request. The trailer stopped being required in
+[2026: commits without a ticket](#2026-commits-without-a-ticket).
 
 | Figure | Before (`21b9efb`) | After (`7c8630d`) |
 | --- | --- | --- |
@@ -293,3 +294,21 @@ How it was measured: as in the previous steps, on Node.js 26.14.0; the weight of
 page includes the worker and the search that it loads on the computer's first turn.
 
 Decision: [0019. Search the computer's moves in a Web Worker](decisions/0019-search-the-computer-moves-in-a-web-worker.md)
+
+## 2026: commits without a ticket
+
+commitlint required a `Refs: C4-<n>` trailer in every commit, so the designer could not commit
+an answer that belongs to no ticket. It now checks Conventional Commits only, with one
+configuration for the commits and the titles of pull requests
+([#243](https://github.com/AIssoufi/connect-four/issues/243)). On a ticket branch, the
+`prepare-commit-msg` hook still adds the trailer.
+
+| Figure | Before (`30a4e2e`) | After |
+| --- | --- | --- |
+| A Conventional Commit without `Refs: C4-<n>` | refused | accepted |
+| commitlint configurations | 2 | 1 |
+| Tests | 2470, in 70 files | 2464, in 70 files |
+
+How it was measured: `pnpm vitest run` on Node.js 26.14.0.
+
+Decision: [0025. Stop requiring a ticket reference in commit messages](decisions/0025-stop-requiring-a-ticket-reference-in-commit-messages.md)
