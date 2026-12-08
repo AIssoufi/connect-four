@@ -37,8 +37,8 @@ The required checks come from the `Protect master` ruleset, which also wants the
 with `master` before the merge. The full name of the commitlint check is `Check the commit
 messages and the title`.
 
-The audit stands in for the security alerts of Dependabot: GitHub's dependency graph reads only
-the first YAML document of the pnpm 12 lockfile, which lists only pnpm and its binaries, so no
-alert reaches the repository.
+The security alerts of Dependabot also reach the repository: GitHub's dependency graph reads the
+whole pnpm 12 lockfile, as alert 80 on `minimatch` showed in December 2026. They watch `master`
+and list the low advisories too, which the audit lets pass, under Security > Dependabot.
 
 [reviews-and-quality]: https://github.com/AIssoufi/AIssoufi/blob/main/docs/agentic-architecture/reviews-and-quality.md

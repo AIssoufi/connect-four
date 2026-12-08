@@ -379,9 +379,9 @@ and on `master` every Monday at 05:23 UTC:
 
 The audit fails the run on any advisory at or above moderate:
 
-- it replaces the security alerts of Dependabot, which never fire here: GitHub's dependency graph
-  reads only the first YAML document of `pnpm-lock.yaml`, which pnpm 12 fills with pnpm itself
-  and its binaries alone;
+- it stops a pull request that brings a vulnerable version, while the security alerts of
+  Dependabot watch `master` only. Those alerts come from GitHub's dependency graph, which reads
+  the whole of `pnpm-lock.yaml`, and they list the low advisories too, which the audit lets pass;
 - the weekly run catches a new advisory, or a drift of the tools, without waiting for a pull
   request;
 - like the live check below, a failed weekly run is e-mailed to the user who last changed the
