@@ -2,8 +2,11 @@
 
 The tickets that turn the screens of this folder into the game, in the order to take them. The
 master creates each one as a GitHub issue in English, with these words, and adds it to Project 12.
-Each ticket ends with a pull request that the owner sees through its before and after
-screenshots, at 1440 px and 390 px wide at least.
+Each ticket ends with a pull request that its session merges on its own once every check is green
+([Life of a ticket](../ai-workflow/ticket-lifecycle.md)): the owner reads no pull request. A
+ticket that changes the look lists its new captures, at 1440 and 390 px, in one deviation that is
+not blocking, which the owner and the designer read after the merge
+([decision 0024](../decisions/0024-merge-a-new-capture-and-report-it-as-a-deviation.md)).
 
 Every ticket also meets these, so they are not repeated below:
 
