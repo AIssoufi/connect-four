@@ -3,7 +3,6 @@ import {
   isTicketReference,
   readTrailers,
   readReferences,
-  hasTicketReference,
   isBotCommit,
   addReferenceTrailer,
 } from './utils';
@@ -113,31 +112,6 @@ describe('readReferences', () => {
     ['an object', {}],
   ])('reads no reference in %s', (_label, message) => {
     expect(readReferences(message)).toEqual([]);
-  });
-});
-
-describe('hasTicketReference', () => {
-  it.each([
-    ['a trailer', 'feat: x\n\nRefs: C4-20\n'],
-    ['a trailer above Co-Authored-By', `feat: x\n\nRefs: C4-20\n${CO_AUTHOR}\n`],
-    ['a line above a blank line', `feat: x\n\nRefs: C4-20\n\n${CO_AUTHOR}\n`],
-    ['Windows line endings', 'feat: x\r\n\r\nRefs: C4-20\r\n\r\nA trailing paragraph.\r\n'],
-  ])('accepts %s', (_label, message) => {
-    expect(hasTicketReference(message)).toBe(true);
-  });
-
-  it.each([
-    ['no reference', `feat: x\n\n${CO_AUTHOR}\n`],
-    ['a wrong key', 'feat: x\n\nRef: C4-20\n'],
-    ['another trailer key', 'feat: x\n\nCloses: C4-20\n'],
-    ['a lower-case key', 'feat: x\n\nrefs: C4-20\n'],
-    ['an issue number', 'feat: x\n\nRefs: #20\n'],
-    ['another ticket key', 'feat: x\n\nRefs: ISF-20\n'],
-    ['an empty value', 'feat: x\n\nRefs:\n'],
-    ['an empty message', ''],
-    ['undefined', undefined],
-  ])('refuses %s', (_label, message) => {
-    expect(hasTicketReference(message)).toBe(false);
   });
 });
 

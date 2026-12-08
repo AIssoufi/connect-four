@@ -51,4 +51,4 @@ jobs:
         if: github.event.pull_request.user.type != 'Bot'
         env:
           PULL_REQUEST_TITLE: ${{ github.event.pull_request.title }}
-        run: printf '%s\n' "$PULL_REQUEST_TITLE" | pnpm exec commitlint --config commitlint.pr-title.config.js --verbose
+        run: printf '%s\n' "$PULL_REQUEST_TITLE" | pnpm exec commitlint --verbose

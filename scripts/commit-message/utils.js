@@ -80,13 +80,6 @@ const readReferences = (message) => {
 };
 
 /**
- * Tells whether a commit message references a ticket of this repository in a `Refs:` line.
- * @param {unknown} message - The commit message.
- * @returns {boolean} `true` when a `Refs:` line names a ticket, such as `Refs: C4-20`.
- */
-const hasTicketReference = (message) => readReferences(message).some(isTicketReference);
-
-/**
  * Tells whether a commit message was written by a bot: a Dependabot commit, signed off by
  * `dependabot[bot]`, or a release commit of release-please.
  * @param {unknown} message - The commit message.
@@ -132,7 +125,6 @@ module.exports = {
   isTicketReference,
   readTrailers,
   readReferences,
-  hasTicketReference,
   isBotCommit,
   addReferenceTrailer,
 };

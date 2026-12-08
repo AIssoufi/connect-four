@@ -9,7 +9,7 @@ how they hand over to each other. This page gives what this repository adds.
 | [cmux][cmux] | One workspace per session, titled `connect-four master` or `C4-<n>`, the browser split of a ticket session, and its message to the master |
 | [Worktrunk][worktrunk] | A worktree per ticket from `origin/master`, set up by `.config/wt.toml` |
 | [GitHub][github] | The `C4-` autolink, Project 12 and the `Protect master` ruleset |
-| commitlint 21, Husky 9 | Conventional Commits and the `Refs: C4-<n>` trailer |
+| commitlint 21, Husky 9 | Conventional Commits, and the `Refs: C4-<n>` trailer added on a ticket branch |
 | GitHub Actions | `ci.yml` (lint, tests), `commit-messages.yml` (commitlint) and `live-check.yml` (hourly and daily checks of the live site) |
 | Better Stack Uptime | Two monitors of the live site, every 3 minutes, and its public status page (see [Uptime monitor](../development.md#uptime-monitor)) |
 | Dependabot | Weekly pull requests for npm and GitHub Actions, of releases at least 7 days old |
@@ -41,9 +41,9 @@ serves on another free port (8788 for the second server), so several worktrees r
 
 - `.husky/prepare-commit-msg` runs `scripts/commit-message/prepare-commit-msg.js`: on a branch
   named after a ticket, it adds `Refs: C4-<n>` to a message that has none.
-- `.husky/commit-msg` runs commitlint with `commitlint.config.js`, which adds a rule for that
-  trailer to the conventional config. The CI checks each commit of a pull request the same way,
-  and its title with `commitlint.pr-title.config.js`, since a title carries no trailer.
+- `.husky/commit-msg` runs commitlint with `commitlint.config.js`, the conventional config, which
+  requires no trailer: a commit outside a ticket passes without one. The CI checks each commit of
+  a pull request, and its title, with the same configuration.
 - Merge commits and the commits of Dependabot and release-please are not checked.
 
 ## Cloudflare
