@@ -13,7 +13,8 @@ design shows, and keep the README and its two pages as the owner set them.
   written out in a rule.
 - Where a screen and the code disagree, the screen wins, unless it breaks a rule of accessibility
   of `docs/design/README.md`, or the behavior of the game today: then the session keeps the rule or
-  the behavior and notes a deviation in `docs/deviations/C4-<n>.md`, which the designer answers.
+  the behavior and notes a [deviation](ticket-lifecycle.md#deviations), an issue that the designer
+  answers.
 - A session that needs a screen that does not exist, or a state that `docs/design/README.md` does
   not describe, does not invent one: it notes a deviation, and builds meanwhile with what exists
   already, the choice that is cheapest to undo.
@@ -42,9 +43,9 @@ happening again.
   do not give: the session notes it as a deviation, which the designer answers, and builds meanwhile
   with the nearest existing token, component or text. It never picks a value between two tokens,
   never adds a token, never makes a text of its own final.
-- **Back into the docs.** An answer to a deviation goes, in the same pull request or in a
-  follow-up ticket, into `docs/design/README.md`, `docs/design/tokens.json` or
-  `docs/design/copy-guide.md`, and the owner carries it into the design system on claude.ai.
+- **Back into the docs.** The `Décision :` of a deviation goes into `docs/design/README.md`,
+  `docs/design/tokens.json` or `docs/design/copy-guide.md`, in the pull request of its ticket or
+  in the one that applies it later, and the owner carries it into the design system on claude.ai.
 - **One component, one place.** The header, the buttons, the player card, the board, the banner
   and the dialog are written once, in `public/`, and every page uses them. A page that needs
   another look of a component adds a state to it, described in `docs/design/README.md`; it does
@@ -62,12 +63,12 @@ happening again.
 
 - **A new capture is reported.** A ticket that changes the look updates the captures of the pages
   it changes, with `pnpm test:visual:docker --update-snapshots`, and merges on green without
-  waiting for the owner. In the same pull request, it notes the new captures in
-  `docs/deviations/C4-<n>.md` as one deviation that is not blocking: for each capture, the page,
-  the width, 1440 or 390, and why it changed, with a link to its file in
-  `tests/visual/captures/`. The owner and the designer read it on `master`, and ask for a fix
-  when a capture is wrong
-  ([decision 0024](../decisions/0024-merge-a-new-capture-and-report-it-as-a-deviation.md)).
+  waiting for the owner. Before the merge, it notes the new captures in one deviation of its
+  ticket that is not blocking: for each capture, the page, the width, 1440 or 390, and why it
+  changed, with a link to its file in `tests/visual/captures/`. The owner and the designer read
+  that issue on GitHub, and ask for a fix when a capture is wrong
+  ([decision 0024](../decisions/0024-merge-a-new-capture-and-report-it-as-a-deviation.md), written
+  when the deviations were files of `docs/deviations/`).
 
 ## The README
 

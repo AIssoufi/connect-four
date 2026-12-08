@@ -336,8 +336,8 @@ differs leaves, in `test-results/visual/`, the approved one, the new one and the
 
 A pull request that changes the look of a page updates its captures with `--update-snapshots`.
 The ticket session merges it once every check is green, and notes the new captures, each with
-its page, its width and why it changed, as a deviation that is not blocking: the owner reads it
-on `master` after the merge
+its page, its width and why it changed, in a deviation issue that is not blocking: the owner
+reads it on GitHub after the merge
 ([decision 0024](decisions/0024-merge-a-new-capture-and-report-it-as-a-deviation.md),
 [Design](ai-workflow/design.md#design-and-code-stay-the-same)).
 
