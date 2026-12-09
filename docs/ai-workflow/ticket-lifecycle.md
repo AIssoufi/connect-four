@@ -54,7 +54,9 @@ bug found outside the ticket, a part of the ticket left undone.
   `Décision :`. When the provisional choice stays, they close the issue. When a change is wanted,
   they remove its `needs-*` label and leave it open: the session of its ticket applies it while
   its ticket is open, or else the master starts a session on the deviation as a ticket of its
-  own; the pull request that applies it closes it (`Closes #<n>`).
+  own; the pull request that applies it closes it (`Closes #<n>`). The designer touches no file:
+  when a decision changes a design source, it says what changes, and that pull request updates
+  the source.
 - **The designer's guide** is [docs/deviations/README.md](../deviations/README.md), in French. The
   `C4-<n>.md` files next to it are the deviations written before December 2026, kept as an
   archive: no session writes there any more, and their entries that nobody had answered are

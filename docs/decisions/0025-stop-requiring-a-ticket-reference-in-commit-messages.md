@@ -2,16 +2,22 @@
 
 - Date: 2026-12-08
 - Status: Accepted; supersedes the ticket reference of
-  [0009](0009-enforce-conventional-commits-with-a-ticket-reference.md)
+  [0009](0009-enforce-conventional-commits-with-a-ticket-reference.md). What it says about the
+  designer was corrected on 2026-12-09 in
+  [#250](https://github.com/AIssoufi/connect-four/issues/250).
 
 ## Context
 
 [0009](0009-enforce-conventional-commits-with-a-ticket-reference.md) made commitlint require a
 `Refs: C4-<n>` trailer in every commit, with a `ticket-reference` rule, locally and in the CI.
 
-The designer, a Claude Cowork session, could not record its answers to the deviations in the
-repository: such a commit belongs to no ticket, and the rule refused it. The owner asked to
-remove the rule in [#243](https://github.com/AIssoufi/connect-four/issues/243).
+The rule refused every commit that belongs to no ticket. The owner asked to remove it in
+[#243](https://github.com/AIssoufi/connect-four/issues/243).
+
+The designer, a Claude Cowork session, commits nothing and touches no file of the repository: its
+decisions arrive as `Décision : …` comments on the issues labelled `deviation`, and the ticket
+session that applies a deviation updates the design source in its own pull request
+([the designer's guide](../deviations/README.md), in French).
 
 ## Decision
 
@@ -26,8 +32,9 @@ remove the rule in [#243](https://github.com/AIssoufi/connect-four/issues/243).
 
 ## Alternatives considered
 
-- **Exempt the designer's commits from the rule**: commitlint reads the message, not its author,
-  so the designer would have to mark each commit, the very step the owner wants gone.
+- **Exempt the commits that belong to no ticket from the rule**: commitlint reads the message,
+  not its author nor its branch, so each such commit would have to carry a mark, the very step
+  the owner wants gone.
 - **Remove the `prepare-commit-msg` hook too**: the commits of a ticket would lose their link to
   its issue, for no gain, since the hook refuses no commit.
 

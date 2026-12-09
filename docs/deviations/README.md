@@ -28,14 +28,14 @@ sur son issue est vue. Une réponse déjà écrite dans un fichier se reporte su
 Depuis le dossier du dépôt, dans un terminal (la commande `gh` est déjà connectée au compte du
 propriétaire) :
 
-| Pour                                 | Commande                                                                  |
-| ------------------------------------ | ------------------------------------------------------------------------- |
-| lister les écarts qui vous attendent | `gh issue list --label deviation --label needs-designer`                  |
-| lire un écart et ses commentaires    | `gh issue view <n> --comments`                                            |
-| écrire la décision                   | `gh issue comment <n> --body "Décision : …"`                              |
-| le choix provisoire reste            | `gh issue close <n>`                                                      |
-| un changement est à faire            | `gh issue edit <n> --remove-label needs-designer`                         |
-| il faut le propriétaire              | `gh issue edit <n> --remove-label needs-designer --add-label needs-owner` |
+| Pour | Commande |
+| --- | --- |
+| lister les écarts qui vous attendent | `gh issue list --label deviation --label needs-designer` |
+| lire un écart et ses commentaires | `gh issue view <n> --comments` |
+| écrire la décision | `gh issue comment <n> --body "Décision : …"` |
+| le choix provisoire reste | `gh issue close <n>` |
+| un changement est à faire | `gh issue edit <n> --remove-label needs-designer` |
+| il faut le propriétaire | `gh issue edit <n> --remove-label needs-designer --add-label needs-owner` |
 
 Sans terminal, les mêmes actions se font sur github.com.
 
@@ -69,5 +69,8 @@ décision s'en charge.
 
 ## Reporter la décision dans les sources
 
-Si la décision change une maquette, une capture ou un document de design, mettez-le à jour comme
-d'habitude, et citez l'issue de l'écart dans cette livraison.
+Si la décision change une maquette, une capture ou un document de design, écrivez dans la
+décision ce qui change, assez précisément pour être appliqué tel quel (le texte exact, la valeur,
+l'élément de la maquette) : la session qui applique l'écart met la source à jour dans sa pull
+request. Ne modifiez aucun fichier dans le dossier du dépôt : une modification laissée sur le
+disque n'arrive jamais sur GitHub, et personne ne la voit.
