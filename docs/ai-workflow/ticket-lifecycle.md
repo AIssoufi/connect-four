@@ -50,14 +50,22 @@ bug found outside the ticket, a part of the ticket left undone.
   | `needs-owner` | Waits for the owner: a secret, an account, a permission, a product decision |
   | `blocks-merge` | No choice is safe to merge without the answer: the pull request of its ticket waits for it |
 
-- **The answer** is a comment of the designer or the owner, with a line that starts with
-  `Décision :`. When the provisional choice stays, they close the issue. When a change is wanted,
-  they remove its `needs-*` label and leave it open: the session of its ticket applies it while
-  its ticket is open, or else the master starts a session on the deviation as a ticket of its
-  own; the pull request that applies it closes it (`Closes #<n>`). The designer touches no file:
-  when a decision changes a design source, it says what changes, and that pull request updates
-  the source.
-- **The designer's guide** is [docs/deviations/README.md](../deviations/README.md), in French. The
+- **The answer** is one comment on the issue of the deviation, whose first line starts with
+  `Décision :` and applies as written: values, tokens, exact texts. The designer signs it on its
+  last line `_Décision du designer._`, or `_Décision du designer, transmise par le propriétaire._`
+  when the owner posts the designer's answer. An answer that the owner gives in a chat, a session
+  writes on the issue, starting with `Décision (donnée par le propriétaire) :`. When the
+  provisional choice stays, they close the issue. When a change is wanted, they remove its
+  `needs-*` label and leave it open: the session of its ticket applies it while its ticket is
+  open, or else the master starts a session on the deviation as a ticket of its own; the pull
+  request that applies it closes it (`Closes #<n>`). When only the owner can settle it, the
+  designer asks in that same comment and replaces `needs-designer` with `needs-owner`.
+- **The designer** opens no issue, save the one of a new [design package](design.md#the-screens),
+  edits neither the body of a deviation nor any file, and writes no code: when a decision changes
+  a design source, it says what changes, precisely enough to apply as written, and the pull
+  request that applies the deviation updates the source, citing the issue.
+- **The designer's guide** is [docs/deviations/README.md](../deviations/README.md), in French: a
+  copy of the guide of the `ticket-deviations` skill, recopied when that guide changes. The
   `C4-<n>.md` files next to it are the deviations written before December 2026, kept as an
   archive: no session writes there any more, and their entries that nobody had answered are
   issues now.
