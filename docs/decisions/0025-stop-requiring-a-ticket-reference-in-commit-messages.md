@@ -4,7 +4,8 @@
 - Status: Accepted; supersedes the ticket reference of
   [0009](0009-enforce-conventional-commits-with-a-ticket-reference.md). What it says about the
   designer was corrected on 2026-12-09 in
-  [#250](https://github.com/AIssoufi/connect-four/issues/250).
+  [#250](https://github.com/AIssoufi/connect-four/issues/250) and
+  [#252](https://github.com/AIssoufi/connect-four/issues/252).
 
 ## Context
 
@@ -14,10 +15,12 @@
 The rule refused every commit that belongs to no ticket. The owner asked to remove it in
 [#243](https://github.com/AIssoufi/connect-four/issues/243).
 
-The designer, a Claude Cowork session, commits nothing and touches no file of the repository: its
-decisions arrive as `Décision : …` comments on the issues labelled `deviation`, and the ticket
-session that applies a deviation updates the design source in its own pull request
-([the designer's guide](../deviations/README.md), in French).
+The designer, a Claude Cowork session, commits nothing and touches no file of the repository: each
+of its decisions arrives as one comment on an issue labelled `deviation`, whose first line starts
+with `Décision :` and whose last line is the signature `_Décision du designer._`, and the ticket
+session that applies a deviation updates the design source in its own pull request. A new design
+package arrives as an issue labelled `design-package`, and the session that copies it into
+`docs/design/` commits it ([the designer's guide](../deviations/README.md), in French).
 
 ## Decision
 

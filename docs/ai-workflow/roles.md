@@ -5,7 +5,7 @@
 | Role | Name | Here |
 | --- | --- | --- |
 | Owner | | Sets the priorities, designs the look, answers the deviations labelled `needs-owner` |
-| Designer | | A Claude Cowork session: answers the deviations labelled `needs-designer` on GitHub |
+| Designer | | A Claude Cowork session: answers the deviations labelled `needs-designer` on GitHub, one signed `Décision :` comment each, and announces each new design package with an issue labelled `design-package`; touches no file of the repository |
 | Master session | `connect-four master` | Works in the main checkout on `master`: starts the ticket sessions, relays the answers, removes the finished worktrees; never writes code, never merges |
 | Ticket session | `C4-<n>` | Works in its own worktree on the branch `C4-<n>`, checks, tests and merges its own pull request |
 | Dependabot | `app/dependabot` | Not an agent: weekly pull requests for npm and GitHub Actions |

@@ -22,6 +22,13 @@ design shows, and keep the README and its two pages as the owner set them.
   and 390 px wide, and its pull request says what differs.
 - [docs/design/roadmap.md](../design/roadmap.md) lists the tickets of the redesign, in order, each
   one an issue.
+- **A new design package** (a brief, `TICKETS.md`, captures, screens) never reaches the
+  repository from the designer's hands. The designer writes it in
+  `~/Design/connect-four/<YYYY-MM-DD>-<name>/`, then opens one issue « Paquet de design : <nom> »,
+  labelled `design-package`, that gives the folder, its files and what they replace: the only
+  issue the designer opens. The master starts a session on it like a ticket, which copies the
+  package into `docs/design/` without changing the files, through a pull request that closes the
+  issue; the tickets that the package announces are opened after that merge.
 
 ## Design and code stay the same
 
