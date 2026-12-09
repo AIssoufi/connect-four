@@ -297,8 +297,8 @@ Decision: [0019. Search the computer's moves in a Web Worker](decisions/0019-sea
 
 ## 2026: commits without a ticket
 
-commitlint required a `Refs: C4-<n>` trailer in every commit, so the designer could not commit
-an answer that belongs to no ticket. It now checks Conventional Commits only, with one
+commitlint required a `Refs: C4-<n>` trailer in every commit, so it refused every commit that
+belongs to no ticket. It now checks Conventional Commits only, with one
 configuration for the commits and the titles of pull requests
 ([#243](https://github.com/AIssoufi/connect-four/issues/243)). On a ticket branch, the
 `prepare-commit-msg` hook still adds the trailer.
