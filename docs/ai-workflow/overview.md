@@ -15,7 +15,7 @@ profile describe it. These pages give only what is specific to this repository.
 | Base branch | `master`, with no `develop`: every pull request targets it |
 | Deployment | Workers Builds deploys `master` to <https://connect-four.issoufi.fr> on each merge |
 | Board | GitHub Project 12, *connect-four roadmap*, with a *Status* and a *Priority* field |
-| Sessions | the master `connect-four master`, and one session per ticket, named after it, such as `C4-18` |
+| Sessions | windows of the tmux session `fleet` on the owner's server: the master `connect-four`, and one session per ticket, named after it, such as `C4-18` |
 | Deviations | issues labelled `deviation`, each a sub-issue of its ticket, answered on GitHub: see [Deviations](ticket-lifecycle.md#deviations) |
 | Records | [docs/decisions/](../decisions/) and [docs/evolution.md](../evolution.md) |
 
