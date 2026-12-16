@@ -22,12 +22,19 @@ const SERVER_START_TIMEOUT_MS = 120_000;
  */
 const COLOR_THRESHOLD = 0.004;
 
+/**
+ * How many workers Playwright takes outside CI: one, since the server of the Claude sessions is
+ * small and shared. GitHub Actions keeps the default of Playwright.
+ */
+const LOCAL_WORKERS = 1;
+
 /** Whether the test runs in CI, where GitHub Actions sets `CI`. */
 const isCi = Boolean(process.env.CI);
 
 module.exports = defineConfig({
   testDir: 'tests/visual',
   testMatch: '*.visual.js',
+  workers: isCi ? undefined : LOCAL_WORKERS,
   // One approved capture per page and width, such as `captures/home-390.png`.
   snapshotPathTemplate: '{testDir}/captures/{arg}-{projectName}{ext}',
   // Holds, for each capture that differs, the approved one, the new one and their difference.
