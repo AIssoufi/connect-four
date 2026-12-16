@@ -69,7 +69,8 @@ happening again.
 | [visual test](../development.md#run-the-visual-test) | a page whose capture at 1440 and 390 px differs from the approved one of `tests/visual/captures/` |
 
 - **A new capture is reported.** A ticket that changes the look updates the captures of the pages
-  it changes, with `pnpm test:visual:docker --update-snapshots`, and merges on green without
+  it changes, from the artifact `visual-differences` of CI, since the visual test runs only there
+  ([Run the visual test](../development.md#run-the-visual-test)), and merges on green without
   waiting for the owner. Before the merge, it notes the new captures in one deviation of its
   ticket that is not blocking: for each capture, the page, the width, 1440 or 390, and why it
   changed, with a link to its file in `tests/visual/captures/`. The owner and the designer read

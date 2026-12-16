@@ -87,7 +87,7 @@ How the pieces fit, with the flow of a move, an online game and the computer: [d
 | Runtime | Cloudflare Workers, Durable Objects with SQLite, WebSocket Hibernation |
 | API | Express 5, documented in OpenAPI 3.1 |
 | Front end | HTML, CSS and JavaScript modules, no framework, no build |
-| Quality | 2464 Vitest tests on Node.js 22, 24 and 26, a Playwright capture of every page, ESLint, stylelint, Redocly, Conventional Commits, all in CI |
+| Quality | 2472 Vitest tests on Node.js 22, 24 and 26, a Playwright capture of every page, ESLint, stylelint, Redocly, Conventional Commits, all in CI |
 | Hosting | 0 € on the Cloudflare free plan |
 
 ## How it is made
@@ -104,11 +104,11 @@ This project started in 2019 as a small Express app and was rebuilt in 2026. Eve
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm dev        # http://localhost:8787
-pnpm test
+pnpm dev                                    # http://localhost:8787
+pnpm vitest related --run <changed files>   # the tests of a change
 ```
 
-More in [docs/development.md](docs/development.md). Deployment: [docs/deployment.md](docs/deployment.md). API: [docs/api.md](docs/api.md).
+Locally, check what a change touches; CI runs every test, the lint and the visual test on each pull request. More in [docs/development.md](docs/development.md). Deployment: [docs/deployment.md](docs/deployment.md). API: [docs/api.md](docs/api.md).
 
 ## Author
 

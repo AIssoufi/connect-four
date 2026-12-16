@@ -308,6 +308,15 @@ They need Node.js 22.22.2+, 24.15+ or 26+ (the `engines` field of `package.json`
 that jsdom supports. `.nvmrc` gives the version used in development and in the CI: 26, the
 Active LTS release.
 
+Outside CI, `vitest.config.mjs` gives Vitest 2 workers at most, since the Claude sessions share a
+small server; in CI, Vitest keeps its default. There, a session runs only the tests related to
+its change, and CI runs them all
+([Checks](ai-workflow/checks.md#targeted-locally-in-full-in-ci)):
+
+```sh
+pnpm vitest related --run <changed files>   # the tests that import the changed files
+```
+
 ## Run the visual test
 
 `tests/visual/pages.visual.js` captures each page of the site with
@@ -333,11 +342,20 @@ pnpm test:visual:docker --update-snapshots  # writes the captures of what change
 The dependencies for Linux go into two Docker volumes, `connect-four-visual-modules` and
 `connect-four-visual-store`, apart from the `node_modules` of the computer. A capture that
 differs leaves, in `test-results/visual/`, the approved one, the new one and their difference.
+Outside CI, `playwright.config.js` gives Playwright one worker.
 
-A pull request that changes the look of a page updates its captures with `--update-snapshots`.
-The ticket session merges it once every check is green, and notes the new captures, each with
-its page, its width and why it changed, in a deviation issue that is not blocking: the owner
-reads it on GitHub after the merge
+The Claude sessions of the server never run the visual test: Docker is not available to them, so
+for them it runs only in CI. When a change alters the look of a page, the `Visual test` check of
+its pull request fails, and the artifact `visual-differences` of that run holds the new capture
+of each page that differs, such as
+`visual/pages.visual.js-the-page-computer-390/computer-actual.png`. The session downloads it
+with `gh run download <run> -n visual-differences`, looks at each new capture, copies it over its
+approved one, here `tests/visual/captures/computer-390.png`, and pushes it.
+
+A pull request that changes the look of a page updates its captures, with `--update-snapshots` on
+a computer, or from the artifact of CI on the server. The ticket session merges it once every
+check is green, and notes the new captures, each with its page, its width and why it changed, in
+a deviation issue that is not blocking: the owner reads it on GitHub after the merge
 ([decision 0024](decisions/0024-merge-a-new-capture-and-report-it-as-a-deviation.md),
 [Design](ai-workflow/design.md#design-and-code-stay-the-same)).
 

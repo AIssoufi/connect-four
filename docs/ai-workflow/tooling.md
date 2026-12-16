@@ -5,8 +5,9 @@ how they hand over to each other. This page gives what this repository adds.
 
 | Tool | In this repository |
 | --- | --- |
-| [Claude Code][claude-code] | Runs the master session and the `C4-<n>` ticket sessions |
-| [cmux][cmux] | One workspace per session, titled `connect-four master` or `C4-<n>`, the browser split of a ticket session, and its message to the master |
+| [Claude Code][claude-code] | Runs the master session, the `C4-<n>` ticket sessions and the designer, each with Remote Control, so that the owner follows them from a phone |
+| [tmux][tmux], the fleet | The tmux session `fleet` on the owner's server: one window per session, named after it, `connect-four` for the master and `C4-<n>` for a ticket, beside `designer` and the super master `super`. The sessions send each other messages by that name, with the `SendMessage` tool of Claude Code |
+| [playwright-cli][playwright-cli] | The headless Chromium in which a ticket session checks its change on the server (see [Checks](checks.md)) |
 | [Worktrunk][worktrunk] | A worktree per ticket from `origin/master`, set up by `.config/wt.toml` |
 | [GitHub][github] | The `C4-` autolink, Project 12 and the `Protect master` ruleset |
 | commitlint 21, Husky 9 | Conventional Commits, and the `Refs: C4-<n>` trailer added on a ticket branch |
@@ -14,7 +15,8 @@ how they hand over to each other. This page gives what this repository adds.
 | Better Stack Uptime | Two monitors of the live site, every 3 minutes, and its public status page (see [Uptime monitor](../development.md#uptime-monitor)) |
 | Dependabot | Weekly pull requests for npm and GitHub Actions, of releases at least 7 days old |
 | pnpm 12, Node.js 26 | Install from the frozen lockfile, pnpm pinned by `packageManager` and Node.js by `.nvmrc` |
-| Vitest 5, ESLint 10 | Tests, and lint of the code |
+| Vitest 5, ESLint 10 | Tests, with 2 workers at most outside CI (`vitest.config.mjs`), and lint of the code |
+| Playwright 1 | The visual test, in the Docker image of Playwright, only in CI: Docker is not available to the sessions on the server |
 | Redocly CLI 2 | Lint of the OpenAPI document |
 | Wrangler 4, Workers Builds | `pnpm dev` locally, and the deployment of `master` |
 
@@ -55,6 +57,7 @@ manual deployment.
 
 [tooling]: https://github.com/AIssoufi/AIssoufi/blob/main/docs/agentic-architecture/tooling.md
 [claude-code]: https://github.com/AIssoufi/AIssoufi/blob/main/docs/agentic-architecture/tooling-claude-code.md
-[cmux]: https://github.com/AIssoufi/AIssoufi/blob/main/docs/agentic-architecture/tooling-cmux.md
+[tmux]: https://github.com/tmux/tmux
+[playwright-cli]: https://github.com/microsoft/playwright-cli
 [worktrunk]: https://github.com/AIssoufi/AIssoufi/blob/main/docs/agentic-architecture/tooling-worktrunk.md
 [github]: https://github.com/AIssoufi/AIssoufi/blob/main/docs/agentic-architecture/tooling-github.md
