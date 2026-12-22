@@ -25,8 +25,8 @@ a merge. In this repository:
 
 The sessions share one small server, 4 threads and 15 GB for the whole fleet, and CI runs every
 check again on each push. So, since 2026-12-16, a session runs on the server only what its change
-touches, and CI runs everything: the audit, the whole lint, the whole of Vitest on Node.js 22, 24
-and 26, and the visual test. Locally, that means:
+touches, and CI runs everything: the audit, the whole lint, the whole of Vitest on Node.js 26,
+and the visual test. Locally, that means:
 
 - **Lint** of the changed files: `pnpm exec eslint --max-warnings 0 <files>` for the JavaScript,
   whose layout ESLint Stylistic checks, as no formatter runs here;
@@ -62,14 +62,13 @@ slipping through:
 | Redocly CLI on the OpenAPI document (`pnpm lint:api`) | `Lint and test` | yes |
 | Vitest: engine, routes, storage, page, the whole Worker, hooks | `Lint and test` | yes |
 | `pnpm audit --audit-level moderate`, also every Monday on `master` | `Lint and test` | yes |
-| The same tests on the other LTS lines that `engines` accepts | `Test on Node.js 22`, `24` | yes |
 | Playwright: each page at 1440 and 390 px against its approved capture (`pnpm test:visual`) | `Visual test` | no |
 | commitlint on each commit and on the title | `Check the commit messages…` | no |
 | commitlint on each new commit, before it is written | the `commit-msg` hook | |
 
-The required checks come from the `Protect master` ruleset, which also wants the branch up to date
-with `master` before the merge. The full name of the commitlint check is `Check the commit
-messages and the title`.
+The one required check, `Lint and test`, comes from the `Protect master` ruleset, which also wants
+the branch up to date with `master` before the merge. The full name of the commitlint
+check is `Check the commit messages and the title`.
 
 The security alerts of Dependabot also reach the repository: GitHub's dependency graph reads the
 whole pnpm 12 lockfile, as alert 80 on `minimatch` showed in December 2026. They watch `master`

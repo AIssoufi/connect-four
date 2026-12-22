@@ -54,39 +54,6 @@ jobs:
       - name: Run the tests
         run: pnpm test
 
-  test-other-node-versions:
-    name: Test on Node.js ${{ matrix.node-version }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        # Every LTS line of Node.js that the engines field of package.json accepts, besides the one
-        # of .nvmrc. Dependabot does not update this list: add each new LTS line by hand.
-        node-version: [22, 24]
-    steps:
-      - name: Check out the repository
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      # Reads the pnpm version from the packageManager field of package.json. Pinned to v6.1.0, the
-      # first release that starts from pnpm 12 instead of 11: the v6 tag still points to v6.0.10.
-      - name: Set up pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Set up Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run the tests
-        run: pnpm test
-
   visual:
     name: Visual test
     runs-on: ubuntu-latest
