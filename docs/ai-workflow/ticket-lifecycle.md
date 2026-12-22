@@ -22,18 +22,17 @@ repository, a ticket goes through these steps.
    work goes on.
 5. **Pull request** against `master`, with the list of its deviations and `Closes #<n>`. Its
    title is a Conventional Commit too, which commitlint checks.
-6. **Checks.** GitHub Actions runs `Lint and test`, `Test on Node.js 22`, `Test on Node.js 24`,
-   `Visual test` and `Check the commit messages and the title`: the whole lint, every test and
-   the visual test, which run in full only there. The session waits for them with
-   `gh pr checks --watch` in the background, never with a loop in the foreground. No preview is
-   deployed for a pull request ([#35](https://github.com/AIssoufi/connect-four/issues/35)).
+6. **Checks.** GitHub Actions runs `Lint and test`, `Visual test` and `Check the commit
+   messages and the title`: the whole lint, every test on Node.js 26 and the visual test, which
+   run in full only there. The session waits for them with `gh pr checks --watch` in the
+   background, never with a loop in the foreground. No preview is deployed for a pull request
+   ([#35](https://github.com/AIssoufi/connect-four/issues/35)).
 7. **Merge.** Once the checks are green and no deviation labelled `blocks-merge` waits for an
    answer, the ticket session merges its own pull request with a merge commit whose body is
    `Closes #<n>`, tells the master `DONE:` with `SendMessage`, and the master closes its window
    and removes the worktree. A pull request it cannot merge stays open, and it tells the master
-   `WAITING:` with the reason. The `Protect master` ruleset requires the first three checks to
-   pass on a branch up to date with `master`, and refuses force pushes and the deletion of
-   `master`.
+   `WAITING:` with the reason. The `Protect master` ruleset requires `Lint and test` to pass
+   on a branch up to date with `master`, and refuses force pushes and the deletion of `master`.
 8. **Deployment.** Workers Builds deploys the new `master` to <https://connect-four.issoufi.fr>
    at once: a merge is a release.
 

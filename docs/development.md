@@ -304,9 +304,8 @@ does not take yet: each one says when to remove it.
   a win, then a rematch, and one of them quits a game that the other wins by forfeit;
 - the commit message checks, which call Git.
 
-They need Node.js 22.22.2+, 24.15+ or 26+ (the `engines` field of `package.json`): the versions
-that jsdom supports. `.nvmrc` gives the version used in development and in the CI: 26, the
-Active LTS release.
+They need Node.js 26, the one version that the project supports (the `engines` field of
+`package.json`). `.nvmrc` gives it to development and to every CI job that sets up Node.js.
 
 Outside CI, `vitest.config.mjs` gives Vitest 2 workers at most, since the Claude sessions share a
 small server; in CI, Vitest keeps its default. There, a session runs only the tests related to
@@ -388,9 +387,6 @@ and on `master` every Monday at 05:23 UTC:
 
 - `pnpm install --frozen-lockfile`, `pnpm audit --audit-level moderate`, `pnpm lint` and
   `pnpm test` on the Node.js version of `.nvmrc`;
-- `pnpm install --frozen-lockfile` and `pnpm test` on Node.js 22 and 24: the other LTS
-  lines that `engines` accepts. Dependabot does not update this matrix:
-  add each new LTS line of Node.js to it by hand.
 - `pnpm test:visual` in the Docker image of Playwright, the [visual test](#run-the-visual-test):
   a capture that differs fails the job, which attaches the approved capture, the new one, their
   difference and the report of Playwright as the artifact `visual-differences`.
