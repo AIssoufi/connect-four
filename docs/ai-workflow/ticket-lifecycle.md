@@ -71,9 +71,6 @@ bug found outside the ticket, a part of the ticket left undone.
   a design source, it says what changes, precisely enough to apply as written, and the pull
   request that applies the deviation updates the source, citing the issue.
 - **The designer's guide** is [docs/deviations/README.md](../deviations/README.md), in French: a
-  copy of the guide of the `ticket-deviations` skill, recopied when that guide changes. The
-  `C4-<n>.md` files next to it are the deviations written before December 2026, kept as an
-  archive: no session writes there any more, and their entries that nobody had answered are
-  issues now.
+  copy of the guide of the `ticket-deviations` skill, recopied when that guide changes.
 
 [ticket-lifecycle]: https://github.com/AIssoufi/AIssoufi/blob/main/docs/agentic-architecture/ticket-lifecycle.md
