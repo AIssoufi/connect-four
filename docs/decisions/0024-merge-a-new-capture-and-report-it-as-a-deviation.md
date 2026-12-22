@@ -13,10 +13,9 @@ them in it.
 
 Since 2026-12-07, a ticket session merges its own pull request once every check is green
 ([Checks](../ai-workflow/checks.md), [Life of a ticket](../ai-workflow/ticket-lifecycle.md)), and
-the owner does not read the pull requests: nothing waits for that approval. Deviation C4-231-E2
-([`docs/deviations/C4-231.md`](../deviations/C4-231.md), found in
-[#231](https://github.com/AIssoufi/connect-four/issues/231)) asked whether such a pull request
-should wait for the owner. The owner answered on 2026-12-08, in
+the owner does not read the pull requests: nothing waits for that approval. Deviation C4-231-E2,
+found in [#231](https://github.com/AIssoufi/connect-four/issues/231), asked whether such a pull
+request should wait for the owner. The owner answered on 2026-12-08, in
 [#233](https://github.com/AIssoufi/connect-four/issues/233): the session merges it on its own,
 and reports each new capture in its deviations.
 
@@ -26,10 +25,10 @@ and reports each new capture in its deviations.
   `pnpm test:visual:docker --update-snapshots`, as 0023 says.
 - The ticket session merges it once every check is green, « Visual test » included, without
   waiting for the owner.
-- In the same pull request, it notes the new captures in `docs/deviations/C4-<n>.md` as one
-  deviation that is not blocking: for each capture, the page, the width, 1440 or 390, and why it
-  changed, with a link to its file in `tests/visual/captures/`. The owner and the designer read
-  it on `master`, and ask for a fix when a capture is wrong.
+- Before the merge, it notes the new captures in one deviation that is not blocking, an issue
+  labelled `deviation`, sub-issue of its ticket: for each capture, the page, the width, 1440 or
+  390, and why it changed, with a link to its file in `tests/visual/captures/`. The owner and the
+  designer read that issue on GitHub, and ask for a fix when a capture is wrong.
 - The rest of 0023 stands: the pages captured, the threshold, the image of Playwright and the
   job.
 

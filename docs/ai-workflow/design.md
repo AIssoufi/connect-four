@@ -75,8 +75,7 @@ happening again.
   ticket that is not blocking: for each capture, the page, the width, 1440 or 390, and why it
   changed, with a link to its file in `tests/visual/captures/`. The owner and the designer read
   that issue on GitHub, and ask for a fix when a capture is wrong
-  ([decision 0024](../decisions/0024-merge-a-new-capture-and-report-it-as-a-deviation.md), written
-  when the deviations were files of `docs/deviations/`).
+  ([decision 0024](../decisions/0024-merge-a-new-capture-and-report-it-as-a-deviation.md)).
 
 ## The README
 
