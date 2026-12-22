@@ -452,6 +452,30 @@ describe('a visitor of the link of a game', () => {
     expect(document.querySelector('#nickname').value).toBe('');
   });
 
+  it('says under the field that the opponent sees the nickname, and joins without one', async () => {
+    fetchApi.mockResolvedValueOnce(respond({
+      body: { code: CODE, state: 'playing', players: HOST_ALONE },
+    }));
+    await loadPage(`/p/${CODE}`);
+
+    const nicknameElem = document.querySelector('#nickname');
+    const noteElem = document.getElementById(nicknameElem.getAttribute('aria-describedby'));
+    expect(noteElem.textContent).toBe('Pas de compte. Si tu mets un pseudo, ton adversaire le verra.');
+    expect(nicknameElem.nextElementSibling).toBe(noteElem);
+    expect(document.querySelector('#join-form .screen-actions').textContent.trim())
+      .toBe('Rejoindre la partie');
+
+    expect(nicknameElem.value).toBe('');
+    fetchApi.mockResolvedValueOnce(respond({ body: { seat: 'yellow', seatKey: YELLOW_KEY } }));
+    document.querySelector('#join-button').click();
+    await settle();
+
+    const [route, init] = fetchApi.mock.calls[1];
+    expect(route).toBe(`/online/${CODE}/join`);
+    expect(JSON.parse(init.body).nickname ?? '').toBe('');
+    expect(readKeptSeat()).toEqual({ seat: 'yellow', seatKey: YELLOW_KEY });
+  });
+
   it.each([
     ['a game whose yellow seat is taken', { state: 'playing', players: BOTH_ONLINE }],
     ['a game that is over', { state: 'won', players: HOST_ALONE }],

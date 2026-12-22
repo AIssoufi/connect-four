@@ -231,6 +231,8 @@ describe('the choices and the inputs', () => {
     const filled = buildState({ section: 'Input', state: 'Filled' });
 
     expect(readText(empty, 'label')).toBe('Ton pseudo (facultatif)');
+    expect(readText(empty, '.field-note'))
+      .toBe('Pas de compte. Si tu mets un pseudo, ton adversaire le verra.');
     expect(empty.querySelector('input').value).toBe('');
     expect(filled.querySelector('input').value).toBe('Issoufi');
   });

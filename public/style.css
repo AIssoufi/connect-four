@@ -150,6 +150,12 @@ p {
   opacity: 1;
 }
 
+.field-note {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
 /*
  * The header: the logo and the name, then the links and the action of the screen, which
  * `header.js` builds on every page. Until it does, the header keeps the height of its row of
