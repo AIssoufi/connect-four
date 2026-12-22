@@ -149,7 +149,8 @@
     <form id="join-form" class="join-form">
       <div class="field">
         <label class="field-label" for="nickname">Ton pseudo <span class="field-optional">(facultatif)</span></label>
-        <input id="nickname" class="text-field" type="text" name="nickname" maxlength="20" autocomplete="nickname" spellcheck="false" placeholder="Ex. Karim">
+        <input id="nickname" class="text-field" type="text" name="nickname" maxlength="20" autocomplete="nickname" spellcheck="false" placeholder="Ex. Karim" aria-describedby="nickname-note">
+        <p id="nickname-note" class="field-note">Pas de compte. Si tu mets un pseudo, ton adversaire le verra.</p>
       </div>
       <div id="join-message" class="message-slot" role="status"></div>
       <div id="join-alert" class="message-slot" role="alert"></div>
@@ -158,7 +159,6 @@
           Rejoindre la partie
           <svg class="icon icon-small" aria-hidden="true" focusable="false"><use href="#icon-arrow"/></svg>
         </button>
-        <p class="screen-note">Pas de compte. Ton pseudo reste sur cet appareil.</p>
       </div>
     </form>
   </main>

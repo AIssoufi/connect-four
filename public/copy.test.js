@@ -35,6 +35,28 @@ const NBSP = ' ';
 /** The texts of the online game, which never say « Rejouer »: it is « Proposer une revanche ». */
 const ONLINE_SOURCES = ['online-constants.js', './play.html'];
 
+/** The elements that hold a whole text of a page, whatever the tags inside it. */
+const TEXT_BLOCKS = 'p, li, dt, dd, label, h1, h2, h3, figcaption, summary';
+
+/**
+ * What a sentence says, in any order, when it claims that the nickname stays on the device: the
+ * server keeps the nickname with the game, and the opponent sees it (#275).
+ */
+const DEVICE_ONLY_CLAIM = [
+  /(?<!\p{L})(pseudo|surnom)s?(?!\p{L})/iu,
+  /(?<!\p{L})(reste(nt)?|ne (quitte|sort)(nt)?|uniquement|seulement)(?!\p{L})/iu,
+  /(?<!\p{L})(appareil|navigateur|téléphone)(?!\p{L})/iu,
+];
+
+/**
+ * Finds the sentences that claim that the nickname stays on the device of the player.
+ * @param {string} text - A text of the game.
+ * @returns {string[]} The sentences, empty when the text claims nothing of the kind.
+ */
+const findDeviceOnlyClaims = (text) => text
+  .split(/(?<=[.!?])\s+/)
+  .filter((sentence) => DEVICE_ONLY_CLAIM.every((pattern) => pattern.test(sentence)));
+
 /**
  * @param {string} text - A text.
  * @returns {string} The text without the words of the two players together.
@@ -144,6 +166,21 @@ const collectPageTexts = ({ source, html }) => {
   return texts;
 };
 
+/**
+ * Collects the whole texts of a page, block by block: a sentence stays whole when a part of it is
+ * in bold or in a link.
+ * @param {object} params
+ * @param {string} params.source - The name of the page.
+ * @param {string} params.html - The page.
+ * @returns {{ source: string, where: string, text: string }[]} Its texts.
+ */
+const collectPageBlocks = ({ source, html }) => {
+  const pageDocument = new DOMParser().parseFromString(html, 'text/html');
+  return [...pageDocument.querySelectorAll(TEXT_BLOCKS)].map((elem) => ({
+    source, where: elem.tagName, text: elem.textContent.replace(/\s+/g, ' ').trim(),
+  }));
+};
+
 /** Every text of the game, with where it comes from. */
 const GAME_TEXTS = [
   ...Object.entries({
@@ -212,6 +249,45 @@ describe('every text of the game', () => {
       .filter(({ source, text }) => ONLINE_SOURCES.includes(source) && /\bRejouer\b/.test(text));
 
     expect(texts).toEqual([]);
+  });
+
+  it('never says that the nickname stays on the device (#275)', () => {
+    const pageBlocks = Object.entries({ ...PUBLIC_PAGES, 'routes/notFoundPage.js': NOT_FOUND_PAGE })
+      .flatMap(([source, html]) => collectPageBlocks({ source, html }));
+    const texts = [...GAME_TEXTS, ...pageBlocks]
+      .filter(({ text }) => findDeviceOnlyClaims(text).length > 0);
+
+    expect(pageBlocks.length).toBeGreaterThan(50);
+    expect(texts).toEqual([]);
+  });
+});
+
+describe('findDeviceOnlyClaims', () => {
+  it.each([
+    'Pas de compte. Ton pseudo reste sur cet appareil.',
+    'Ton pseudo et tes réglages restent dans ton navigateur.',
+    'Ton surnom ne quitte jamais ton téléphone.',
+    'Sur cet appareil seulement : ton pseudo.',
+  ])('finds the claim of « %s »', (text) => {
+    expect(findDeviceOnlyClaims(text)).toHaveLength(1);
+  });
+
+  it.each([
+    'Pas de compte. Si tu mets un pseudo, ton adversaire le verra.',
+    'Tes parties en ligne ne pourront pas être reprises sur cet appareil. Elles restent sur le serveur, avec ton pseudo.',
+    'Ton pseudo est gardé dans ton navigateur, sans date de fin.',
+    'Deux joueurs, un seul appareil, chacun son tour.',
+    '',
+  ])('lets « %s » pass', (text) => {
+    expect(findDeviceOnlyClaims(text)).toEqual([]);
+  });
+
+  it('reads a sentence whose words are in several elements', () => {
+    const [{ text }] = collectPageBlocks({
+      source: 'a page', html: '<p><strong>Ton pseudo</strong>\n reste sur <em>cet appareil</em>.</p>',
+    });
+
+    expect(findDeviceOnlyClaims(text)).toEqual(['Ton pseudo reste sur cet appareil.']);
   });
 });
 
