@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 describe('the text of the privacy page', () => {
-  it('is whole in the HTML, with nothing hidden and no warning about JavaScript', () => {
+  it('is whole in the HTML, with nothing hidden but the card that needs JavaScript', () => {
     const page = parsePage(privacyHtml);
 
     expect([...page.querySelectorAll('h1, h2, h3')].map((elem) => `${elem.tagName} ${elem.textContent}`))
@@ -61,12 +61,15 @@ describe('the text of the privacy page', () => {
         'H3 Une partie en ligne',
         'H3 Une partie sur le même écran ou contre l’ordinateur',
         'H2 Ce que garde ton navigateur',
+        'H2 Effacer ce que garde ton navigateur',
         'H2 Ton adresse IP',
         'H2 L’hébergeur',
         'H2 La documentation de l’API',
         'H2 Responsable et contact',
+        'H2 Effacer de ce navigateur\u00a0?',
       ]);
-    expect(page.querySelectorAll('noscript, [hidden], main [aria-hidden]')).toHaveLength(0);
+    expect([...page.querySelectorAll('noscript, [hidden], main [aria-hidden]')].map((elem) => elem.id))
+      .toEqual(['forget-card']);
   });
 
   it('gives a game the days that the server keeps it, as the screens of an online game do', () => {
@@ -99,9 +102,7 @@ describe('the text of the privacy page', () => {
   });
 
   it.each([
-    ['a button', /<button/],
     ['a text left to write', /\[|\]|provisoire/i],
-    ['the erasing of the browser', /effacer (ce que garde|de ce navigateur)|un seul geste/i],
     ['the legal notice', /mentions légales/i],
   ])('announces nothing that the site does not have: %s', (_case, pattern) => {
     expect(parsePage(privacyHtml).body.innerHTML).not.toMatch(pattern);
@@ -116,14 +117,15 @@ describe('the text of the privacy page', () => {
 });
 
 describe('the script of the privacy page', () => {
-  it('fills the header and leaves the text as it is', async () => {
+  it('fills the header, shows the card of the erasing and leaves the text as it is', async () => {
     document.body.innerHTML = parsePage(privacyHtml).body.innerHTML;
-    const textBefore = document.querySelector('main').innerHTML;
+    const textBefore = document.querySelector('main').textContent;
 
     await import('./privacy.js');
     document.dispatchEvent(new Event('DOMContentLoaded'));
 
     expect(document.querySelector('.site-header .brand')).not.toBeNull();
-    expect(document.querySelector('main').innerHTML).toBe(textBefore);
+    expect(document.querySelector('main').textContent).toBe(textBefore);
+    expect(document.querySelectorAll('main [hidden]')).toHaveLength(0);
   });
 });

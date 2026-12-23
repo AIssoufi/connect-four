@@ -74,6 +74,43 @@
   text-underline-offset: 4px;
 }
 
+/* The card that erases what the browser keeps, which `privacy.js` shows. */
+.forget-card {
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.forget-card[hidden] {
+  display: none;
+}
+
+.forget-card .message-slot {
+  width: 100%;
+  margin-top: 0;
+}
+
+.forget-card .banner {
+  color: var(--color-text);
+}
+
+.forget-button {
+  min-height: 52px;
+  margin-top: var(--space-1);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-lg);
+}
+
+.forget-dialog .dialog-title {
+  line-height: 1.2;
+}
+
+.forget-dialog .dialog-button {
+  min-height: 52px;
+  border-radius: var(--radius-lg);
+}
+
 @media (min-width: 600px) {
   .legal {
     padding-top: var(--space-10);
@@ -90,5 +127,32 @@
 
   .legal-section {
     margin-top: var(--space-10);
+  }
+
+  .forget-card {
+    padding: var(--space-6);
+  }
+
+  .forget-button {
+    align-self: flex-start;
+    min-height: 48px;
+    padding: 0 var(--space-6);
+  }
+
+  .forget-dialog {
+    max-width: 440px;
+  }
+
+  .forget-dialog .dialog-title {
+    line-height: 1.15;
+  }
+
+  .forget-dialog .dialog-text {
+    line-height: 1.5;
+  }
+
+  .forget-dialog .dialog-button {
+    min-height: 48px;
+    border-radius: var(--radius-md);
   }
 }

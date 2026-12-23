@@ -50,3 +50,27 @@ describe('« Rejoindre » of the page of a code', () => {
     expect(style.minHeight).toBe('52px');
   });
 });
+
+describe('the buttons that erase what the browser keeps', () => {
+  const PAGE_STYLESHEETS = ['style.css', 'rules.css', 'legal.css'];
+
+  it.each([
+    ['« Effacer de ce navigateur »', '<section class="forget-card"><button class="button button-danger forget-button"></button></section>'],
+    ['« Annuler »', '<dialog class="site-dialog confirm-dialog forget-dialog" open><button class="button button-primary dialog-button"></button></dialog>'],
+    ['« Effacer »', '<dialog class="site-dialog confirm-dialog forget-dialog" open><button class="button button-danger dialog-button"></button></dialog>'],
+  ])('are at least 44 px high: %s', (_name, html) => {
+    const style = getStyle({ stylesheets: PAGE_STYLESHEETS, html, selector: 'button' });
+
+    expect(Number.parseInt(style.minHeight, 10)).toBeGreaterThanOrEqual(44);
+  });
+
+  it('leave the card out of the page until its script shows it', () => {
+    const style = getStyle({
+      stylesheets: PAGE_STYLESHEETS,
+      html: '<section class="legal-section forget-card" hidden></section>',
+      selector: 'section',
+    });
+
+    expect(style.display).toBe('none');
+  });
+});
