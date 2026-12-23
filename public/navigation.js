@@ -6,3 +6,8 @@
 export const goTo = (path) => {
   window.location.assign(path);
 };
+
+/** Loads the page again in full, as the button of the browser does. */
+export const reloadPage = () => {
+  window.location.reload();
+};

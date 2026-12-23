@@ -65,9 +65,9 @@ The page can also be played on a phone, with the keyboard alone and with a scree
 
 Two players can also play from two devices. « À distance » on the home page opens
 `/online/new`, which creates a game and shows its link and its 6 character code, to send to the
-other player. Whoever opens the link sees who invites them, can give a nickname, which the device
-keeps as the one of the home page, and takes the yellow seat; the host plays red and starts. A
-third visitor finds the game unavailable, with a way to create a game or to type another code.
+other player. Whoever opens the link sees who invites them, can give a nickname, and takes the
+yellow seat; the host plays red and starts. A third visitor finds the game unavailable, with a way
+to create a game or to type another code.
 
 « J’ai un code » on the home page opens `/code`, which takes the code in six tiles: in either
 case, without the characters that no code holds (`0`, `O`, `1`, `I`, `L`), typed or pasted from
@@ -107,7 +107,8 @@ from the home page and « Changer de niveau » from the game, chooses the level,
 keeps the choice on the device for the next time. The one who starts plays red. The address
 holds the setup, such as `/computer?level=moyen&first=me`, so a reload starts a new game with
 it. Opening such an address keeps its setup too, but a reload or the Back button does not: they
-would bring back the choice that the player erased on `/privacy`.
+would bring back the choice that the player erased on `/privacy`. After such an erasing, the Back
+button starts a new game: a page that showed the erased nickname or score is loaded again.
 
 - The computer thinks in the browser, in a Web Worker, so the page never freezes: « L’ordinateur
   réfléchit », then its token drops no sooner than half a second after the last one landed.

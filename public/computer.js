@@ -27,6 +27,7 @@ import {
   renderAim, renderBoard, renderControlPanel, renderLastMoveOutline,
 } from './board.js';
 import { setPlayerClass, setText } from './dom.js';
+import { watchErasing } from './erasing-watch.js';
 import { startHeader } from './header.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
 import { renderCardsFromTexts } from './players.js';
@@ -463,17 +464,13 @@ const onPageHide = () => {
 };
 
 /**
- * Brings the page up to date when the browser shows it from its cache: the score, which the player
- * may have erased meanwhile on the privacy page, and the move of the computer on its turn. A page
- * whose game has not started, since its request waits or failed, shows neither.
+ * Lets the computer play again when the browser shows the page from its cache on its turn.
  * @param {PageTransitionEvent} event - The page shown.
  */
 const onPageShow = (event) => {
-  const isGameFromCache = event.persisted && currentGame !== undefined;
-  if (!isGameFromCache) return;
-
-  showScore();
-  if (isComputerTurn(currentGame)) playComputerMove({ game: currentGame, droppedCell: null });
+  if (event.persisted && isComputerTurn(currentGame)) {
+    playComputerMove({ game: currentGame, droppedCell: null });
+  }
 };
 
 /**
@@ -486,6 +483,7 @@ const startComputerPage = () => {
   window.history.replaceState(window.history.state, '', getComputerUrl(settings));
   computerPlayer = createComputerPlayer();
 
+  watchErasing();
   startHeader();
   const panelElem = document.querySelector(SELECTORS.controlPanel);
   const playAreaElem = document.querySelector(SELECTORS.playArea);

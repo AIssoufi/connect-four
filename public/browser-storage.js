@@ -51,6 +51,42 @@ const clearStorage = (storage) => {
 export const isBrowserDataOpen = (storages = getPageStorages()) => storages.every(isStorageOpen);
 
 /**
+ * @param {string} name - A name of `STORAGE_NAMES`.
+ * @returns {string[]} The keys that the storage holds, none for one that is refused.
+ */
+const listKeys = (name) => {
+  try {
+    const storage = getPageStorage(name);
+    return Array.from({ length: storage?.length ?? 0 }, (_, index) => storage.key(index));
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * Lists what the site keeps in the browser at this moment, without its values.
+ * @returns {Array<{ name: string, key: string }>} Each key, with the name of its storage.
+ */
+export const listKeptKeys = () => Object.values(STORAGE_NAMES)
+  .flatMap((name) => listKeys(name).map((key) => ({ name, key })));
+
+/**
+ * Tells whether a key that the browser kept is gone.
+ * @param {object} keptKey - A key of `listKeptKeys`.
+ * @param {string} keptKey.name - The name of its storage.
+ * @param {string} keptKey.key - The key.
+ * @returns {boolean} `false` as well for a storage that is refused: nothing says that it is gone.
+ */
+export const isKeyErased = ({ name, key }) => {
+  try {
+    const storage = getPageStorage(name);
+    return storage !== null && storage.getItem(key) === null;
+  } catch {
+    return false;
+  }
+};
+
+/**
  * Forgets the player in this browser: the nickname, the settings and the score of the game against
  * the computer, and the seats of the online games. It empties the storages of the site instead of
  * removing known keys, so that a key added later goes too. Nothing goes when a storage is refused,

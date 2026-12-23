@@ -2,12 +2,15 @@
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
-import { forgetBrowserData, getPageStorage, isBrowserDataOpen } from './browser-storage.js';
+import {
+  forgetBrowserData, getPageStorage, isBrowserDataOpen, isKeyErased, listKeptKeys,
+} from './browser-storage.js';
 import {
   readScore, readStoredSettings, recordWin, resolveSettings, storeSettings,
 } from './computer-settings.js';
-import { DEFAULT_COMPUTER_SETTINGS } from './computer-constants.js';
+import { COMPUTER_STORAGE_KEYS, DEFAULT_COMPUTER_SETTINGS } from './computer-constants.js';
 import { STORAGE_NAMES } from './constants.js';
+import { STORAGE_KEYS } from './online-constants.js';
 import {
   readNickname, readSeat, saveNickname, saveSeat,
 } from './seat-store.js';
@@ -45,6 +48,7 @@ const buildStubbornStorage = (clear) => ({ length: 1, clear });
 /** A storage that the browser gives, but whose every use it refuses. */
 const REFUSED_STORAGE = {
   get length() { throw new Error('blocked'); },
+  getItem: () => { throw new Error('blocked'); },
   clear: () => { throw new Error('blocked'); },
 };
 
@@ -97,6 +101,71 @@ describe('isBrowserDataOpen', () => {
   ])('is false as soon as one storage is %s', (_case, storage) => {
     expect(isBrowserDataOpen([localStorage, storage])).toBe(false);
     expect(isBrowserDataOpen([storage, sessionStorage])).toBe(false);
+  });
+});
+
+describe('listKeptKeys', () => {
+  it('lists the keys of the two storages, without their values', () => {
+    keepEverything();
+
+    const keptKeys = listKeptKeys();
+
+    expect(keptKeys).toHaveLength(countKeptKeys());
+    expect(keptKeys).toEqual(expect.arrayContaining([
+      { name: STORAGE_NAMES.local, key: STORAGE_KEYS.nickname },
+      { name: STORAGE_NAMES.local, key: `${STORAGE_KEYS.seatPrefix}${CODE}` },
+      { name: STORAGE_NAMES.session, key: COMPUTER_STORAGE_KEYS.score },
+    ]));
+    expect(JSON.stringify(keptKeys)).not.toContain('red-key');
+  });
+
+  it('is empty when the browser keeps nothing', () => {
+    expect(listKeptKeys()).toEqual([]);
+  });
+
+  it.each([
+    ['missing', null],
+    ['refused', REFUSED_STORAGE],
+  ])('leaves out a storage that is %s', (_case, storage) => {
+    keepEverything();
+    vi.stubGlobal('localStorage', storage);
+
+    expect(listKeptKeys()).toEqual([
+      { name: STORAGE_NAMES.session, key: COMPUTER_STORAGE_KEYS.score },
+    ]);
+  });
+});
+
+describe('isKeyErased', () => {
+  const NICKNAME = { name: STORAGE_NAMES.local, key: STORAGE_KEYS.nickname };
+
+  it('is true once the key is gone, and false while the browser keeps it', () => {
+    saveNickname({ nickname: 'Karim' });
+    expect(isKeyErased(NICKNAME)).toBe(false);
+
+    localStorage.clear();
+    expect(isKeyErased(NICKNAME)).toBe(true);
+  });
+
+  it('is false for a key that holds an empty value', () => {
+    localStorage.setItem(NICKNAME.key, '');
+
+    expect(isKeyErased(NICKNAME)).toBe(false);
+  });
+
+  it('looks into the storage of the key alone', () => {
+    sessionStorage.setItem(NICKNAME.key, 'Karim');
+
+    expect(isKeyErased(NICKNAME)).toBe(true);
+  });
+
+  it.each([
+    ['missing', null],
+    ['refused', REFUSED_STORAGE],
+  ])('is false for a storage that is %s', (_case, storage) => {
+    vi.stubGlobal('localStorage', storage);
+
+    expect(isKeyErased(NICKNAME)).toBe(false);
   });
 });
 

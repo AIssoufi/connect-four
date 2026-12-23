@@ -3,7 +3,6 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { COMPUTER_STORAGE_KEYS } from './computer-constants.js';
-import showPage from './test-utils/show-page.js';
 
 /** The page: the controls that open the setup, a link among them, and another button. */
 const PAGE_HTML = `
@@ -207,60 +206,6 @@ describe('the setup dialog', () => {
     openWith();
 
     expect(getChecked('level')).toBe('medium');
-  });
-
-  it('checks the default setup when Back shows it open and the player erased the last one', () => {
-    openWith();
-    check({ name: 'level', value: 'hard' });
-    check({ name: 'first', value: 'computer' });
-    getDialog().querySelector('button[type="submit"]').click();
-    localStorage.clear();
-    showPage();
-
-    expect(isOpen()).toBe(true);
-    expect(getChecked('level')).toBe('medium');
-    expect(getChecked('first')).toBe('me');
-    expect(getNote()).toBe('Qui commence joue les rouges. Tu joueras les rouges.');
-  });
-
-  it('still checks the last setup when Back shows it open and nothing was erased', () => {
-    openWith();
-    check({ name: 'level', value: 'hard' });
-    getDialog().querySelector('button[type="submit"]').click();
-    showPage();
-
-    expect(getChecked('level')).toBe('hard');
-  });
-
-  it('leaves the choice alone when the page is not shown from the cache', () => {
-    openWith();
-    check({ name: 'level', value: 'hard' });
-    showPage({ isFromCache: false });
-
-    expect(getChecked('level')).toBe('hard');
-  });
-
-  it('leaves the choice alone when Back shows it open and the browser blocks the storage', () => {
-    openWith();
-    check({ name: 'level', value: 'hard' });
-    const getStorage = vi.spyOn(window, 'localStorage', 'get')
-      .mockImplementation(() => { throw new Error('blocked'); });
-    showPage();
-    getStorage.mockRestore();
-
-    expect(getChecked('level')).toBe('hard');
-  });
-
-  it('does nothing when Back shows the page before the setup ever opened, or closed', () => {
-    showPage();
-
-    expect(getDialog()).toBeNull();
-
-    openWith();
-    getDialog().querySelector('.setup-close').click();
-    showPage();
-
-    expect(isOpen()).toBe(false);
   });
 
   it('opens without showModal, as an older browser does, and closes', () => {

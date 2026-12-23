@@ -11,11 +11,12 @@ import {
   COPY_FAILED_MESSAGE, MOVE_NOT_SENT_MESSAGE, OPPONENT_LEFT_DIALOG_DELAY_MS,
   QUIT_NOT_SENT_MESSAGE, REMATCH_NOT_SENT_MESSAGE, STORAGE_KEYS,
 } from './online-constants.js';
-import { goTo } from './navigation.js';
+import { goTo, reloadPage } from './navigation.js';
 import FakeSocket from './test-utils/fake-socket.js';
+import hidePage from './test-utils/hide-page.js';
 import showPage from './test-utils/show-page.js';
 
-vi.mock('./navigation.js', () => ({ goTo: vi.fn() }));
+vi.mock('./navigation.js', () => ({ goTo: vi.fn(), reloadPage: vi.fn() }));
 
 const CODE = 'K7M2QX';
 const RED_KEY = 'red-key';
@@ -242,6 +243,7 @@ beforeEach(() => {
   FakeSocket.reset();
   fetchApi.mockReset();
   vi.mocked(goTo).mockReset();
+  vi.mocked(reloadPage).mockReset();
   vi.stubGlobal('fetch', fetchApi);
   vi.stubGlobal('WebSocket', FakeSocket);
   clipboard = { writeText: vi.fn(async () => {}) };
@@ -1695,134 +1697,57 @@ describe('quitting a game', () => {
   });
 });
 
-describe('a page that Back shows again after an erasing on the privacy page', () => {
-  /** The answer of the API about a game that two players hold. */
-  const fullGameResponse = respond({
-    body: { code: CODE, state: 'playing', players: BOTH_ONLINE },
-  });
-
+describe('a page that Back shows again', () => {
   /** The answer of the API about a game that waits for its guest. */
   const waitingGameResponse = respond({
     body: { code: CODE, state: 'playing', players: HOST_ALONE },
   });
 
-  /**
-   * Types a nickname in the field of the invitation.
-   * @param {string} value - The value of the field after the change.
-   */
-  const typeNickname = (value) => {
-    const inputElem = document.querySelector('#nickname');
-    inputElem.value = value;
-    inputElem.dispatchEvent(new Event('input', { bubbles: true }));
-  };
-
-  it('gives up the seat, and no longer finds the game of two players available', async () => {
-    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
-    fetchApi.mockResolvedValueOnce(fullGameResponse);
+  it('is loaded again, without its seat, after an erasing', async () => {
+    await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    hidePage();
 
     localStorage.clear();
     showPage();
-    await settle();
 
-    expect(getView()).toBe('unavailable');
-    expect(socket.closeCode).not.toBeNull();
-    expect(FakeSocket.instances).toHaveLength(1);
+    expect(reloadPage).toHaveBeenCalledOnce();
     expect(readKeptSeat()).toBeNull();
   });
 
-  it('closes the question that « Quitter » asked', async () => {
-    await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
-    document.querySelector('#leave-game').click();
-    expect(document.querySelector('#quit-dialog').hasAttribute('open')).toBe(true);
-    fetchApi.mockResolvedValueOnce(fullGameResponse);
+  it('keeps its game and its seat when nothing was erased', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    hidePage();
 
-    localStorage.clear();
     showPage();
-    await settle();
 
-    expect(document.querySelector('#quit-dialog').hasAttribute('open')).toBe(false);
+    expect(reloadPage).not.toHaveBeenCalled();
+    expect(getView()).toBe('game');
+    expect(socket.closeCode).toBeNull();
   });
 
-  it('empties the nickname of an invitation', async () => {
+  it('is loaded again for the nickname that an invitation shows', async () => {
     localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
     fetchApi.mockResolvedValueOnce(waitingGameResponse);
     await loadPage(`/p/${CODE}`);
     expect(document.querySelector('#nickname').value).toBe('Karim');
+    hidePage();
 
     localStorage.clear();
     showPage();
 
-    expect(getView()).toBe('join');
-    expect(document.querySelector('#nickname').value).toBe('');
+    expect(reloadPage).toHaveBeenCalledOnce();
   });
 
   it('keeps the nickname typed on an invitation when nothing was erased', async () => {
     localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
     fetchApi.mockResolvedValueOnce(waitingGameResponse);
     await loadPage(`/p/${CODE}`);
-    typeNickname('Samira');
+    document.querySelector('#nickname').value = 'Samira';
+    hidePage();
 
     showPage();
 
+    expect(reloadPage).not.toHaveBeenCalled();
     expect(document.querySelector('#nickname').value).toBe('Samira');
-    expect(localStorage.getItem(STORAGE_KEYS.nickname)).toBe('Samira');
-  });
-
-  it('empties the nickname typed on an invitation and never sent', async () => {
-    fetchApi.mockResolvedValueOnce(waitingGameResponse);
-    await loadPage(`/p/${CODE}`);
-    typeNickname('Samira');
-
-    localStorage.clear();
-    showPage();
-
-    expect(document.querySelector('#nickname').value).toBe('');
-  });
-
-  it('forgets the kept nickname when the player empties the field of an invitation', async () => {
-    localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
-    fetchApi.mockResolvedValueOnce(waitingGameResponse);
-    await loadPage(`/p/${CODE}`);
-    typeNickname('  ');
-
-    expect(localStorage.getItem(STORAGE_KEYS.nickname)).toBeNull();
-  });
-
-  it('keeps a seat that the browser still keeps', async () => {
-    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
-
-    showPage();
-
-    expect(getView()).toBe('game');
-    expect(socket.closeCode).toBeNull();
-  });
-
-  it('keeps a seat when the browser blocks the storage, where nothing can be erased', async () => {
-    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
-
-    vi.stubGlobal('localStorage', null);
-    showPage();
-
-    expect(getView()).toBe('game');
-    expect(socket.closeCode).toBeNull();
-  });
-
-  it('keeps a seat that a full storage never took', async () => {
-    const setItem = vi.spyOn(Storage.prototype, 'setItem')
-      .mockImplementation(() => { throw new Error('full'); });
-    fetchApi.mockResolvedValueOnce(respond({
-      status: 201, body: { code: CODE, seat: 'red', seatKey: RED_KEY },
-    }));
-    await loadPage('/online/new');
-    setItem.mockRestore();
-    const socket = FakeSocket.last;
-    socket.open();
-    socket.receive(buildState({ you: 'red' }));
-
-    showPage();
-
-    expect(readKeptSeat()).toBeNull();
-    expect(getView()).toBe('game');
-    expect(socket.closeCode).toBeNull();
   });
 });

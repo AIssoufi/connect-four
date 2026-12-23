@@ -14,6 +14,7 @@ import {
   flattenStyleRules, joinTokenLists, listUsedTokens, readTokenNames,
 } from './design-tokens.js';
 import { createElem } from './dom.js';
+import { watchErasing } from './erasing-watch.js';
 import { startHeader } from './header.js';
 
 /** The suffix of the id of a section title, after the id of its section. */
@@ -198,6 +199,7 @@ const renderSectionTokens = (sections) => {
  * section once every stylesheet has loaded. The main area stays busy until then.
  */
 export const startDesignPage = async () => {
+  watchErasing();
   startHeader();
   const sectionsElem = document.querySelector(DESIGN_SELECTORS.sections);
   if (!sectionsElem) return;

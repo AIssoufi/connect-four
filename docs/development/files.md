@@ -26,7 +26,7 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   (`routes/notFoundPage.js`, styled by `public/not-found.css`) the same Content-Security-Policy
   and Referrer-Policy as the files.
 - The files of `public/` serve the pages by their names: `/` is `public/index.html`, the home
-  page, whose `public/home.js` keeps the nickname with `public/nickname-field.js` and opens the
+  page, whose `public/home.js` keeps the nickname with `public/seat-store.js` and opens the
   setup of a game against the computer, and whose `public/home.css` styles it; `/local` is
   `public/local.html`, the game on one screen; `/code` is `public/code.html`, whose
   `public/code.js` reads the code with `public/code-entry.js`, opens the game with
@@ -60,9 +60,13 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   `public/browser-storage.js` opens and empties the storages, and the messages live in
   `public/privacy-constants.js`.
 - `public/dialog.js` opens and closes the dialogs that ask to confirm, on the online page and on
-  the privacy page, and `public/style.css` styles them. `public/nickname-field.js` keeps the
-  nickname as the player types it in the field of the home page and of an invitation, and shows
-  the one that the device keeps, again when the Back button brings the page back.
+  the privacy page, and `public/style.css` styles them.
+- `public/erasing-watch.js` loads a page again when the Back button brings it back from the cache of
+  the browser and something that the browser kept was erased meanwhile; when nothing was erased,
+  the page stays as the player left it. Every page that loads a module which reads what the browser
+  keeps starts it first: the home page, the online game, the game against the computer and
+  `/design`, which draws the controls of the setup. `public/erasing-watch.test.js` fails for a
+  page that does not.
 - `/design`, outside the navigation and with `noindex`, shows each component in its states, for
   the owner and the visual test ([#209](https://github.com/AIssoufi/connect-four/issues/209)).
   `public/design.js` reads the pages of the site and draws each state of the table of

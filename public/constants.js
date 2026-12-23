@@ -460,6 +460,12 @@ export const MESSAGE_ICON_IDS = {
 /** The two storages of the browser where the site keeps something, by their names in the page. */
 export const STORAGE_NAMES = { local: 'localStorage', session: 'sessionStorage' };
 
+/**
+ * How long after the browser shows a page from its cache a `storage` event counts as held back
+ * while the page was away. Chromium hands them over within a few milliseconds.
+ */
+export const HELD_EVENTS_DELAY_MS = 1000;
+
 /** The namespace of the SVG elements that a message banner draws its icon with. */
 export const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 

@@ -10,8 +10,13 @@ import {
   GAME_ROUTE, LAST_MOVE_CELL_CLASS_NAME, PLAYER_CARD_CLASS_NAMES, SELECTORS,
 } from './constants.js';
 import { getPlayRoute } from './api.js';
+import { reloadPage } from './navigation.js';
+import { STORAGE_KEYS } from './online-constants.js';
 import { FakeWorker } from './test-utils/fake-worker.js';
+import hidePage from './test-utils/hide-page.js';
 import showPage from './test-utils/show-page.js';
+
+vi.mock('./navigation.js', () => ({ reloadPage: vi.fn() }));
 
 /** The id of the games of these tests. */
 const GAME_ID = 'abc';
@@ -182,6 +187,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal('fetch', fetchGame);
   vi.stubGlobal('Worker', FakeWorker);
+  vi.mocked(reloadPage).mockReset();
   FakeWorker.reset();
   localStorage.clear();
   sessionStorage.clear();
@@ -395,50 +401,44 @@ describe('a new game', () => {
 
   it('thinks again when the browser shows the page from its cache', async () => {
     await loadPage({ search: '?level=moyen&first=computer', game: gameAfter('') });
-    window.dispatchEvent(new Event('pagehide'));
+    hidePage();
     showPage();
     await letComputerPlay({ columnIndex: 3, game: gameAfter('3') });
 
     expect(getSentMoves()).toEqual([{ playerId: 'red', column: 4 }]);
+    expect(reloadPage).not.toHaveBeenCalled();
   });
-});
 
-describe('the end of a game', () => {
-  it('forgets the score that the player erased on the privacy page, once Back shows it', async () => {
+  it('is loaded again, without a move, when Back shows it after an erasing', async () => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Samira');
+    await loadPage({ search: '?level=moyen&first=computer', game: gameAfter('') });
+    hidePage();
+    const searchCount = FakeWorker.instances.length;
+
+    localStorage.clear();
+    showPage();
+    await settle();
+
+    expect(reloadPage).toHaveBeenCalledOnce();
+    expect(FakeWorker.instances).toHaveLength(searchCount);
+    expect(getSentMoves()).toEqual([]);
+  });
+
+  it('is loaded again for the score alone, which the player erased', async () => {
     const score = { medium: { you: 2, computer: 1 } };
-    sessionStorage.setItem(COMPUTER_STORAGE_KEYS.score, JSON.stringify(score));
     await loadPage({ search: '?level=moyen&first=me', game: gameAfter('') });
-    const pillElem = document.querySelector(COMPUTER_SELECTORS.scorePill);
-    expect(pillElem.hidden).toBe(false);
+    localStorage.clear();
+    sessionStorage.setItem(COMPUTER_STORAGE_KEYS.score, JSON.stringify(score));
+    hidePage();
 
     sessionStorage.clear();
     showPage();
 
-    expect(pillElem.hidden).toBe(true);
-    expect(getSentMoves()).toEqual([]);
+    expect(reloadPage).toHaveBeenCalledOnce();
   });
+});
 
-  it.each([
-    ['was refused', () => Promise.resolve({
-      ok: false, status: 429, json: async () => ({ code: 'too_many_requests', message: 'Wait.' }),
-    })],
-    ['lost the network', () => Promise.reject(new TypeError('Failed to fetch'))],
-    ['still waits for its answer', () => new Promise(() => {})],
-  ])('shows no score when Back shows a page whose first game %s', async (_case, answerStart) => {
-    const score = { medium: { you: 2, computer: 1 } };
-    sessionStorage.setItem(COMPUTER_STORAGE_KEYS.score, JSON.stringify(score));
-    fetchGame.mockImplementationOnce(answerStart);
-    await loadPage({ search: '?level=moyen&first=me', game: gameAfter('') });
-    const onError = vi.fn();
-    window.addEventListener('error', onError);
-
-    showPage();
-    window.removeEventListener('error', onError);
-
-    expect(onError).not.toHaveBeenCalled();
-    expect(document.querySelector(COMPUTER_SELECTORS.scorePill).hidden).toBe(true);
-  });
-
+describe('the end of a game', () => {
   it('offers « Rejouer » once the computer won (T6), and counts the score of the session', async () => {
     await loadPage({ search: '?level=moyen&first=me', game: gameAfter('010101') });
     await playColumn({ columnIndex: 5, game: gameAfter('0101015') });
