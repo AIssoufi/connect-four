@@ -4,7 +4,7 @@ import {
 } from './computer-constants.js';
 import { createComputerPlayer } from './computer-player.js';
 import {
-  drawColors, getComputerUrl, readScore, recordWin, resolveSettings, storeSettings,
+  drawColors, getComputerUrl, isNewVisit, readScore, recordWin, resolveSettings, storeSettings,
 } from './computer-settings.js';
 import { startComputerSetup } from './computer-setup.js';
 import {
@@ -476,11 +476,11 @@ const onPageShow = (event) => {
 
 /**
  * Starts the page: reads its setup from its address, else from the last setup, keeps it for the
- * setup dialog and shows it in the address, then starts a game.
+ * setup dialog on a new visit and shows it in the address, then starts a game.
  */
 const startComputerPage = () => {
   settings = resolveSettings({ search: window.location.search });
-  storeSettings({ settings });
+  if (isNewVisit()) storeSettings({ settings });
   window.history.replaceState(window.history.state, '', getComputerUrl(settings));
   computerPlayer = createComputerPlayer();
 

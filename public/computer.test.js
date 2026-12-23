@@ -92,13 +92,15 @@ const settle = () => vi.advanceTimersByTimeAsync(0);
  * @param {object} params
  * @param {string} params.search - The query of the address, such as `?level=moyen&first=me`.
  * @param {object} params.game - The game that the API starts.
+ * @param {string} [params.visitType] - How the browser opened the page, by a link by default.
  */
-const loadPage = async ({ search, game }) => {
+const loadPage = async ({ search, game, visitType = 'navigate' }) => {
   const page = new DOMParser().parseFromString(pageHtml, 'text/html');
   page.querySelectorAll('script').forEach((scriptElem) => scriptElem.remove());
   document.body.innerHTML = page.body.innerHTML;
   window.history.replaceState(null, '', `/computer${search}`);
   fetchGame.mockResolvedValueOnce(gameResponse(game));
+  window.performance.getEntriesByType = () => [{ type: visitType }];
 
   const addDocumentListener = vi.spyOn(document, 'addEventListener');
   const addWindowListener = vi.spyOn(window, 'addEventListener');
@@ -232,6 +234,17 @@ describe('loading the page', () => {
       .toEqual({ level: 'hard', first: 'random' });
     expect(window.location.pathname + window.location.search)
       .toBe('/computer?level=difficile&first=random');
+  });
+
+  it.each([
+    ['Back', 'back_forward'],
+    ['a reload', 'reload'],
+  ])('plays the setup of the address after %s, without keeping it again', async (name, visitType) => {
+    const search = '?level=difficile&first=random';
+    await loadPage({ search, game: gameAfter(''), visitType });
+
+    expect(localStorage.getItem(COMPUTER_STORAGE_KEYS.settings)).toBeNull();
+    expect(window.location.search).toBe(search);
   });
 
   it('takes the last setup, else « Moyen » and « Moi », for an address without one', async () => {

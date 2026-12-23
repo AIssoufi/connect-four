@@ -106,7 +106,8 @@ from the home page and « Changer de niveau » from the game, chooses the level,
 « Moyen » or « Difficile », and who starts, « Moi », « L’ordinateur » or « Au hasard », and
 keeps the choice on the device for the next time. The one who starts plays red. The address
 holds the setup, such as `/computer?level=moyen&first=me`, so a reload starts a new game with
-it.
+it. Opening such an address keeps its setup too, but a reload or the Back button does not: they
+would bring back the choice that the player erased on `/privacy`.
 
 - The computer thinks in the browser, in a Web Worker, so the page never freezes: « L’ordinateur
   réfléchit », then its token drops no sooner than half a second after the last one landed.

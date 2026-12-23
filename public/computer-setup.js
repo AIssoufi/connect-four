@@ -1,3 +1,4 @@
+import { isBrowserDataOpen } from './browser-storage.js';
 import {
   COMPUTER_LEVELS, COMPUTER_SELECTORS, FIRST_NOTE_TEXTS, FIRST_PLAYER_TEXTS, FIRST_PLAYERS,
   LEVEL_BARS, LEVEL_TEXTS, SETUP_ACTIONS, SETUP_CLASS_NAMES, SETUP_FIELDS, SETUP_ICON_PATHS,
@@ -276,6 +277,12 @@ const checkSettings = (settings) => {
   });
 };
 
+/** Checks the last setup that the player chose, else the default one, and writes its line. */
+const showLastSettings = () => {
+  checkSettings(resolveSettings({ search: '' }));
+  showFirstNote();
+};
+
 /** Closes the dialog, as a modal one where the browser can; its `close` event follows. */
 const closeSetup = () => {
   if (!dialogElem?.hasAttribute('open')) return;
@@ -351,13 +358,23 @@ const openSetup = (event) => {
   if (dialogElem.hasAttribute('open')) return;
 
   openerElem = event.currentTarget;
-  checkSettings(resolveSettings({ search: '' }));
-  showFirstNote();
+  showLastSettings();
   if (typeof dialogElem.showModal === 'function') {
     dialogElem.showModal();
   } else {
     dialogElem.setAttribute('open', '');
   }
+};
+
+/**
+ * Checks the last setup again when the browser shows the page from its cache with the dialog open:
+ * the player may have erased that setup meanwhile on the privacy page. The choice stays as it is
+ * when the browser blocks the storage: nothing can have been erased then.
+ * @param {PageTransitionEvent} event - The page shown.
+ */
+const onPageShow = (event) => {
+  const isOpenFromCache = event.persisted && Boolean(dialogElem?.hasAttribute('open'));
+  if (isOpenFromCache && isBrowserDataOpen()) showLastSettings();
 };
 
 /**
@@ -372,4 +389,5 @@ export const startComputerSetup = ({ openUrl } = {}) => {
   document.querySelectorAll(COMPUTER_SELECTORS.setupOpener).forEach((controlElem) => {
     controlElem.addEventListener('click', openSetup);
   });
+  window.addEventListener('pageshow', onPageShow);
 };
