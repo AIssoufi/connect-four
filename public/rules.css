@@ -186,11 +186,6 @@ html:has(.rules-dialog[open]) {
   color: var(--color-text-muted);
 }
 
-.rules-keys kbd {
-  min-width: 26px;
-  height: 26px;
-}
-
 .rules-dots {
   display: flex;
   gap: var(--space-2);
