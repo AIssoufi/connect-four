@@ -62,7 +62,7 @@ jobs:
     # on a computer too, so that the captures match: tests/visual/image.test.js keeps its version
     # that of @playwright/test. Decision 0023.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
       options: --init --ipc=host
     steps:
       - name: Check out the repository
