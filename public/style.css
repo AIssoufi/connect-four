@@ -328,20 +328,27 @@ p {
    * shorter screen the page scrolls rather than shrink the board under its minimum width. A phone
    * held sideways gets a layout of its own, at the end of this file, with the status and the
    * player cards beside the board, so that the board fits its height. The board scales every
-   * length by its width, and `cqi` measures the width of this area.
+   * length by its width, and `cqi` measures the width of this area. The page of an online game sets
+   * the height that the board gives up to a long nickname (`board-room.js`): the column strip keeps
+   * its height there, the one of a finger.
    */
   --board-side-room: 0px;
   --board-surroundings-height: 300px;
-  --board-width: min(
-    calc(var(--board-full-width) * 1px),
-    calc(100cqi - var(--board-side-room)),
-    max(
-      var(--board-min-width),
-      calc(
-        (100svh - var(--board-surroundings-height)) * var(--board-full-width)
-        / (var(--strip-full-height) + var(--strip-full-gap) + var(--board-full-height))
+  --board-given-height: 0px;
+  --board-width: calc(
+    min(
+      calc(var(--board-full-width) * 1px),
+      calc(100cqi - var(--board-side-room)),
+      max(
+        var(--board-min-width),
+        calc(
+          (100svh - var(--board-surroundings-height)) * var(--board-full-width)
+          / (var(--strip-full-height) + var(--strip-full-gap) + var(--board-full-height))
+        )
       )
     )
+    - var(--board-given-height) * var(--board-full-width)
+    / (var(--strip-full-gap) + var(--board-full-height))
   );
 
   container-type: inline-size;

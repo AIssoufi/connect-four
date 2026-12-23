@@ -16,8 +16,21 @@ const OFFLINE_CARD = '[data-state="playing"] .player-card.is-offline';
 /** The properties that draw the look of an offline card, which only a game that goes on takes. */
 const OFFLINE_LOOK_PROPERTIES = ['border-style', 'opacity', '--player-glow', 'box-shadow'];
 
+/** The texts of the page of an online game that hold a nickname, except the score pill. */
+const NICKNAME_TEXTS = [
+  '.online-title', '.online-lead', '.status-title', '.status-detail', '.last-move-line',
+  '.banner-text', '.dialog-text', '.aim-pill', '.connection-text', '.rematch-button .button-label',
+  '.rematch-note', '.rematch-offer-title', '.rematch-offer-text',
+];
+
+/** The properties of the height of « En attente de {name}… », whose text may take several lines. */
+const BUTTON_HEIGHT_PROPERTIES = ['height', 'max-height', 'padding', 'white-space'];
+
 /** The style rules of `online.css` outside its media queries, as the browser parses them. */
 let rules = [];
+
+/** The style rules of `online.css` from 600 px wide. */
+let wideRules = [];
 
 /**
  * Reads the value that the rule of a selector gives to a property.
@@ -39,7 +52,46 @@ beforeAll(() => {
   const styleElem = document.createElement('style');
   styleElem.textContent = onlineCss;
   document.head.append(styleElem);
-  rules = Array.from(styleElem.sheet.cssRules).filter((rule) => rule.selectorText);
+  const sheetRules = Array.from(styleElem.sheet.cssRules);
+  rules = sheetRules.filter((rule) => rule.selectorText);
+  wideRules = sheetRules
+    .filter((rule) => rule.media?.mediaText === '(min-width: 600px)')
+    .flatMap((rule) => Array.from(rule.cssRules));
+});
+
+describe('a long nickname in online.css', () => {
+  it.each(NICKNAME_TEXTS)('wraps in %s, and breaks when it is wider than the line', (selector) => {
+    expect(getValue({ selector, property: 'overflow-wrap' })).toBe('anywhere');
+  });
+
+  it('never widens the score pill, which cuts it instead', () => {
+    expect(getValue({ selector: '.score-pill', property: 'max-width' })).toBe('100%');
+    expect(getValue({ selector: '.score-name', property: 'overflow-wrap' })).toBe('');
+  });
+
+  it('makes « En attente de {name}… » grow from the height of the other buttons', () => {
+    expect(getValue({ selector: '.end-button', property: 'min-height' })).toBe('52px');
+    expect(getValue({ selector: '.rematch-button', property: 'padding-block' }))
+      .toBe('var(--space-3)');
+    expect(getValue({ selector: '.rematch-button', property: 'line-height' })).toBe('1.25');
+  });
+
+  it('keeps that button free to grow from 600 px wide, from 48 px', () => {
+    const wideEndButton = wideRules.find(({ selectorText }) => selectorText === '.end-button');
+    expect(wideEndButton.style.getPropertyValue('min-height')).toBe('48px');
+
+    const buttonSelectors = ['.end-button', '.rematch-button'];
+    const heights = wideRules
+      .filter(({ selectorText }) => buttonSelectors.includes(selectorText))
+      .flatMap(({ style }) => BUTTON_HEIGHT_PROPERTIES.map((name) => style.getPropertyValue(name)));
+    expect(heights.filter((value) => value !== '')).toEqual([]);
+  });
+
+  it('hides the copy of the game that the page measures', () => {
+    expect(getValue({ selector: '.board-room-probe', property: 'visibility' })).toBe('hidden');
+    expect(getValue({ selector: '.board-room-probe', property: 'position' })).toBe('absolute');
+    expect(getValue({ selector: '.board-room-probe', property: 'height' })).toBe('100svh');
+  });
 });
 
 describe('the card of an offline player in online.css', () => {

@@ -3,12 +3,16 @@ import { JSDOM } from 'jsdom';
 import {
   beforeAll, describe, expect, it,
 } from 'vitest';
+import { BOARD_GIVEN_HEIGHT_PROPERTY, NARROWEST_PHONES_QUERY } from './online-constants.js';
 
 /** The stylesheet of the pages, read from disk: Vitest leaves out the CSS that a test imports. */
 const styleCss = readFileSync(new URL('./style.css', import.meta.url), 'utf8');
 
 /** The condition of the rules that forced colors, such as a high contrast theme, apply. */
 const FORCED_COLORS_CONDITION = '(forced-colors: active)';
+
+/** The rules of `style.css`, its media queries included, as the browser parses them. */
+let sheetRules = [];
 
 /** The style rules of the forced colors block of `style.css`, as the browser parses them. */
 let forcedRules = [];
@@ -34,7 +38,8 @@ beforeAll(() => {
   const styleElem = document.createElement('style');
   styleElem.textContent = styleCss;
   document.head.append(styleElem);
-  const mediaRules = Array.from(styleElem.sheet.cssRules)
+  sheetRules = Array.from(styleElem.sheet.cssRules);
+  const mediaRules = sheetRules
     .filter((rule) => rule.media?.mediaText === FORCED_COLORS_CONDITION);
   forcedRules = mediaRules.flatMap((rule) => Array.from(rule.cssRules));
 });
@@ -80,6 +85,22 @@ describe('the forced colors of style.css', () => {
     expect(getForcedValue({
       selector: '.column-button:not(.is-aimed) .token', property: 'border-color',
     })).toBe('canvastext');
+  });
+});
+
+describe('the height that the board gives up in style.css', () => {
+  it('is none until a page sets it, and makes the board narrower', () => {
+    const { style } = sheetRules.find(({ selectorText }) => selectorText === '.game');
+
+    expect(style.getPropertyValue(BOARD_GIVEN_HEIGHT_PROPERTY).trim()).toBe('0px');
+    expect(style.getPropertyValue('--board-width').replace(/\s+/g, ''))
+      .toContain(`-var(${BOARD_GIVEN_HEIGHT_PROPERTY})*var(--board-full-width)`);
+  });
+
+  it('goes with the narrowest phones that the stylesheet knows', () => {
+    const queries = sheetRules.map((rule) => rule.media?.mediaText);
+
+    expect(queries).toContain(NARROWEST_PHONES_QUERY);
   });
 });
 

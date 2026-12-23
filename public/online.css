@@ -11,6 +11,45 @@
   display: none !important;
 }
 
+/*
+ * A nickname never widens the page: it wraps with the text that holds it, and breaks inside the
+ * word only when it is wider than the line. The score pill alone, on its single line, cuts it with
+ * « … ».
+ */
+.online-title,
+.online-lead,
+.status-title,
+.status-detail,
+.last-move-line,
+.banner-text,
+.dialog-text,
+.aim-pill,
+.connection-text,
+.rematch-button .button-label,
+.rematch-note,
+.rematch-offer-title,
+.rematch-offer-text {
+  overflow-wrap: anywhere;
+}
+
+.score-pill {
+  max-width: 100%;
+}
+
+/*
+ * The copy of the game that `board-room.js` measures, as high as the first screen. Nobody sees it,
+ * and it is there for the time of the measure only.
+ */
+.board-room-probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100svh;
+  overflow: hidden;
+  visibility: hidden;
+}
+
 /* The views of the page: one at a time, centered under the header. */
 .online-screen {
   flex: 1;
@@ -702,8 +741,11 @@
   font-weight: 600;
 }
 
+/* The button that waits for the opponent grows with their nickname, from the height of the others. */
 .rematch-button {
+  padding-block: var(--space-3);
   font-weight: 700;
+  line-height: 1.25;
 }
 
 /* The offer waits for the opponent: the button stays in the tab order, with its new label. */
@@ -824,10 +866,6 @@
 
   .end-button {
     min-height: 48px;
-  }
-
-  .rematch-button {
-    padding: 0 var(--space-6);
   }
 
   .rematch-note {

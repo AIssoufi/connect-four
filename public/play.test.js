@@ -8,8 +8,8 @@ import {
   NO_REMATCH_OFFER_MESSAGE, NOT_YOUR_TURN_MESSAGE, SELECTORS, TOO_MANY_STARTS_MESSAGE,
 } from './constants.js';
 import {
-  COPY_FAILED_MESSAGE, MOVE_NOT_SENT_MESSAGE, OPPONENT_LEFT_DIALOG_DELAY_MS,
-  QUIT_NOT_SENT_MESSAGE, REMATCH_NOT_SENT_MESSAGE, STORAGE_KEYS,
+  BOARD_GIVEN_HEIGHT_PROPERTY, COPY_FAILED_MESSAGE, MOVE_NOT_SENT_MESSAGE,
+  OPPONENT_LEFT_DIALOG_DELAY_MS, QUIT_NOT_SENT_MESSAGE, REMATCH_NOT_SENT_MESSAGE, STORAGE_KEYS,
 } from './online-constants.js';
 import { goTo, reloadPage } from './navigation.js';
 import FakeSocket from './test-utils/fake-socket.js';
@@ -252,6 +252,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   pageListeners.splice(0).forEach(([target, type, listener, options]) => {
     target.removeEventListener(type, listener, options);
@@ -1279,12 +1280,16 @@ describe('the end of a round', () => {
    * @param {string} params.seat - The seat of the page.
    * @param {object} [params.score] - The rounds that each seat won.
    * @param {object} [params.rematch] - The offer of rematch that the state gives.
+   * @param {object} [params.players] - The players of the game.
    * @returns {Promise<FakeSocket>} The live socket.
    */
-  const loadEndedRound = ({ seat, score = { red: 1, yellow: 0 }, rematch }) => loadSeatedPage({
+  const loadEndedRound = ({
+    seat, score = { red: 1, yellow: 0 }, rematch, players,
+  }) => loadSeatedPage({
     seat,
     state: buildState({
       you: seat,
+      players,
       board: RED_WON_BOARD,
       lastPlayerWhoPlayed: 'red',
       game: RED_WON_GAME,
@@ -1319,6 +1324,27 @@ describe('the end of a round', () => {
    * @returns {boolean} Whether it has the classes of the red player.
    */
   const isRed = (selector) => document.querySelector(selector).classList.contains('red-player');
+
+  it('makes the board of a narrow phone give up the height of a long nickname', async () => {
+    const nickname = 'Maximilienne-Augusta';
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}]);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function getBox() {
+      const gameElem = this.closest('.game');
+      if (!gameElem) return { top: 0, height: 640 };
+
+      const isLong = gameElem.querySelector(SELECTORS.status).textContent.includes(nickname);
+      return { top: 0, bottom: isLong ? 672 : 616 };
+    });
+    await loadEndedRound({
+      seat: 'yellow', players: { ...BOTH_ONLINE, red: { nickname, online: true } },
+    });
+    window.dispatchEvent(new Event('resize'));
+
+    expect(getText(SELECTORS.status)).toBe(`${nickname} a gagné`);
+    expect(document.querySelector('#game').style.getPropertyValue(BOARD_GIVEN_HEIGHT_PROPERTY))
+      .toBe('32px');
+  });
 
   it('names the winner, the score with the player first, and who starts next', async () => {
     await loadEndedRound({ seat: 'red' });

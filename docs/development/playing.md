@@ -95,6 +95,9 @@ game.
   « Proposer une revanche » sends the offer, which « Annuler » takes back; the other player
   reads it with « Accepter » and « Non merci ». The next round plays on the same code, colors
   swapped, so the player who played yellow plays red and starts, and the score stays.
+- A long nickname shows in full: it wraps with its sentence, and « En attente de {name}… » grows
+  with it. Only the score cuts it with « … ». On a phone 320 px wide, the board gets smaller at the
+  end of the round, so the buttons that a short nickname leaves in the first screen stay there.
 - « Quitter » in the header asks first, in a dialog or a bottom sheet on a phone. « Quitter »
   in it leads home, and the other player wins the round by forfeit, which the score counts:
   their page says so, and offers « Nouvelle partie à distance ». The game then takes no more

@@ -144,6 +144,27 @@ export const STORAGE_KEYS = {
 /** The longest nickname that the server takes, in characters. */
 export const NICKNAME_MAX_LENGTH = 20;
 
+/**
+ * The short nickname of the mockups: on the narrowest phones, the buttons that it leaves in the
+ * first screen stay there with a longer one.
+ */
+export const SHORT_NICKNAME = 'Karim';
+
+/**
+ * The fewest characters that may take more room than the short nickname: `WWW` is wider than it in
+ * the fonts of the site, and `WW` is not.
+ */
+export const LONG_NICKNAME_MIN_LENGTH = 3;
+
+/** The narrowest phones, such as 320 px: the media query of `style.css` that shrinks the header. */
+export const NARROWEST_PHONES_QUERY = '(max-width: 359px)';
+
+/** The custom property of the height that the board gives up to the texts around it. */
+export const BOARD_GIVEN_HEIGHT_PROPERTY = '--board-given-height';
+
+/** The class of the hidden copy of the game that the page measures. */
+export const BOARD_ROOM_PROBE_CLASS_NAME = 'board-room-probe';
+
 /** The characters that the server takes out of a nickname: tabs, line breaks and the like. */
 export const NICKNAME_CONTROL_CHARACTERS = /\p{Cc}/gu;
 
@@ -198,6 +219,8 @@ export const ONLINE_SELECTORS = {
   opponentDialogText: '#opponent-dialog-text',
   resendLinkButton: '#resend-link',
   resendLinkLabel: '#resend-link .button-label',
+  game: '#game',
+  statusArea: '#game .game-status',
   scorePill: '#score-pill',
   scoreYou: '#score-you',
   scoreYouName: '#score-you .score-name',
@@ -206,6 +229,7 @@ export const ONLINE_SELECTORS = {
   scoreValue: '#score-value',
   rematchArea: '#rematch-area',
   endActions: '#end-actions',
+  roundEndButtons: '.end-buttons > *, .rematch-offer-actions > *',
   rematchButton: '#rematch-button',
   newOnlineGameLink: '#new-online-game',
   forfeitIcon: '#forfeit-icon',
