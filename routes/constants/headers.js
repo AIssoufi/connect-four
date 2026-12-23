@@ -16,7 +16,10 @@ const WEBSOCKET_PROTOCOL = 'websocket';
 /** Header that tells the browser and the caches whether they may keep an answer. */
 const CACHE_CONTROL_HEADER = 'Cache-Control';
 
-/** Value of `CACHE_CONTROL_HEADER` that keeps an answer out of every cache, such as a seat key. */
+/**
+ * Value of `CACHE_CONTROL_HEADER` that keeps an answer out of every cache, such as a seat key or
+ * the state of an online game, which changes.
+ */
 const NO_STORE = 'no-store';
 
 /** Header that tells the browser not to guess the type of an answer from its body. */

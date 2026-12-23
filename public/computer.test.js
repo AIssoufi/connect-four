@@ -10,7 +10,13 @@ import {
   GAME_ROUTE, LAST_MOVE_CELL_CLASS_NAME, PLAYER_CARD_CLASS_NAMES, SELECTORS,
 } from './constants.js';
 import { getPlayRoute } from './api.js';
+import { reloadPage } from './navigation.js';
+import { STORAGE_KEYS } from './online-constants.js';
 import { FakeWorker } from './test-utils/fake-worker.js';
+import hidePage from './test-utils/hide-page.js';
+import showPage from './test-utils/show-page.js';
+
+vi.mock('./navigation.js', () => ({ reloadPage: vi.fn() }));
 
 /** The id of the games of these tests. */
 const GAME_ID = 'abc';
@@ -91,13 +97,15 @@ const settle = () => vi.advanceTimersByTimeAsync(0);
  * @param {object} params
  * @param {string} params.search - The query of the address, such as `?level=moyen&first=me`.
  * @param {object} params.game - The game that the API starts.
+ * @param {string} [params.visitType] - How the browser opened the page, by a link by default.
  */
-const loadPage = async ({ search, game }) => {
+const loadPage = async ({ search, game, visitType = 'navigate' }) => {
   const page = new DOMParser().parseFromString(pageHtml, 'text/html');
   page.querySelectorAll('script').forEach((scriptElem) => scriptElem.remove());
   document.body.innerHTML = page.body.innerHTML;
   window.history.replaceState(null, '', `/computer${search}`);
   fetchGame.mockResolvedValueOnce(gameResponse(game));
+  window.performance.getEntriesByType = () => [{ type: visitType }];
 
   const addDocumentListener = vi.spyOn(document, 'addEventListener');
   const addWindowListener = vi.spyOn(window, 'addEventListener');
@@ -179,6 +187,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal('fetch', fetchGame);
   vi.stubGlobal('Worker', FakeWorker);
+  vi.mocked(reloadPage).mockReset();
   FakeWorker.reset();
   localStorage.clear();
   sessionStorage.clear();
@@ -231,6 +240,17 @@ describe('loading the page', () => {
       .toEqual({ level: 'hard', first: 'random' });
     expect(window.location.pathname + window.location.search)
       .toBe('/computer?level=difficile&first=random');
+  });
+
+  it.each([
+    ['Back', 'back_forward'],
+    ['a reload', 'reload'],
+  ])('plays the setup of the address after %s, without keeping it again', async (name, visitType) => {
+    const search = '?level=difficile&first=random';
+    await loadPage({ search, game: gameAfter(''), visitType });
+
+    expect(localStorage.getItem(COMPUTER_STORAGE_KEYS.settings)).toBeNull();
+    expect(window.location.search).toBe(search);
   });
 
   it('takes the last setup, else « Moyen » and « Moi », for an address without one', async () => {
@@ -381,13 +401,40 @@ describe('a new game', () => {
 
   it('thinks again when the browser shows the page from its cache', async () => {
     await loadPage({ search: '?level=moyen&first=computer', game: gameAfter('') });
-    window.dispatchEvent(new Event('pagehide'));
-    const event = new Event('pageshow');
-    Object.defineProperty(event, 'persisted', { value: true });
-    window.dispatchEvent(event);
+    hidePage();
+    showPage();
     await letComputerPlay({ columnIndex: 3, game: gameAfter('3') });
 
     expect(getSentMoves()).toEqual([{ playerId: 'red', column: 4 }]);
+    expect(reloadPage).not.toHaveBeenCalled();
+  });
+
+  it('is loaded again, without a move, when Back shows it after an erasing', async () => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Samira');
+    await loadPage({ search: '?level=moyen&first=computer', game: gameAfter('') });
+    hidePage();
+    const searchCount = FakeWorker.instances.length;
+
+    localStorage.clear();
+    showPage();
+    await settle();
+
+    expect(reloadPage).toHaveBeenCalledOnce();
+    expect(FakeWorker.instances).toHaveLength(searchCount);
+    expect(getSentMoves()).toEqual([]);
+  });
+
+  it('is loaded again for the score alone, which the player erased', async () => {
+    const score = { medium: { you: 2, computer: 1 } };
+    await loadPage({ search: '?level=moyen&first=me', game: gameAfter('') });
+    localStorage.clear();
+    sessionStorage.setItem(COMPUTER_STORAGE_KEYS.score, JSON.stringify(score));
+    hidePage();
+
+    sessionStorage.clear();
+    showPage();
+
+    expect(reloadPage).toHaveBeenCalledOnce();
   });
 });
 

@@ -48,7 +48,7 @@
 
 Three illustrated steps, from « Règles » in the header of every page, and nothing that opens by itself.
 
-« Confidentialité », at the bottom of every page, says what the site keeps, where and for how long: no account, no cookie, and games deleted after 7 days without a move or another action.
+« Confidentialité », at the bottom of every page, says what the site keeps, where and for how long: no account, no cookie, and games deleted after 7 days without a move or another action. One button there erases everything that the browser keeps: the nickname, the settings and the score against the computer, and the seats of the online games.
 
 ## Accessibility
 

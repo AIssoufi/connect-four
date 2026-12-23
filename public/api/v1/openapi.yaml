@@ -247,6 +247,9 @@ paths:
       responses:
         '200':
           description: The online game.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
           content:
             application/json:
               schema:
@@ -383,7 +386,7 @@ components:
         pattern: '^[2-9A-HJKMNP-Za-hjkmnp-z]{6}$'
   headers:
     NoStore:
-      description: Keeps the seat key out of every cache.
+      description: Keeps the answer, a seat key or the state of a game, out of every cache.
       schema:
         const: no-store
   schemas:

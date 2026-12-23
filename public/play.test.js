@@ -11,10 +11,12 @@ import {
   COPY_FAILED_MESSAGE, MOVE_NOT_SENT_MESSAGE, OPPONENT_LEFT_DIALOG_DELAY_MS,
   QUIT_NOT_SENT_MESSAGE, REMATCH_NOT_SENT_MESSAGE, STORAGE_KEYS,
 } from './online-constants.js';
-import { goTo } from './navigation.js';
+import { goTo, reloadPage } from './navigation.js';
 import FakeSocket from './test-utils/fake-socket.js';
+import hidePage from './test-utils/hide-page.js';
+import showPage from './test-utils/show-page.js';
 
-vi.mock('./navigation.js', () => ({ goTo: vi.fn() }));
+vi.mock('./navigation.js', () => ({ goTo: vi.fn(), reloadPage: vi.fn() }));
 
 const CODE = 'K7M2QX';
 const RED_KEY = 'red-key';
@@ -97,16 +99,17 @@ const settle = () => new Promise((resolve) => {
 });
 
 /**
- * The listeners that the page of a test added to the document once loaded, such as the one of the
- * keys pressed outside the board, which the next test must not run.
+ * The listeners that the page of a test added to the document and to the window once loaded, such
+ * as the one of the keys pressed outside the board, which the next test must not run: each one is
+ * its target, then what `addEventListener` took.
  */
-const documentListeners = [];
+const pageListeners = [];
 
 /**
  * Puts the elements of `play.html` in the document, without its script, at an address, then
  * loads `play.js` as a new module and runs what it does once the page is loaded, as
- * `main.test.js` does. The listeners that it adds to the document are kept, so that `afterEach`
- * removes them.
+ * `main.test.js` does. The listeners that it adds to the document and to the window are kept, so
+ * that `afterEach` removes them.
  * @param {string} route - The path of the page, such as `/p/K7M2QX`.
  */
 const loadPage = async (route) => {
@@ -116,13 +119,18 @@ const loadPage = async (route) => {
   document.body.innerHTML = page.body.innerHTML;
 
   const addListener = vi.spyOn(document, 'addEventListener');
+  const addWindowListener = vi.spyOn(window, 'addEventListener');
   vi.resetModules();
   await import('./play.js');
   const [, onPageLoaded] = addListener.mock.calls.find(([type]) => type === 'DOMContentLoaded');
   addListener.mockClear();
   onPageLoaded();
-  documentListeners.push(...addListener.mock.calls);
+  pageListeners.push(
+    ...addListener.mock.calls.map((call) => [document, ...call]),
+    ...addWindowListener.mock.calls.map((call) => [window, ...call]),
+  );
   addListener.mockRestore();
+  addWindowListener.mockRestore();
   await settle();
 };
 
@@ -235,6 +243,7 @@ beforeEach(() => {
   FakeSocket.reset();
   fetchApi.mockReset();
   vi.mocked(goTo).mockReset();
+  vi.mocked(reloadPage).mockReset();
   vi.stubGlobal('fetch', fetchApi);
   vi.stubGlobal('WebSocket', FakeSocket);
   clipboard = { writeText: vi.fn(async () => {}) };
@@ -244,8 +253,8 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  documentListeners.splice(0).forEach(([type, listener, options]) => {
-    document.removeEventListener(type, listener, options);
+  pageListeners.splice(0).forEach(([target, type, listener, options]) => {
+    target.removeEventListener(type, listener, options);
   });
 });
 
@@ -1685,5 +1694,60 @@ describe('quitting a game', () => {
     });
 
     expect(document.body.hasAttribute('data-end-reason')).toBe(false);
+  });
+});
+
+describe('a page that Back shows again', () => {
+  /** The answer of the API about a game that waits for its guest. */
+  const waitingGameResponse = respond({
+    body: { code: CODE, state: 'playing', players: HOST_ALONE },
+  });
+
+  it('is loaded again, without its seat, after an erasing', async () => {
+    await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    hidePage();
+
+    localStorage.clear();
+    showPage();
+
+    expect(reloadPage).toHaveBeenCalledOnce();
+    expect(readKeptSeat()).toBeNull();
+  });
+
+  it('keeps its game and its seat when nothing was erased', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    hidePage();
+
+    showPage();
+
+    expect(reloadPage).not.toHaveBeenCalled();
+    expect(getView()).toBe('game');
+    expect(socket.closeCode).toBeNull();
+  });
+
+  it('is loaded again for the nickname that an invitation shows', async () => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
+    fetchApi.mockResolvedValueOnce(waitingGameResponse);
+    await loadPage(`/p/${CODE}`);
+    expect(document.querySelector('#nickname').value).toBe('Karim');
+    hidePage();
+
+    localStorage.clear();
+    showPage();
+
+    expect(reloadPage).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the nickname typed on an invitation when nothing was erased', async () => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
+    fetchApi.mockResolvedValueOnce(waitingGameResponse);
+    await loadPage(`/p/${CODE}`);
+    document.querySelector('#nickname').value = 'Samira';
+    hidePage();
+
+    showPage();
+
+    expect(reloadPage).not.toHaveBeenCalled();
+    expect(document.querySelector('#nickname').value).toBe('Samira');
   });
 });

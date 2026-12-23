@@ -1,26 +1,11 @@
+import { getPageStorage } from './browser-storage.js';
 import {
   COMPUTER_LEVELS, COMPUTER_PARAMS, COMPUTER_PATH, COMPUTER_SIDES, COMPUTER_START_CHANCE,
   COMPUTER_STORAGE_KEYS, DEFAULT_COMPUTER_SETTINGS, FIRST_COLOR, FIRST_PLAYERS, LEVEL_PARAM_VALUES,
+  NEW_VISIT_TYPE,
 } from './computer-constants.js';
-import { PLAYER_COLOR_NAMES } from './constants.js';
+import { PLAYER_COLOR_NAMES, STORAGE_NAMES } from './constants.js';
 import { hasOwnKey } from './utils.js';
-
-/** The names of the two storages of the browser, which the settings and the score use. */
-const STORAGE_NAMES = { local: 'localStorage', session: 'sessionStorage' };
-
-/**
- * Finds a storage of the page, which a browser may refuse, such as for a page whose site data is
- * blocked.
- * @param {string} name - `localStorage` or `sessionStorage`.
- * @returns {Storage|null} The storage, or `null` when the browser gives none.
- */
-const getPageStorage = (name) => {
-  try {
-    return globalThis[name] ?? null;
-  } catch {
-    return null;
-  }
-};
 
 /**
  * Reads a value that the page stored as JSON.
@@ -114,6 +99,18 @@ export const storeSettings = ({ settings, storage = getPageStorage(STORAGE_NAMES
     key: COMPUTER_STORAGE_KEYS.settings,
     value: { level: settings.level, first: settings.first },
   });
+};
+
+/**
+ * Tells whether the player opened the page by a link or its address. The Back button and a reload
+ * only show again the setup of an earlier visit, which the player may have erased since on the
+ * privacy page.
+ * @param {Performance} [timings] - The timings of the browser, those of the page by default.
+ * @returns {boolean} `false` as well when the browser does not say how it opened the page.
+ */
+export const isNewVisit = (timings = window.performance) => {
+  const [navigation] = timings?.getEntriesByType?.('navigation') ?? [];
+  return navigation?.type === NEW_VISIT_TYPE;
 };
 
 /**

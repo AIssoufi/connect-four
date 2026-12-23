@@ -3,7 +3,15 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import pageHtml from './index.html?raw';
+import { reloadPage } from './navigation.js';
 import { NICKNAME_MAX_LENGTH, ONLINE_SELECTORS, STORAGE_KEYS } from './online-constants.js';
+import hidePage from './test-utils/hide-page.js';
+import showPage from './test-utils/show-page.js';
+
+vi.mock('./navigation.js', () => ({ reloadPage: vi.fn() }));
+
+/** The listeners that the page of a test added to the window, which the next test must not run. */
+const pageListeners = [];
 
 /**
  * Puts the elements of `index.html` in the document, without its script, then loads `home.js` as
@@ -21,7 +29,11 @@ const loadPage = async ({ html = pageHtml } = {}) => {
   await import('./home.js');
   const [, onPageLoaded] = addListener.mock.calls.find(([type]) => type === 'DOMContentLoaded');
   addListener.mockRestore();
+
+  const addWindowListener = vi.spyOn(window, 'addEventListener');
   onPageLoaded();
+  pageListeners.push(...addWindowListener.mock.calls);
+  addWindowListener.mockRestore();
 };
 
 /** @returns {HTMLInputElement} The field of the nickname. */
@@ -44,10 +56,15 @@ const getHref = (selector) => document.querySelector(selector)?.getAttribute('hr
 
 beforeEach(() => {
   localStorage.clear();
+  vi.mocked(reloadPage).mockReset();
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  pageListeners.splice(0).forEach(([type, listener, options]) => {
+    window.removeEventListener(type, listener, options);
+  });
 });
 
 describe('the nickname of the home page', () => {
@@ -55,6 +72,56 @@ describe('the nickname of the home page', () => {
     await loadPage();
 
     expect(getNicknameInput().value).toBe('');
+  });
+
+  it('is loaded again with the page when Back shows it after an erasing', async () => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
+    await loadPage();
+    hidePage();
+
+    localStorage.clear();
+    showPage();
+
+    expect(reloadPage).toHaveBeenCalledOnce();
+  });
+
+  it('stays as it was when Back shows the page and nothing was erased', async () => {
+    await loadPage();
+    typeNickname('Karim ');
+    hidePage();
+
+    showPage();
+
+    expect(reloadPage).not.toHaveBeenCalled();
+    expect(getNicknameInput().value).toBe('Karim ');
+  });
+
+  it('leaves alone what the browser fills in when it blocks the storage', async () => {
+    vi.stubGlobal('localStorage', null);
+    await loadPage();
+    getNicknameInput().value = 'Karim';
+
+    showPage({ isFromCache: false });
+
+    expect(getNicknameInput().value).toBe('Karim');
+  });
+
+  it('is empty after an erasing when the browser fills the field in again by itself', async () => {
+    await loadPage();
+    getNicknameInput().value = 'Karim';
+
+    showPage({ isFromCache: false });
+
+    expect(getNicknameInput().value).toBe('');
+  });
+
+  it('keeps what the player typed before the browser finished showing the page', async () => {
+    await loadPage();
+    typeNickname('Karim ');
+
+    showPage({ isFromCache: false });
+
+    expect(getNicknameInput().value).toBe('Karim ');
   });
 
   it('fills in the nickname that this device kept', async () => {

@@ -142,14 +142,14 @@ sequenceDiagram
   `local.html`; `/computer` is `computer.html`; `/code` is `code.html`; `/online/new` and
   `/p/{code}` are both `play.html`, which the Worker serves at the two paths
   ([decision 0013](decisions/0013-serve-the-online-page-from-one-file-at-two-paths.md));
-  `/privacy` is `privacy.html`, what the site keeps; and `/api/v1/` is `api/v1/index.html`, the
-  API docs.
+  `/privacy` is `privacy.html`, what the site keeps and the button that erases it from the
+  browser; and `/api/v1/` is `api/v1/index.html`, the API docs.
 - **Design tokens** in `public/tokens.css`, self-hosted fonts in `public/fonts/`; every screen was
   drawn first ([Design](ai-workflow/design.md)).
 - **State**: the server is the source of truth; the page keeps only the seat key, the nickname and
   the settings of the computer, in `localStorage`, and the score against the computer, in
-  `sessionStorage` until the tab closes. [Data kept](data-kept.md) lists all that the server and
-  the browser keep, and until when.
+  `sessionStorage` until the tab closes; `/privacy` erases all of it at once.
+  [Data kept](data-kept.md) lists all that the server and the browser keep, and until when.
 
 ## Security
 

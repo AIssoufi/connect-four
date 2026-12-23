@@ -4,8 +4,8 @@ import {
 } from 'vitest';
 import { COMPUTER_STORAGE_KEYS } from './computer-constants.js';
 import {
-  drawColors, getComputerUrl, isFirstPlayer, isLevel, readScore, readSettingsFromSearch,
-  readStoredSettings, recordWin, resolveSettings, storeSettings,
+  drawColors, getComputerUrl, isFirstPlayer, isLevel, isNewVisit, readScore,
+  readSettingsFromSearch, readStoredSettings, recordWin, resolveSettings, storeSettings,
 } from './computer-settings.js';
 
 /** A storage that refuses every read and write, as a blocked or full storage does. */
@@ -111,6 +111,25 @@ describe('resolveSettings', () => {
 
     expect(resolveSettings({ search: '?level=expert&first=nobody' }))
       .toEqual({ level: 'hard', first: 'me' });
+  });
+});
+
+describe('isNewVisit', () => {
+  it.each([
+    ['a link or the address', 'navigate', true],
+    ['Back or Forward', 'back_forward', false],
+    ['a reload', 'reload', false],
+    ['an unknown way', 'teleport', false],
+  ])('tells a page opened by %s', (name, type, isNew) => {
+    expect(isNewVisit({ getEntriesByType: () => [{ type }] })).toBe(isNew);
+  });
+
+  it.each([
+    ['no timings', null],
+    ['no list of entries', {}],
+    ['an empty list', { getEntriesByType: () => [] }],
+  ])('is no new visit in a browser with %s', (name, timings) => {
+    expect(isNewVisit(timings)).toBe(false);
   });
 });
 

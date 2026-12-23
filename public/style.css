@@ -578,6 +578,147 @@ p {
   margin: var(--space-2) auto var(--space-4);
 }
 
+/* A dialog that says something or asks for a choice, over the page blurred. */
+.site-dialog {
+  width: calc(100% - 40px);
+  max-width: 460px;
+  padding: var(--space-8);
+  border-radius: var(--radius-3xl);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-dialog);
+  color: var(--color-text);
+  text-align: center;
+}
+
+.site-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.site-dialog::backdrop {
+  background: var(--color-scrim);
+  backdrop-filter: blur(6px);
+}
+
+.dialog-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--color-warning) var(--alpha-line), transparent);
+  background: color-mix(in srgb, var(--color-warning) var(--alpha-tint), transparent);
+  color: var(--color-warning);
+  display: grid;
+  place-items: center;
+}
+
+.dialog-icon .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.dialog-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.dialog-text {
+  font-size: var(--text-md);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.dialog-actions {
+  width: 100%;
+  margin-top: var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.dialog-button {
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-md);
+}
+
+/* What a player cannot undo takes the danger tone. */
+.button-danger {
+  border-color: color-mix(in srgb, var(--color-danger) var(--alpha-line), transparent);
+  background: color-mix(in srgb, var(--color-danger) var(--alpha-tint), transparent);
+  color: var(--color-danger-text);
+  font-weight: 700;
+}
+
+.danger-icon {
+  border-color: color-mix(in srgb, var(--color-danger) var(--alpha-line), transparent);
+  background: color-mix(in srgb, var(--color-danger) var(--alpha-tint), transparent);
+  color: var(--color-danger);
+}
+
+/* The confirmation of what cannot be undone, which becomes a bottom sheet on a narrow screen. */
+.confirm-dialog[open] {
+  animation: confirm-dialog-in var(--motion-dialog) ease-out;
+}
+
+.sheet-handle {
+  display: none;
+}
+
+@keyframes confirm-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes confirm-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (max-width: 599px) {
+  .dialog-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .confirm-dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    padding: var(--space-3) var(--space-6) var(--space-7);
+    border-width: 1px 0 0;
+    border-radius: var(--radius-3xl) var(--radius-3xl) 0 0;
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .confirm-dialog[open] {
+    animation: confirm-sheet-in var(--motion-sheet) ease-out;
+  }
+
+  /* The title of a bottom sheet takes the size of a card title (M11). */
+  .confirm-dialog .dialog-title {
+    font-size: var(--text-xl);
+  }
+
+  .confirm-dialog .sheet-handle {
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin-bottom: var(--space-2);
+    border-radius: var(--radius-2xs);
+    background: var(--color-handle);
+  }
+}
+
 /* « Rejouer », once the game is over: at the bottom of a narrow screen, full width. */
 .replay-area {
   grid-area: replay;

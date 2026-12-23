@@ -5,6 +5,7 @@ import NOT_FOUND_PAGE from '../routes/notFoundPage.js';
 import * as COMPUTER_CONSTANTS from './computer-constants.js';
 import * as CONSTANTS from './constants.js';
 import * as ONLINE_CONSTANTS from './online-constants.js';
+import * as PRIVACY_CONSTANTS from './privacy-constants.js';
 
 /*
  * This test checks the first two rules of « Voice » of the copy guide, « tu » everywhere and the
@@ -177,6 +178,7 @@ const GAME_TEXTS = [
     'constants.js': CONSTANTS,
     'online-constants.js': ONLINE_CONSTANTS,
     'computer-constants.js': COMPUTER_CONSTANTS,
+    'privacy-constants.js': PRIVACY_CONSTANTS,
   }).flatMap(([source, module]) => Object.entries(module)
     .flatMap(([name, value]) => collectStrings({ source, value, where: name }))),
   ...Object.entries(PUBLIC_PAGES).flatMap(([source, html]) => collectPageTexts({ source, html })),
@@ -216,7 +218,7 @@ describe('every text of the game', () => {
     const sources = new Set(GAME_TEXTS.map(({ source }) => source));
 
     expect(sources).toEqual(new Set([
-      'constants.js', 'online-constants.js', 'computer-constants.js',
+      'constants.js', 'online-constants.js', 'computer-constants.js', 'privacy-constants.js',
       ...Object.keys(PUBLIC_PAGES), 'routes/notFoundPage.js',
     ]));
     expect(GAME_TEXTS.length).toBeGreaterThan(300);

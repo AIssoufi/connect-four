@@ -1,19 +1,7 @@
-import { PLAYER_COLOR_NAMES } from './constants.js';
+import { getPageStorage } from './browser-storage.js';
+import { PLAYER_COLOR_NAMES, STORAGE_NAMES } from './constants.js';
 import { NICKNAME_CONTROL_CHARACTERS, NICKNAME_MAX_LENGTH, STORAGE_KEYS } from './online-constants.js';
 import { hasOwnKey } from './utils.js';
-
-/**
- * Finds the `localStorage` of the page, which a browser may refuse, such as for a page whose
- * site data is blocked.
- * @returns {Storage|null} The storage, or `null` when the browser gives none.
- */
-const getPageStorage = () => {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-};
 
 /**
  * Builds the key under which the seat of a game is kept.
@@ -60,7 +48,7 @@ const tryWrite = (write) => {
  *   device holds none, or holds a value that is not a seat.
  * @example readSeat({ code: 'K7M2QX' }) // { seat: 'red', seatKey: '...' }
  */
-export const readSeat = ({ code, storage = getPageStorage() }) => {
+export const readSeat = ({ code, storage = getPageStorage(STORAGE_NAMES.local) }) => {
   try {
     const value = JSON.parse(storage?.getItem(getSeatStorageKey(code)) ?? 'null');
     return isStoredSeat(value) ? { seat: value.seat, seatKey: value.seatKey } : null;
@@ -79,7 +67,7 @@ export const readSeat = ({ code, storage = getPageStorage() }) => {
  * @param {Storage|null} [params.storage] - The storage, `localStorage` by default.
  */
 export const saveSeat = ({
-  code, seat, seatKey, storage = getPageStorage(),
+  code, seat, seatKey, storage = getPageStorage(STORAGE_NAMES.local),
 }) => {
   tryWrite(() => storage?.setItem(getSeatStorageKey(code), JSON.stringify({ seat, seatKey })));
 };
@@ -90,7 +78,7 @@ export const saveSeat = ({
  * @param {string} params.code - The code of the game, upper-cased.
  * @param {Storage|null} [params.storage] - The storage, `localStorage` by default.
  */
-export const forgetSeat = ({ code, storage = getPageStorage() }) => {
+export const forgetSeat = ({ code, storage = getPageStorage(STORAGE_NAMES.local) }) => {
   tryWrite(() => storage?.removeItem(getSeatStorageKey(code)));
 };
 
@@ -114,7 +102,7 @@ export const cleanNickname = (nickname) => {
  * @param {Storage|null} [params.storage] - The storage, `localStorage` by default.
  * @returns {string} The nickname, empty when the device kept none.
  */
-export const readNickname = ({ storage = getPageStorage() } = {}) => {
+export const readNickname = ({ storage = getPageStorage(STORAGE_NAMES.local) } = {}) => {
   try {
     return cleanNickname(storage?.getItem(STORAGE_KEYS.nickname));
   } catch {
@@ -129,7 +117,7 @@ export const readNickname = ({ storage = getPageStorage() } = {}) => {
  * @param {string} params.nickname - The nickname, cleaned with `cleanNickname`.
  * @param {Storage|null} [params.storage] - The storage, `localStorage` by default.
  */
-export const saveNickname = ({ nickname, storage = getPageStorage() }) => {
+export const saveNickname = ({ nickname, storage = getPageStorage(STORAGE_NAMES.local) }) => {
   const cleanName = cleanNickname(nickname);
   tryWrite(() => {
     if (cleanName) {

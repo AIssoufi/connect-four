@@ -3,6 +3,7 @@ import {
   END_REASON_ATTRIBUTE, END_REASONS, ONLINE_CLASS_NAMES, ONLINE_SELECTORS, ONLINE_VIEW_ATTRIBUTE,
   ONLINE_VIEWS, PRESENCE_TEXTS, ROUND_RESULT_ATTRIBUTE, SEATS,
 } from './online-constants.js';
+import { closeDialog, isDialogOpen, openDialog } from './dialog.js';
 import { setPlayerClass, setText } from './dom.js';
 import {
   getCodeLabel, getConnectionTexts, getJoinTexts, getSeatName, getShownLink, isSeatOnline,
@@ -150,44 +151,6 @@ export const renderOpponentAim = ({ text, seat }) => {
   setPlayerClass({ elem: pillElem, seat });
   setText({ selector: ONLINE_SELECTORS.opponentAim, text });
   pillElem.hidden = text === '';
-};
-
-/**
- * @param {string} selector - The selector of a dialog.
- * @returns {boolean} Whether the page has the dialog and it is open.
- */
-export const isDialogOpen = (selector) => document.querySelector(selector)?.hasAttribute('open')
-  ?? false;
-
-/**
- * Opens a dialog as a modal one where the browser can, which keeps the focus inside and closes it
- * on Escape, unless it is open already or the page does not have it.
- * @param {string} selector - The selector of the dialog.
- */
-const openDialog = (selector) => {
-  const dialogElem = document.querySelector(selector);
-  if (!dialogElem || isDialogOpen(selector)) return;
-
-  if (typeof dialogElem.showModal === 'function') {
-    dialogElem.showModal();
-  } else {
-    dialogElem.setAttribute('open', '');
-  }
-};
-
-/**
- * Closes a dialog, when it is open.
- * @param {string} selector - The selector of the dialog.
- */
-const closeDialog = (selector) => {
-  if (!isDialogOpen(selector)) return;
-
-  const dialogElem = document.querySelector(selector);
-  if (typeof dialogElem.close === 'function') {
-    dialogElem.close();
-  } else {
-    dialogElem.removeAttribute('open');
-  }
 };
 
 /**

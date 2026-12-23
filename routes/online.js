@@ -50,7 +50,8 @@ const readNickname = (req, res, next) => {
  * players play from two devices, by a code of 6 characters. The moves go through the live
  * socket of `GET /online/{code}/live`, which the Worker sends to the game before Express: this
  * router answers that path only without a WebSocket upgrade, with 426. Each answer that holds a
- * seat key is kept out of the caches. `public/api/v1/openapi.yaml` and
+ * seat key is kept out of the caches, and so is the state of a game, which a page that the Back
+ * button loads again would otherwise read as it was. `public/api/v1/openapi.yaml` and
  * `docs/online-protocol.md` document these routes: keep them in step.
  * @param {object} params
  * @param {import('../worker/createOnlineGameStore').OnlineGameStore} params.onlineGames - The
@@ -79,7 +80,9 @@ const createOnlineGameRouter = ({ onlineGames, startLimiter }) => {
       return;
     }
 
-    res.status(OK_STATUS).json(summary);
+    res.status(OK_STATUS)
+      .set(CACHE_CONTROL_HEADER, NO_STORE)
+      .json(summary);
   }).all(answerOtherMethods(READ_METHODS));
 
   router.route('/:code/join').post(...readBody, async (req, res) => {

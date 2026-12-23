@@ -54,9 +54,19 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
 - Every page ends with the same footer, written in its HTML so that it shows without scripts:
   « Confidentialité », which opens `/privacy`
   ([decision 0028](../decisions/0028-write-the-footer-in-each-page-and-check-it-with-a-test.md)).
-  `public/privacy.html` holds the whole text of that page, `public/privacy.js` only fills its
-  header, and `public/legal.css` lays out a page of text. What it says comes from
-  [Data kept](../data-kept.md).
+  `public/privacy.html` holds the whole text of that page, and `public/legal.css` lays out a page
+  of text. What it says comes from [Data kept](../data-kept.md). `public/privacy.js` fills its
+  header and runs the card that erases what the browser keeps, hidden without JavaScript:
+  `public/browser-storage.js` opens and empties the storages, and the messages live in
+  `public/privacy-constants.js`.
+- `public/dialog.js` opens and closes the dialogs that ask to confirm, on the online page and on
+  the privacy page, and `public/style.css` styles them.
+- `public/erasing-watch.js` loads a page again when the Back button brings it back from the cache of
+  the browser and something that the browser kept was erased meanwhile; when nothing was erased,
+  the page stays as the player left it. Every page that loads a module which reads what the browser
+  keeps starts it first: the home page, the online game, the game against the computer and
+  `/design`, which draws the controls of the setup. `public/erasing-watch.test.js` fails for a
+  page that does not.
 - `/design`, outside the navigation and with `noindex`, shows each component in its states, for
   the owner and the visual test ([#209](https://github.com/AIssoufi/connect-four/issues/209)).
   `public/design.js` reads the pages of the site and draws each state of the table of
@@ -80,7 +90,7 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   reuses the board, the status, the cards, the messages and the rules dialog of the local game,
   and the outline of the last move of the computer game, which `findLastMoveCell` of
   `public/utils.js` finds by comparing the boards, and `public/online.css` styles its views, the
-  end of a round, the rematch and the quit included. Its constants and its copy live in
+  end of a round and the rematch included. Its constants and its copy live in
   `public/online-constants.js`, apart from `public/constants.js`, so the local game loads none of
   its modules.
 - The game against the computer loads `public/computer.js`, which plays a local game of the API

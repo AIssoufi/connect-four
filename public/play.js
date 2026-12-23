@@ -18,7 +18,9 @@ import { renderMessage } from './banner.js';
 import {
   renderAim, renderBoard, renderControlPanel, renderLastMoveOutline,
 } from './board.js';
+import { isDialogOpen } from './dialog.js';
 import { setText } from './dom.js';
+import { watchErasing } from './erasing-watch.js';
 import { startHeader } from './header.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
 import { createAimSender, createLiveClient, isStateMessage } from './live-client.js';
@@ -33,9 +35,9 @@ import {
   isForfeit, isScoreShown, isSeatOnline,
 } from './online-texts.js';
 import {
-  closeOpponentDialog, closeQuitDialog, isDialogOpen, openOpponentDialog, openQuitDialog,
-  renderConnection, renderEndReason, renderInviteView, renderJoinView, renderOpponentAim,
-  renderRematch, renderRoundResult, renderScore, showLoading, showView,
+  closeOpponentDialog, closeQuitDialog, openOpponentDialog, openQuitDialog, renderConnection,
+  renderEndReason, renderInviteView, renderJoinView, renderOpponentAim, renderRematch,
+  renderRoundResult, renderScore, showLoading, showView,
 } from './online-views.js';
 import { renderOnlinePlayerCards } from './online-players.js';
 import {
@@ -913,6 +915,7 @@ const startPage = () => {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+  watchErasing();
   startHeader();
   const panelElem = document.querySelector(SELECTORS.controlPanel);
   const playAreaElem = document.querySelector(SELECTORS.playArea);
