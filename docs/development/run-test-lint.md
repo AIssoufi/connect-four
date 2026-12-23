@@ -4,12 +4,11 @@
 
 ## Run locally
 
-```sh
-pnpm install --frozen-lockfile
-pnpm dev
-```
+The skill [`run-connect-four`](../../.claude/skills/run-connect-four/SKILL.md) gives the commands to
+paste: the install, the start and its port, a first move, the checks, the stop and the known
+failures.
 
-It needs [pnpm](https://pnpm.io/installation): any installed version switches by itself to the
+The site needs [pnpm](https://pnpm.io/installation): any installed version switches by itself to the
 one that the `packageManager` field of `package.json` pins. pnpm runs no install script of a
 dependency. The `overrides` of `pnpm-workspace.yaml` force the security fixes that a dependency
 does not take yet: each one says when to remove it.
@@ -51,13 +50,9 @@ They need Node.js 26, the one version that the project supports (the `engines` f
 `package.json`). `.nvmrc` gives it to development and to every CI job that sets up Node.js.
 
 Outside CI, `vitest.config.mjs` gives Vitest 2 workers at most, since the Claude sessions share a
-small server; in CI, Vitest keeps its default. There, a session runs only the tests related to
-its change, and CI runs them all
-([Checks](../ai-workflow/checks.md#targeted-locally-in-full-in-ci)):
-
-```sh
-pnpm vitest related --run <changed files>   # the tests that import the changed files
-```
+small server; in CI, Vitest keeps its default. On that server, a session runs only the tests
+related to its change, and CI runs them all
+([Checks](../ai-workflow/checks.md#targeted-locally-in-full-in-ci)).
 
 ## Lint
 

@@ -80,8 +80,6 @@ game.
   line under the status says its column, such as « Karim a joué en colonne 5. », with the color of
   an opponent who gave no nickname. The outline goes with the next move and at the end of the
   round; after a reload, it comes back with the opponent's next move.
-- On a touch screen, a first tap anywhere in a column aims at it, and a second one drops the
-  token.
 - Each browser keeps the key of its seat: a reload, or a lost connection that the page opens
   again by itself after 1, 2, 4 and then 8 seconds, gets the seat back.
 - When the opponent stays away for 4 seconds, a dialog says so and offers to send the link
@@ -98,8 +96,8 @@ game.
   moves, and the key of the player who quit no longer opens it. Once the round is over,
   « Quitter » in the header leads home without asking.
 - « Règles » in the header opens the rules, as in the local game.
-- The keyboard and screen readers play as in the local game, and screen readers announce each
-  step of the rematch.
+- A touch screen, the keyboard and screen readers play as in the local game, and screen readers
+  announce each step of the rematch.
 
 ## Play against the computer
 
@@ -121,5 +119,4 @@ it.
   game against the computer is a local game.
 - The end shows the winner, « Rejouer », and the score of the session at that level, which the
   browser forgets when the tab closes.
-- On a touch screen, a first tap anywhere in a column aims at it and a second one drops the
-  token.
+- A touch screen plays as in the local game, with two taps.

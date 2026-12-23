@@ -2,8 +2,6 @@
 
 [Back to Development](../development.md)
 
-## Commit messages
-
 Every new commit follows [Conventional Commits](https://www.conventionalcommits.org/). The commit
 of a ticket names it in a trailer:
 

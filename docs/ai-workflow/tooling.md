@@ -37,7 +37,9 @@ Worktrunk asks once to approve a project command, and again whenever it changes:
 question, and `wt hook pre-start` runs the hook again in an existing worktree.
 
 No port is assigned per worktree: `pnpm dev` serves on 8787, and when 8787 is taken, `wrangler dev`
-serves on another free port (8788 for the second server), so several worktrees run it at once.
+serves on another free port (8788 for the second server), so several worktrees run it at once. The
+skill [`run-connect-four`](../../.claude/skills/run-connect-four/SKILL.md#2-start) says how to
+choose the port instead.
 
 ## Commit hooks and the ticket reference
 

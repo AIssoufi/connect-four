@@ -119,8 +119,8 @@ of them disagrees with the design system, the design system wins.
 
 - **A new capture is reported.** A ticket that changes the look updates the captures of the pages
   it changes, from the artifact `visual-differences` of CI, since the visual test runs only there
-  ([Run the visual test](../development/visual-test.md#run-the-visual-test)), and merges on green without
-  waiting for the owner. Before the merge, it notes the new captures in one deviation of its
+  ([Run the visual test](../development/visual-test.md#run-the-visual-test)), and merges on green
+  without waiting for the owner. Before the merge, it notes the new captures in one deviation of its
   ticket that is not blocking: for each capture, the page, the width, 1440 or 390, and why it
   changed, with a link to its file in `tests/visual/captures/`. The owner and the designer read
   that issue on GitHub, and ask for a fix when a capture is wrong

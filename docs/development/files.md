@@ -2,23 +2,8 @@
 
 [Back to Development](../development.md)
 
-## Stack
-
-- [Express 5](https://expressjs.com/) serves the API, on a
-  [Cloudflare Worker](https://developers.cloudflare.com/workers/) with the `nodejs_compat` flag.
-- Each game lives in its own [Durable Object](https://developers.cloudflare.com/durable-objects/),
-  which deletes it 7 days after its start or its last move.
-- An online game, played from two devices, lives in a Durable Object of its own too, named by
-  its code, and its moves and its rematches go through a WebSocket.
-- A rate limit lets each client network (an IPv4 address or an IPv6 /64 prefix) start, create or
-  join 20 games a minute.
-- The page is plain HTML, CSS and JavaScript, with no build step.
-- [Vitest](https://vitest.dev/) runs the tests, ESLint 10, stylelint and Redocly CLI lint the
-  code, the style sheets and the OpenAPI document, and GitHub Actions runs them on every pull
-  request.
-- [pnpm 12](https://pnpm.io/) installs the dependencies.
-
-[docs/decisions/](../decisions/) records why, one decision per file.
+[Architecture](../architecture.md) shows how the pieces fit together. This page says what each file
+does.
 
 ## Architecture
 
@@ -118,8 +103,7 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
 - `index.js` runs the Express app of `routes/` on the Worker, with the `nodejs_compat` flag.
 - Each game lives in its own [Durable Object](https://developers.cloudflare.com/durable-objects/)
   (`worker/Game.js`), which saves its moves and plays them again in the engine of `app/` when it
-  wakes up. The engine does not depend on Express or on Cloudflare. An alarm of the Durable
-  Object deletes the game 7 days after its start or its last move.
+  wakes up. The engine does not depend on Express or on Cloudflare.
 - Each online game lives in its own `OnlineGame` Durable Object (`worker/OnlineGame.js`), named
   by its code, which keeps its seats, its moves, its rounds and its score
   (`worker/StoredOnlineGame.js`) and holds the WebSockets of both players with the hibernation
