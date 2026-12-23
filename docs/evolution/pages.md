@@ -96,3 +96,26 @@ How it was measured: as in the previous steps, on Node.js 26.14.0; the weight of
 page includes the worker and the search that it loads on the computer's first turn.
 
 Decision: [0019. Search the computer's moves in a Web Worker](../decisions/0019-search-the-computer-moves-in-a-web-worker.md)
+
+## 2026: the privacy page, and a footer on every page
+
+Nothing on the site said what it keeps. `/privacy` now tells the players, in French, which data the
+server and the browser keep and until when, and « Confidentialité », in a footer, opens it from
+every page, the page not found included
+([#276](https://github.com/AIssoufi/connect-four/issues/276)). The text and the footer are in the
+HTML of each page, so they show without scripts, and a test compares the footers.
+
+| Figure | Before (`de5dbcb`) | After |
+| --- | --- | --- |
+| Pages | 5 | 6 |
+| Weight of the privacy page | none | 314,460 bytes in 22 files, 209,972 gzipped |
+| Weight of the home page | 412,252 bytes in 30 files, 238,510 gzipped | 413,280 bytes in 30 files, 238,761 gzipped |
+| Weight of the local page | 363,484 bytes in 28 files, 225,332 gzipped | 364,512 bytes in 28 files, 225,583 gzipped |
+| Tests | 2518, in 76 files | 2566, in 78 files |
+| Uploaded bundle | 1256.28 KiB, 316.69 KiB gzipped | 1256.54 KiB, 316.77 KiB gzipped |
+| Vulnerabilities of `pnpm audit` | 0 | 0 |
+
+How it was measured: as in the previous steps, but on Node.js 22.22.1; the pages leave out the
+docs of the API and the components of `/design`.
+
+Decision: [0028. Write the footer in each page and check it with a test](../decisions/0028-write-the-footer-in-each-page-and-check-it-with-a-test.md)

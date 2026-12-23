@@ -56,7 +56,7 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   ([decision 0028](../decisions/0028-write-the-footer-in-each-page-and-check-it-with-a-test.md)).
   `public/privacy.html` holds the whole text of that page, `public/privacy.js` only fills its
   header, and `public/legal.css` lays out a page of text. What it says comes from
-  [Data kept](../architecture.md#data-kept).
+  [Data kept](../data-kept.md).
 - `/design`, outside the navigation and with `noindex`, shows each component in its states, for
   the owner and the visual test ([#209](https://github.com/AIssoufi/connect-four/issues/209)).
   `public/design.js` reads the pages of the site and draws each state of the table of
