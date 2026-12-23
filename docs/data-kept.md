@@ -25,5 +25,12 @@ In the browser:
 | Seat of each online game, with its key | The player quits before the end of a round or cancels the invitation, or the page says that the game is no longer available; otherwise no end date | `localStorage`, `public/seat-store.js` |
 | Score against the computer | The tab closes | `sessionStorage`, `public/computer-settings.js` |
 
+« Effacer de ce navigateur », on the privacy page, ends all four at once, whatever their « Until »
+([#277](https://github.com/AIssoufi/connect-four/issues/277)). `forgetBrowserData` of
+`public/browser-storage.js` empties the two storages whole, so a key added later goes too;
+`public/browser-storage.test.js` fails when the site keeps something anywhere else, such as a
+cookie. Two things stay out of its reach: the games on the server, and another open tab, which keeps
+its own score, and its seat in memory until it closes.
+
 The site sets no cookie and measures no audience. Only the API docs load files from another company:
 Swagger UI, from jsDelivr.

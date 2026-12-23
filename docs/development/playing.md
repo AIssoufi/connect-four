@@ -8,7 +8,7 @@ The home page offers the three ways to play: « À distance », from two devices
 [Play online](#play-online)), « Contre l’ordinateur », which opens the setup of a game against
 the computer (see [Play against the computer](#play-against-the-computer)), and « Sur cet
 écran », the game at `/local`. It also keeps on the device the nickname typed there, for the
-next online game.
+next online game, until « Effacer de ce navigateur », on `/privacy`, erases it with the rest.
 
 At `/local`, two players share the same screen and take turns, red first. Click one of the
 seven dashed circles above the board to drop a token of the current player in that column: it
