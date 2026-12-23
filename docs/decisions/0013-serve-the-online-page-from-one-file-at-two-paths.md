@@ -11,7 +11,7 @@ host opens `/online/new`, which creates the game and shows the link and the code
 09). The guest opens `/p/{code}`, gives a nickname and joins (screen 08). Then both play (screens
 10 to 13), and a link that no longer leads to a free seat says so (screen 20).
 
-The proposal of [docs/design/online-play.md](../design/online-play.md) planned two files:
+The proposal of [docs/online-play.md](../online-play.md) planned two files:
 `online-new.html` for the invitation and `play.html` for the rest. But the invitation of the host
 and their game are one session: the guest joins while the host waits on screen 09, and the page
 of the host must turn into the game at once. A reload of the invitation must find the game, not

@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import COPY_GUIDE from '../docs/design/copy-guide.md?raw';
+import { WORDS_TO_AVOID, WORDS_TO_AVOID_IN_PLACE } from '../design/words-to-avoid.js';
 import NOT_FOUND_PAGE from '../routes/notFoundPage.js';
 import * as COMPUTER_CONSTANTS from './computer-constants.js';
 import * as CONSTANTS from './constants.js';
 import * as ONLINE_CONSTANTS from './online-constants.js';
 
 /*
- * COPY_GUIDE is the copy guide, whose rules this test checks: the first two of « Voice », « tu »
- * everywhere and the typography, and the « Not » column of « Words ».
+ * This test checks the first two rules of « Voice » of the copy guide, « tu » everywhere and the
+ * typography, and that no text uses a word of `design/words-to-avoid.js`.
  */
 
 /** Every HTML page of `public/`, by its path from this folder, such as `./index.html`. */
@@ -74,28 +74,18 @@ const toWholeWordPattern = (word) => {
 };
 
 /**
- * Reads the words of the « Not » column of the guide that hold everywhere. The words that hold
- * in one place only, written with a note in brackets or a `{name}`, have tests of their own.
- * @param {string} guide - The copy guide.
- * @returns {string[]} The words, such as `Comment jouer` or `Gagnant`.
+ * Tells whether a word to avoid holds in one place only: it has a note in brackets that names the
+ * place, or a `{name}`. No text would hold it as it is written.
+ * @param {string} word - A word of `design/words-to-avoid.js`.
+ * @returns {boolean} True for `Rejouer (online)` or `En attente de {pseudo}`.
  */
-const readForbiddenWords = (guide) => {
-  const wordsSection = guide.split(/^## /m).find((section) => section.startsWith('Words'));
-  if (!wordsSection) return [];
-
-  return wordsSection.split('\n')
-    .filter((line) => line.startsWith('| ') && !line.startsWith('| Say') && !line.startsWith('| ---'))
-    .map((line) => line.split('|')[2]?.trim() ?? '')
-    .flatMap((cell) => cell.split(', '))
-    .map((word) => word.trim())
-    .filter((word) => word !== '' && !/[({]/.test(word));
-};
+const holdsInOnePlace = (word) => /[({]/.test(word);
 
 /**
  * Finds what a text breaks of the guide.
  * @param {object} params
  * @param {string} params.text - A text of the game.
- * @param {string[]} [params.forbiddenWords] - The words of the « Not » column.
+ * @param {string[]} [params.forbiddenWords] - The words to avoid in every text.
  * @returns {string[]} The problems, such as `« vous »` for « vous », « votre » or « vos », empty
  *   when the text follows the guide.
  */
@@ -193,20 +183,30 @@ const GAME_TEXTS = [
   ...collectPageTexts({ source: 'routes/notFoundPage.js', html: NOT_FOUND_PAGE }),
 ];
 
-const FORBIDDEN_WORDS = readForbiddenWords(COPY_GUIDE);
+describe('the words to avoid', () => {
+  it('lists the words that hold everywhere apart from those that hold in one place', () => {
+    expect(WORDS_TO_AVOID).toEqual(expect.arrayContaining(['Comment jouer', 'Gagnant', 'IA']));
+    expect(WORDS_TO_AVOID.filter(holdsInOnePlace)).toEqual([]);
+    expect(WORDS_TO_AVOID_IN_PLACE).toEqual(expect.arrayContaining([
+      'Rejouer (online)', 'En attente de {pseudo}',
+    ]));
+    expect(WORDS_TO_AVOID_IN_PLACE.every(holdsInOnePlace)).toBe(true);
+  });
 
-describe('the copy guide', () => {
-  it('lists the words to avoid', () => {
-    expect(FORBIDDEN_WORDS).toEqual(expect.arrayContaining(['Comment jouer', 'Gagnant', 'IA']));
-    expect(FORBIDDEN_WORDS).not.toContain('Rejouer (online)');
-    expect(FORBIDDEN_WORDS).not.toContain('En attente de {pseudo}');
+  it('finds each word that holds everywhere in a text that uses it', () => {
+    const missedWords = WORDS_TO_AVOID.filter((word) => {
+      const problems = findCopyProblems({ text: `Ici, ${word}`, forbiddenWords: [word] });
+      return !problems.includes(`« ${word} », which the guide says not`);
+    });
+
+    expect(missedWords).toEqual([]);
   });
 
   it('refuses « gagnant » in the names that screen readers hear (T17)', () => {
-    expect(FORBIDDEN_WORDS).toContain('gagnant');
-    expect(findCopyProblems({ text: 'Karim, jaune, gagnant', forbiddenWords: FORBIDDEN_WORDS }))
+    expect(WORDS_TO_AVOID).toContain('gagnant');
+    expect(findCopyProblems({ text: 'Karim, jaune, gagnant', forbiddenWords: WORDS_TO_AVOID }))
       .toEqual(['« gagnant », which the guide says not']);
-    expect(findCopyProblems({ text: 'Karim, jaune, victoire', forbiddenWords: FORBIDDEN_WORDS }))
+    expect(findCopyProblems({ text: 'Karim, jaune, victoire', forbiddenWords: WORDS_TO_AVOID }))
       .toEqual([]);
   });
 });
@@ -225,7 +225,7 @@ describe('every text of the game', () => {
   it('follows the copy guide', () => {
     const problems = GAME_TEXTS
       .map(({ source, where, text }) => ({
-        source, where, text, problems: findCopyProblems({ text, forbiddenWords: FORBIDDEN_WORDS }),
+        source, where, text, problems: findCopyProblems({ text, forbiddenWords: WORDS_TO_AVOID }),
       }))
       .filter(({ problems: found }) => found.length > 0);
 
@@ -305,7 +305,7 @@ describe('findCopyProblems', () => {
     expect(findCopyProblems({ text })).toEqual(problems);
   });
 
-  it('finds a word of the « Not » column, as a whole word in its case', () => {
+  it('finds a word to avoid, as a whole word in its case', () => {
     expect(findCopyProblems({ text: 'Gagnant', forbiddenWords: ['Gagnant'] }))
       .toEqual(['« Gagnant », which the guide says not']);
     expect(findCopyProblems({ text: 'Jetons gagnants', forbiddenWords: ['Gagnant'] })).toEqual([]);
@@ -322,10 +322,5 @@ describe('findCopyProblems', () => {
     '',
   ])('lets « %s » pass', (text) => {
     expect(findCopyProblems({ text })).toEqual([]);
-  });
-
-  it('reads no word from a guide without its « Words » section', () => {
-    expect(readForbiddenWords('# Copy guide\n\nNo table.')).toEqual([]);
-    expect(readForbiddenWords('')).toEqual([]);
   });
 });

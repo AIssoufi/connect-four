@@ -1,9 +1,9 @@
 # Online play: technical proposal
 
-A proposal for the tickets of [roadmap.md](roadmap.md), from the screens of this folder. Each
-ticket that adopts a part of it records the decision in `docs/decisions/`, with the options it
-turned down, as for every choice of this repository. Where a ticket finds a better way, it says
-so in its decision and updates this page.
+A proposal for the tickets of [roadmap.md](design/roadmap.md), from the screens of
+[docs/design/](design/README.md). Each ticket that adopts a part of it records the decision in
+`docs/decisions/`, with the options it turned down, as for every choice of this repository. Where
+a ticket finds a better way, it says so in its decision and updates this page.
 
 ## What stays
 
@@ -143,13 +143,13 @@ From the server:
   of its record, keys and wins included, and each socket keeps the round it opened in, so its
   seat in this round flips once per round since; the pending offer goes in the `state`, for a
   page opened again
-  ([decisions/0016](../decisions/0016-swap-the-seats-for-a-rematch-on-the-same-code.md)).
+  ([decisions/0016](decisions/0016-swap-the-seats-for-a-rematch-on-the-same-code.md)).
 - **Quit**: « Quitter » in the header asks first (screen 18), and leads home without asking
   once the round is over. The other seat wins the round by
   forfeit (`endReason: "forfeit"`, screen 17), which its score counts, and the game takes no
   more moves nor rematch. The quitter's key stops working, and the sockets of their other tabs
   close with `4001 seat_quit`
-  ([decisions/0017](../decisions/0017-end-an-online-game-that-a-player-quits-by-forfeit.md)).
+  ([decisions/0017](decisions/0017-end-an-online-game-that-a-player-quits-by-forfeit.md)).
 - **Cost**: between moves, the object sleeps and is not billed for its time. Incoming WebSocket
   messages count as one request for 20, which is why the client sends `aim` only on change.
 

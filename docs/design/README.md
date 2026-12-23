@@ -11,11 +11,17 @@ added the API documentation (25) and the page not found (26), and set up the des
 | --- | --- |
 | [`screens/`](screens/) | One PNG per screen, the target to match |
 | [`reference/`](reference/) | The same screens as static HTML pages, with the exact values of every color, size and spacing |
-| [`online-play.md`](online-play.md) | The technical proposal for online play, server and client |
-| [`computer-player.md`](computer-player.md) | The technical proposal for playing against the computer |
 | [`roadmap.md`](roadmap.md) | The tickets of the redesign, in order |
-| [`tokens.json`](tokens.json) | Every value of the look, by the name of its custom property: the source of `public/tokens.css` |
 | [`copy-guide.md`](copy-guide.md) | The voice and the words of every text |
+
+Outside this folder, beside the code that they describe or check:
+
+| File | What it holds |
+| --- | --- |
+| [`docs/online-play.md`](../online-play.md) | The technical proposal for online play, server and client |
+| [`docs/computer-player.md`](../computer-player.md) | The technical proposal for playing against the computer |
+| [`design/tokens.json`](../../design/tokens.json) | Every value of the look, by the name of its custom property: the source of `public/tokens.css` |
+| [`design/words-to-avoid.js`](../../design/words-to-avoid.js) | The words that no text of the game uses |
 
 The owner keeps the same values, components and words in a design system on claude.ai,
 [Puissance 4](https://claude.ai/artifact/NRmpf8MnXsuM9ZbL171WKj), which the mockups of the
@@ -53,10 +59,10 @@ differ, this page wins. The screens still draw:
 
 ## Tokens
 
-[`tokens.json`](tokens.json) holds every value of the look, and `public/tokens.css` declares the
-same tokens, under the same names and with the same values, as custom properties of `:root`. A
-test compares the two. Every rule of a style sheet builds on them: no color, font size, radius,
-spacing, opacity or shadow written out in a rule.
+[`tokens.json`](../../design/tokens.json) holds every value of the look, and `public/tokens.css`
+declares the same tokens, under the same names and with the same values, as custom properties of
+`:root`. A test compares the two. Every rule of a style sheet builds on them: no color, font
+size, radius, spacing, opacity or shadow written out in a rule.
 
 | Family | Tokens | Use |
 | --- | --- | --- |
@@ -131,7 +137,7 @@ Space Grotesk 700 from each page.
 
 Each component is a set of CSS classes, built from the tokens, and a JavaScript module when it
 needs a script. Every module sits at the root of `public/`, beside the entry module of each page,
-with no folder: [`online-play.md`](online-play.md#pages) gives this layout.
+with no folder: [`online-play.md`](../online-play.md#pages) gives this layout.
 
 The page [`/design`](https://connect-four.issoufi.fr/design) of the site, outside its navigation,
 shows each component below in its states, built by the modules and taken from the pages of

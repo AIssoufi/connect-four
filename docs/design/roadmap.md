@@ -59,7 +59,7 @@ Priority P2. Screens 14 and 15. Depends on 1.
 
 Priority P1. No screen. Can start at once, in parallel with 1.
 
-The server side of [online-play.md](online-play.md), with no page yet:
+The server side of [online-play.md](../online-play.md), with no page yet:
 
 - The `OnlineGame` Durable Object, its `ONLINE_GAMES` binding and its migration, also in the
   `previews` block of `wrangler.jsonc`.
@@ -134,7 +134,7 @@ Priority P2. Depends on 5, and on 6 and 7 for its pictures.
 ## 9. Play against the computer
 
 Priority P1. Screens 21 to 24. Depends on 1 to 5, which shipped. Its technical proposal is
-[computer-player.md](computer-player.md).
+[computer-player.md](../computer-player.md).
 
 The server and the API do not change: a game against the computer is a local game of the current
 API, and the page plays its second player.
@@ -179,8 +179,9 @@ Priority P1. Screens 01 to 26. Depends on 9, on
 
 The owner settled on 2026-12-06 the 33 differences that the audit of the live site found, in
 [the decision document](https://claude.ai/artifact/KFf1Ba4ZzTVVKK7iVKg4Xk), and
-[README.md](README.md), [`tokens.json`](tokens.json) and [`copy-guide.md`](copy-guide.md) now say
-what each decision asks. Five tickets, in this order; each names the decisions it covers.
+[README.md](README.md), [`tokens.json`](../../design/tokens.json) and
+[`copy-guide.md`](copy-guide.md) now say what each decision asks. Five tickets, in this order;
+each names the decisions it covers.
 
 ### 10.1 The tokens of the design system
 
@@ -188,7 +189,7 @@ C2, C3, J1, M5, M6, and C5, C6, M7, M8, S1, S2, C7, M9, J4, S3, M10, C8, M11 fro
 questions document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM) (in French). C1 and T14
 land here too, since the rule of stylelint refuses what they remove.
 
-- `public/tokens.css` declares every token of `docs/design/tokens.json`, under its name and with
+- `public/tokens.css` declares every token of `design/tokens.json`, under its name and with
   its value, and keeps the tokens that the code owns (see [Tokens](README.md#tokens)). The five
   surfaces and `--shadow-card-active` go, as « Renamed on 2026-12-06 » says.
 - Every rule of `public/*.css` takes its colors, font sizes, radii, spacing, tints, halos and
@@ -223,7 +224,7 @@ land here too, since the rule of stylelint refuses what they remove.
   geometry of the board, computed from its tokens, stays as it is: its border and the thinnest
   rim of a hole take two tokens of the code, `--board-border-width` and `--cell-rim-min-width`
   (S3).
-- **The tokens test**, `public/tokens.test.js`: it reads `docs/design/tokens.json` and the
+- **The tokens test**, `public/tokens.test.js`: it reads `design/tokens.json` and the
   `:root` of `public/tokens.css`, and fails on a token of the first missing from the second or
   with another value (colors compared in lower case), and on a token of the second that the first
   does not hold, outside `--board-*`, `--cell-*`, `--strip-*`, `--column-band-*`,

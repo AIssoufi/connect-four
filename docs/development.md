@@ -230,7 +230,10 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   `public/computer.css` styles the page. Its constants, its levels and its copy live
   in `public/computer-constants.js`
   ([decision 0019](decisions/0019-search-the-computer-moves-in-a-web-worker.md)).
-- `public/tokens.css` holds the design tokens: every token of `docs/design/tokens.json`, under
+- `design/` holds the sources that only the tests of the page read, outside `public/` so that the
+  site does not serve them: `design/tokens.json`, the values of the look, and
+  `design/words-to-avoid.js`, the words that no text of the game uses.
+- `public/tokens.css` holds the design tokens: every token of `design/tokens.json`, under
   its name and with its value, which `public/tokens.test.js` checks, then the board geometry,
   the page width and the motion that the code owns. `public/style.css` and the style sheets of
   each page lay out the page from them, as described by the screens of
@@ -298,7 +301,7 @@ does not take yet: each one says when to remove it.
 - the texts of the game (`public/copy.test.js`): it reads every string of `public/constants.js`,
   `public/online-constants.js` and `public/computer-constants.js`, and the texts and labels of
   every page, and fails on a text that says « vous » to the player, writes `'` or a plain space
-  before `:` `?` `!` `;`, or uses a word of the « Not » column of `docs/design/copy-guide.md`;
+  before `:` `?` `!` `;`, or uses a word of `design/words-to-avoid.js`;
 - the page scripts (`public/main.test.js`, `public/play.test.js`, `public/home.test.js`,
   `public/code.test.js`, `public/not-found.test.js`), each run on the elements of its page in a
   [jsdom](https://github.com/jsdom/jsdom) document with a fake `fetch`;

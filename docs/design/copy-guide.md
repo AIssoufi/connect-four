@@ -2,7 +2,7 @@
 
 Every text of the game is French and lives in `public/constants.js` and the constants of each
 page, never written in a template or a script. These rules hold for every text, old and new;
-`copy.test.js` checks the first two and the « Not » column of [Words](#words).
+`copy.test.js` checks the first two and the words to avoid of [Words](#words).
 
 The same guide is the section **Copy** of the design system on claude.ai,
 [Puissance 4](https://claude.ai/artifact/NRmpf8MnXsuM9ZbL171WKj): a change goes into both, in the
@@ -22,21 +22,22 @@ same pull request.
 
 ## Words
 
-| Say | Not |
-| --- | --- |
-| Règles, Règles du jeu (title of the dialog) | Comment jouer, Aide |
-| Rejouer (local, computer) | Prendre ma revanche, Recommencer |
-| Proposer une revanche (online) | Rejouer (online) |
-| Nouvelle partie (header) · Nouvelle partie à distance (end of an online game) | Relancer |
-| les rouges, les jaunes | les jetons rouges, les pions |
-| Tu joueras les rouges. | Tu as les rouges. |
-| Retour à l’accueil | Retourner à l’accueil, Accueil |
-| Documentation de l’API | Doc, Lire la documentation |
-| Quitter | Abandonner, Partir |
-| Victoire (pill of the winner, and the name that screen readers hear) | Gagnant, gagnant |
-| en colonne 5 | colonne 5 (after « a joué ») |
-| En attente de {pseudo}… | En attente de {pseudo} |
-| Ordinateur | IA, Bot, Machine |
+The words to avoid are in [`design/words-to-avoid.js`](../../design/words-to-avoid.js), the only
+list of them, in the order of the words to say:
+
+- Règles, Règles du jeu (title of the dialog)
+- Rejouer (local, computer)
+- Proposer une revanche (online)
+- Nouvelle partie (header) · Nouvelle partie à distance (end of an online game)
+- les rouges, les jaunes
+- Tu joueras les rouges.
+- Retour à l’accueil
+- Documentation de l’API
+- Quitter
+- Victoire (pill of the winner, and the name that screen readers hear)
+- en colonne 5
+- En attente de {pseudo}…
+- Ordinateur
 
 ## Fixed lines
 
@@ -57,4 +58,5 @@ same pull request.
 
 A text that no screen gives and that this guide does not settle is a question for the owner,
 through the master, never a guess. Once the owner answers, the text goes into the constants and,
-if it sets a rule or a word, into this guide and the design system.
+if it sets a rule or a word, into this guide and the design system. A word to avoid goes into
+`design/words-to-avoid.js` and the design system.
