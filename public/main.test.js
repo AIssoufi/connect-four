@@ -675,6 +675,18 @@ describe('showing the winning cells', () => {
     ]);
   });
 
+  it.each(['won', 'draw'])('starts a new game from the header once the game is %s', async (state) => {
+    await loadPageWithGame({ ...WON_GAME, state });
+    expect(document.body.dataset.state).toBe(state);
+    fetchGame.mockResolvedValueOnce(gameResponse(NEW_GAME));
+
+    clickNewGame();
+    await settle();
+
+    expect(document.body.dataset.state).toBe('playing');
+    expect(getText(SELECTORS.status)).toBe(getStatusText(NEW_GAME));
+  });
+
   it('marks no cell when the winning cells are no cells of the board', async () => {
     await loadPageWithGame({
       ...WON_GAME, winningCells: [null, { row: '0', column: 0 }, { row: 2, column: 0 }],

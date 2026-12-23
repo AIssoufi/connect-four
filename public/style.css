@@ -211,12 +211,6 @@ p {
   flex-wrap: wrap;
 }
 
-/* Once the game is over, « Rejouer » under the status is the action of the screen. */
-[data-state="won"] #new-game,
-[data-state="draw"] #new-game {
-  display: none;
-}
-
 /*
  * The colors of a player, for a token, a card or the column strip: its color, its glow, and the
  * marker that tells it apart without color, a dot of 30 % for red and a ring of 50 % for yellow.

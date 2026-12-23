@@ -430,6 +430,22 @@ describe('the end of a game', () => {
     expect(getText(COMPUTER_SELECTORS.scoreValue)).toBe('1\u00a0: 0');
   });
 
+  it.each([
+    ['won', gameAfter('0101010', RED_COLUMN_WIN)],
+    ['draw', { ...gameAfter('01'), state: 'draw' }],
+  ])('starts a new game from the header once the game is %s', async (state, endedGame) => {
+    await loadPage({ search: '?level=moyen&first=me', game: endedGame });
+    expect(document.body.dataset.state).toBe(state);
+    const startCount = countStarts();
+    fetchGame.mockResolvedValueOnce(gameResponse({ ...gameAfter(''), id: 'def' }));
+    document.querySelector(SELECTORS.newGameButton).click();
+    await settle();
+
+    expect(countStarts()).toBe(startCount + 1);
+    expect(document.body.dataset.state).toBe('playing');
+    expect(getText(SELECTORS.status)).toBe('À toi de jouer');
+  });
+
   it('counts a game once, and a draw for nobody', async () => {
     await loadPage({ search: '?level=moyen&first=me', game: gameAfter('010101') });
     await playColumn({ columnIndex: 0, game: gameAfter('0101010', RED_COLUMN_WIN) });

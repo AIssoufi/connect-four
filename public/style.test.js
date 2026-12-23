@@ -82,3 +82,18 @@ describe('the forced colors of style.css', () => {
     })).toBe('canvastext');
   });
 });
+
+describe('the action of the header in style.css', () => {
+  it.each(['playing', 'won', 'draw'])('stays while the state of the game is %s (M2)', (state) => {
+    const { window } = new JSDOM(
+      `<body data-state="${state}"><button id="new-game" class="button"></button></body>`,
+    );
+    const styleElem = window.document.createElement('style');
+    styleElem.textContent = styleCss;
+    window.document.head.append(styleElem);
+
+    const { display } = window.getComputedStyle(window.document.querySelector('#new-game'));
+
+    expect(display).toBe('inline-flex');
+  });
+});
