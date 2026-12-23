@@ -1,26 +1,10 @@
+import { getPageStorage } from './browser-storage.js';
 import {
   COMPUTER_LEVELS, COMPUTER_PARAMS, COMPUTER_PATH, COMPUTER_SIDES, COMPUTER_START_CHANCE,
   COMPUTER_STORAGE_KEYS, DEFAULT_COMPUTER_SETTINGS, FIRST_COLOR, FIRST_PLAYERS, LEVEL_PARAM_VALUES,
 } from './computer-constants.js';
-import { PLAYER_COLOR_NAMES } from './constants.js';
+import { PLAYER_COLOR_NAMES, STORAGE_NAMES } from './constants.js';
 import { hasOwnKey } from './utils.js';
-
-/** The names of the two storages of the browser, which the settings and the score use. */
-const STORAGE_NAMES = { local: 'localStorage', session: 'sessionStorage' };
-
-/**
- * Finds a storage of the page, which a browser may refuse, such as for a page whose site data is
- * blocked.
- * @param {string} name - `localStorage` or `sessionStorage`.
- * @returns {Storage|null} The storage, or `null` when the browser gives none.
- */
-const getPageStorage = (name) => {
-  try {
-    return globalThis[name] ?? null;
-  } catch {
-    return null;
-  }
-};
 
 /**
  * Reads a value that the page stored as JSON.

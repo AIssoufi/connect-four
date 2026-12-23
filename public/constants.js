@@ -457,6 +457,9 @@ export const MESSAGE_ICON_IDS = {
   [MESSAGE_TONES.info]: '#icon-info',
 };
 
+/** The two storages of the browser where the site keeps something, by their names in the page. */
+export const STORAGE_NAMES = { local: 'localStorage', session: 'sessionStorage' };
+
 /** The namespace of the SVG elements that a message banner draws its icon with. */
 export const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
