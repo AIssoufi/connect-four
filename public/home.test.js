@@ -4,6 +4,7 @@ import {
 } from 'vitest';
 import pageHtml from './index.html?raw';
 import { NICKNAME_MAX_LENGTH, ONLINE_SELECTORS, STORAGE_KEYS } from './online-constants.js';
+import showPage from './test-utils/show-page.js';
 
 /**
  * Puts the elements of `index.html` in the document, without its script, then loads `home.js` as
@@ -55,6 +56,35 @@ describe('the nickname of the home page', () => {
     await loadPage();
 
     expect(getNicknameInput().value).toBe('');
+  });
+
+  it('is empty after an erasing on the privacy page, also when Back shows the page again', async () => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
+    await loadPage();
+    expect(getNicknameInput().value).toBe('Karim');
+
+    localStorage.clear();
+    showPage();
+
+    expect(getNicknameInput().value).toBe('');
+  });
+
+  it('is empty after an erasing when the browser fills the field in again by itself', async () => {
+    await loadPage();
+    getNicknameInput().value = 'Karim';
+
+    showPage({ isFromCache: false });
+
+    expect(getNicknameInput().value).toBe('');
+  });
+
+  it('keeps what the player typed before the browser finished showing the page', async () => {
+    await loadPage();
+    typeNickname('Karim ');
+
+    showPage({ isFromCache: false });
+
+    expect(getNicknameInput().value).toBe('Karim ');
   });
 
   it('fills in the nickname that this device kept', async () => {

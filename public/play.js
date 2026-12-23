@@ -15,6 +15,7 @@ import {
 } from './aim.js';
 import { getErrorMessage } from './api.js';
 import { renderMessage } from './banner.js';
+import { isBrowserDataOpen } from './browser-storage.js';
 import {
   renderAim, renderBoard, renderControlPanel, renderLastMoveOutline,
 } from './board.js';
@@ -24,6 +25,7 @@ import { startHeader } from './header.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
 import { createAimSender, createLiveClient, isStateMessage } from './live-client.js';
 import { goTo } from './navigation.js';
+import { showKeptNickname } from './nickname-field.js';
 import {
   createOnlineGame, getLiveUrl, joinOnlineGame, normalizeCode, readOnlineGame,
 } from './online-api.js';
@@ -54,6 +56,9 @@ let code = null;
 
 /** The live connection of the seat of the page, `null` without a seat. */
 let liveClient = null;
+
+/** Whether the browser kept the seat of the page, which a full storage refuses. */
+let isSeatKept = false;
 
 /** Sends the aim of the player to the opponent, with the live connection. */
 let aimSender = null;
@@ -509,18 +514,25 @@ const visitGame = async () => {
   showView(ONLINE_VIEWS.join);
 };
 
+/** Lets go of the seat of the page: its live connection, its last state and its dialogs. */
+const leaveSeat = () => {
+  liveClient?.stop();
+  liveClient = null;
+  isSeatKept = false;
+  aimSender = null;
+  lastState = null;
+  dismissOpponentDialog();
+  quitOpenerElem = null;
+  closeQuitDialog();
+};
+
 /**
  * Ends the live connection that the server closed for good: a wrong key, or a seat that quit in
  * another tab, makes the page a visitor again, and a deleted game shows that it is no longer there.
  * @param {number} closeCode - The close code of the server.
  */
 const onFinalClose = (closeCode) => {
-  liveClient = null;
-  aimSender = null;
-  lastState = null;
-  dismissOpponentDialog();
-  quitOpenerElem = null;
-  closeQuitDialog();
+  leaveSeat();
   forgetSeat({ code });
   if (closeCode === LIVE_FINAL_CLOSE_CODES.seatKeyInvalid) {
     visitGame();
@@ -553,6 +565,7 @@ const onLiveStatusChange = ({ status, closeCode }) => {
  */
 const connect = ({ seatKey }) => {
   lastState = null;
+  isSeatKept = readSeat({ code }) !== null;
   liveStatus = LIVE_STATUSES.connecting;
   showLoading(CONNECTING_TEXT);
   liveClient = createLiveClient({
@@ -913,6 +926,25 @@ const startPage = () => {
   visitGame();
 };
 
+/**
+ * Follows an erasing on the privacy page when the browser shows this page from its cache: the page
+ * gives up a seat that the browser no longer keeps, and becomes a visitor of the game, and an
+ * invitation takes the nickname that the browser still keeps.
+ * @param {PageTransitionEvent} event - The page shown.
+ */
+const onPageShow = (event) => {
+  const canCheckSeat = event.persisted && isBrowserDataOpen();
+  if (!canCheckSeat) return;
+
+  const isSeatErased = isSeatKept && readSeat({ code }) === null;
+  if (isSeatErased) {
+    leaveSeat();
+    visitGame();
+    return;
+  }
+  showKeptNickname();
+};
+
 document.addEventListener('DOMContentLoaded', () => {
   startHeader();
   const panelElem = document.querySelector(SELECTORS.controlPanel);
@@ -953,5 +985,6 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelector(selector).addEventListener('click', onBannerClick);
     });
   });
+  window.addEventListener('pageshow', onPageShow);
   startPage();
 });

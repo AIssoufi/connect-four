@@ -11,6 +11,7 @@ import {
 } from './constants.js';
 import { getPlayRoute } from './api.js';
 import { FakeWorker } from './test-utils/fake-worker.js';
+import showPage from './test-utils/show-page.js';
 
 /** The id of the games of these tests. */
 const GAME_ID = 'abc';
@@ -382,9 +383,7 @@ describe('a new game', () => {
   it('thinks again when the browser shows the page from its cache', async () => {
     await loadPage({ search: '?level=moyen&first=computer', game: gameAfter('') });
     window.dispatchEvent(new Event('pagehide'));
-    const event = new Event('pageshow');
-    Object.defineProperty(event, 'persisted', { value: true });
-    window.dispatchEvent(event);
+    showPage();
     await letComputerPlay({ columnIndex: 3, game: gameAfter('3') });
 
     expect(getSentMoves()).toEqual([{ playerId: 'red', column: 4 }]);
@@ -392,6 +391,20 @@ describe('a new game', () => {
 });
 
 describe('the end of a game', () => {
+  it('forgets the score that the player erased on the privacy page, once Back shows it', async () => {
+    const score = { medium: { you: 2, computer: 1 } };
+    sessionStorage.setItem(COMPUTER_STORAGE_KEYS.score, JSON.stringify(score));
+    await loadPage({ search: '?level=moyen&first=me', game: gameAfter('') });
+    const pillElem = document.querySelector(COMPUTER_SELECTORS.scorePill);
+    expect(pillElem.hidden).toBe(false);
+
+    sessionStorage.clear();
+    showPage();
+
+    expect(pillElem.hidden).toBe(true);
+    expect(getSentMoves()).toEqual([]);
+  });
+
   it('offers « Rejouer » once the computer won (T6), and counts the score of the session', async () => {
     await loadPage({ search: '?level=moyen&first=me', game: gameAfter('010101') });
     await playColumn({ columnIndex: 5, game: gameAfter('0101015') });

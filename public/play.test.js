@@ -13,6 +13,7 @@ import {
 } from './online-constants.js';
 import { goTo } from './navigation.js';
 import FakeSocket from './test-utils/fake-socket.js';
+import showPage from './test-utils/show-page.js';
 
 vi.mock('./navigation.js', () => ({ goTo: vi.fn() }));
 
@@ -97,16 +98,17 @@ const settle = () => new Promise((resolve) => {
 });
 
 /**
- * The listeners that the page of a test added to the document once loaded, such as the one of the
- * keys pressed outside the board, which the next test must not run.
+ * The listeners that the page of a test added to the document and to the window once loaded, such
+ * as the one of the keys pressed outside the board, which the next test must not run: each one is
+ * its target, then what `addEventListener` took.
  */
-const documentListeners = [];
+const pageListeners = [];
 
 /**
  * Puts the elements of `play.html` in the document, without its script, at an address, then
  * loads `play.js` as a new module and runs what it does once the page is loaded, as
- * `main.test.js` does. The listeners that it adds to the document are kept, so that `afterEach`
- * removes them.
+ * `main.test.js` does. The listeners that it adds to the document and to the window are kept, so
+ * that `afterEach` removes them.
  * @param {string} route - The path of the page, such as `/p/K7M2QX`.
  */
 const loadPage = async (route) => {
@@ -116,13 +118,18 @@ const loadPage = async (route) => {
   document.body.innerHTML = page.body.innerHTML;
 
   const addListener = vi.spyOn(document, 'addEventListener');
+  const addWindowListener = vi.spyOn(window, 'addEventListener');
   vi.resetModules();
   await import('./play.js');
   const [, onPageLoaded] = addListener.mock.calls.find(([type]) => type === 'DOMContentLoaded');
   addListener.mockClear();
   onPageLoaded();
-  documentListeners.push(...addListener.mock.calls);
+  pageListeners.push(
+    ...addListener.mock.calls.map((call) => [document, ...call]),
+    ...addWindowListener.mock.calls.map((call) => [window, ...call]),
+  );
   addListener.mockRestore();
+  addWindowListener.mockRestore();
   await settle();
 };
 
@@ -244,8 +251,8 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  documentListeners.splice(0).forEach(([type, listener, options]) => {
-    document.removeEventListener(type, listener, options);
+  pageListeners.splice(0).forEach(([target, type, listener, options]) => {
+    target.removeEventListener(type, listener, options);
   });
 });
 
@@ -1685,5 +1692,95 @@ describe('quitting a game', () => {
     });
 
     expect(document.body.hasAttribute('data-end-reason')).toBe(false);
+  });
+});
+
+describe('a page that Back shows again after an erasing on the privacy page', () => {
+  /** The answer of the API about a game that two players hold. */
+  const fullGameResponse = respond({
+    body: { code: CODE, state: 'playing', players: BOTH_ONLINE },
+  });
+
+  /** The answer of the API about a game that waits for its guest. */
+  const waitingGameResponse = respond({
+    body: { code: CODE, state: 'playing', players: HOST_ALONE },
+  });
+
+  it('gives up the seat, and no longer finds the game of two players available', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    fetchApi.mockResolvedValueOnce(fullGameResponse);
+
+    localStorage.clear();
+    showPage();
+    await settle();
+
+    expect(getView()).toBe('unavailable');
+    expect(socket.closeCode).not.toBeNull();
+    expect(FakeSocket.instances).toHaveLength(1);
+    expect(readKeptSeat()).toBeNull();
+  });
+
+  it('closes the question that « Quitter » asked', async () => {
+    await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    document.querySelector('#leave-game').click();
+    expect(document.querySelector('#quit-dialog').hasAttribute('open')).toBe(true);
+    fetchApi.mockResolvedValueOnce(fullGameResponse);
+
+    localStorage.clear();
+    showPage();
+    await settle();
+
+    expect(document.querySelector('#quit-dialog').hasAttribute('open')).toBe(false);
+  });
+
+  it('empties the nickname of an invitation', async () => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
+    fetchApi.mockResolvedValueOnce(waitingGameResponse);
+    await loadPage(`/p/${CODE}`);
+    expect(document.querySelector('#nickname').value).toBe('Karim');
+
+    localStorage.clear();
+    showPage();
+
+    expect(getView()).toBe('join');
+    expect(document.querySelector('#nickname').value).toBe('');
+  });
+
+  it('keeps a seat that the browser still keeps', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+
+    showPage();
+
+    expect(getView()).toBe('game');
+    expect(socket.closeCode).toBeNull();
+  });
+
+  it('keeps a seat when the browser blocks the storage, where nothing can be erased', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+
+    vi.stubGlobal('localStorage', null);
+    showPage();
+
+    expect(getView()).toBe('game');
+    expect(socket.closeCode).toBeNull();
+  });
+
+  it('keeps a seat that a full storage never took', async () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => { throw new Error('full'); });
+    fetchApi.mockResolvedValueOnce(respond({
+      status: 201, body: { code: CODE, seat: 'red', seatKey: RED_KEY },
+    }));
+    await loadPage('/online/new');
+    setItem.mockRestore();
+    const socket = FakeSocket.last;
+    socket.open();
+    socket.receive(buildState({ you: 'red' }));
+
+    showPage();
+
+    expect(readKeptSeat()).toBeNull();
+    expect(getView()).toBe('game');
+    expect(socket.closeCode).toBeNull();
   });
 });

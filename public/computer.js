@@ -463,13 +463,15 @@ const onPageHide = () => {
 };
 
 /**
- * Lets the computer play again when the browser shows the page from its cache on its turn.
+ * Brings the page up to date when the browser shows it from its cache: the score, which the player
+ * may have erased meanwhile on the privacy page, and the move of the computer on its turn.
  * @param {PageTransitionEvent} event - The page shown.
  */
 const onPageShow = (event) => {
-  if (event.persisted && isComputerTurn(currentGame)) {
-    playComputerMove({ game: currentGame, droppedCell: null });
-  }
+  if (!event.persisted) return;
+
+  showScore();
+  if (isComputerTurn(currentGame)) playComputerMove({ game: currentGame, droppedCell: null });
 };
 
 /**
