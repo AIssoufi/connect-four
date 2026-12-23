@@ -24,8 +24,7 @@ repository, a ticket goes through these steps.
    title is a Conventional Commit too, which commitlint checks.
 6. **Checks.** GitHub Actions runs `Lint and test`, `Visual test` and `Check the commit
    messages and the title`: the whole lint, every test on Node.js 26 and the visual test, which
-   run in full only there. The session waits for them with `gh pr checks --watch` in the
-   background, never with a loop in the foreground. No preview is deployed for a pull request
+   run in full only there. No preview is deployed for a pull request
    ([#35](https://github.com/AIssoufi/connect-four/issues/35)).
 7. **Merge.** Once the checks are green and no deviation labelled `blocks-merge` waits for an
    answer, the ticket session merges its own pull request with a merge commit whose body is
