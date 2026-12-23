@@ -31,8 +31,8 @@ info:
     Every `4xx` body is a `ClientError`: a `code` from a fixed list, to test in a client, and a
     `message` in English, for a person to read.
   license:
-    name: ISC
-    identifier: ISC
+    name: PolyForm Strict License 1.0.0
+    url: https://polyformproject.org/licenses/strict/1.0.0
 servers:
   - url: /
     description: This site

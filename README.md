@@ -94,7 +94,7 @@ How the pieces fit, with the flow of a move, an online game and the computer: [d
 
 This project started in 2019 as a small Express app and was rebuilt in 2026. Every choice is written down:
 
-- [**Decisions**](docs/decisions/): 26 records, one per technical choice, with the options turned down.
+- [**Decisions**](docs/decisions/): 27 records, one per technical choice, with the options turned down.
 - [**Evolution**](docs/evolution.md): each change of the stack, with its figures before and after.
 - [**Design**](docs/design/README.md): every screen was drawn before it was coded.
 - [**Components**](https://connect-four.issoufi.fr/design): every component of the game in each of its states, drawn by the code of the site, with the tokens it uses.
@@ -114,3 +114,12 @@ Locally, check what a change touches; CI runs every test, the lint and the visua
 
 **Issoufi Adam**, React developer, Paris.
 [Portfolio](https://issoufi.fr) · [LinkedIn](https://www.linkedin.com/in/issoufi/) · [contact@issoufi.fr](mailto:contact@issoufi.fr)
+
+## License
+
+The code is under the [PolyForm Strict License 1.0.0](LICENSE). You may read it, download it and run it for a noncommercial purpose. You may not change it, publish it again or sell it. [Decision 0027](docs/decisions/0027-license-the-code-under-polyform-strict.md) says why.
+
+What belongs to others keeps its own license:
+
+- **Fonts** of [`public/fonts/`](public/fonts/): [Inter](public/fonts/OFL-Inter.txt), [JetBrains Mono](public/fonts/OFL-JetBrainsMono.txt) and [Space Grotesk](public/fonts/OFL-SpaceGrotesk.txt), under the SIL Open Font License 1.1.
+- **Dependencies**: each under the license of its package.
