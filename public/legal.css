@@ -74,11 +74,6 @@
   text-underline-offset: 4px;
 }
 
-/* The white of the mockup, which no text token holds. */
-.legal-link:hover {
-  color: #FFFFFF;
-}
-
 @media (min-width: 600px) {
   .legal {
     padding-top: var(--space-10);
