@@ -45,7 +45,7 @@ const buildState = ({ section, state }) => {
 const readText = (root, selector) => root.querySelector(selector)?.textContent;
 
 describe('the sections of the page of the components', () => {
-  it('follow the components of the roadmap, each with an id of its own and a known width', () => {
+  it('follow the components of the design system, each with an id of its own and a known width', () => {
     expect(DESIGN_SECTIONS.map(({ name }) => name)).toEqual([
       'Header', 'Buttons', 'Token', 'Player card', 'Board', 'Banner', 'Dialog', 'Mode list',
       'Level cards', 'Segmented control', 'Input', 'Code tiles',

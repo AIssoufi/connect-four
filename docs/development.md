@@ -192,7 +192,7 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   The page not found loads `public/not-found.js`, which also draws its board, and the API docs
   `public/api-docs.js`; `public/api-docs.css` gives Swagger UI the colors of the game.
 - `/design`, outside the navigation and with `noindex`, shows each component in its states, for
-  the owner and the visual test (step 11.1 of the [design roadmap](design/roadmap.md)).
+  the owner and the visual test ([#209](https://github.com/AIssoufi/connect-four/issues/209)).
   `public/design.js` reads the pages of the site and draws each state of the table of
   `public/design-specimens.js` in a shadow root, with the stylesheets and the icons of its page,
   so that the stylesheets of the other pages never reach it. A state is built by the module that
@@ -236,8 +236,8 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
 - `public/tokens.css` holds the design tokens: every token of `design/tokens.json`, under
   its name and with its value, which `public/tokens.test.js` checks, then the board geometry,
   the page width and the motion that the code owns. `public/style.css` and the style sheets of
-  each page lay out the page from them, as described by the screens of
-  [docs/design/](design/README.md), and write no value of their own
+  each page lay out the page from them, as described by [the screens of the
+  mockups](ai-workflow/design.md#the-screens), and write no value of their own
   ([decision 0021](decisions/0021-take-every-value-of-the-look-from-the-design-tokens.md)).
   The fonts are served from `public/fonts/`, under the SIL Open Font License.
 - `index.js` runs the Express app of `routes/` on the Worker, with the `nodejs_compat` flag.
@@ -297,7 +297,7 @@ does not take yet: each one says when to remove it.
   browser;
 - the header of every page (`public/header.test.js`): it reads every HTML page of `public/` and
   the page not found, and fails on a page without the common header, or whose header shows its
-  items in another order than `docs/design/README.md` gives;
+  items in another order than the design system gives;
 - the texts of the game (`public/copy.test.js`): it reads every string of `public/constants.js`,
   `public/online-constants.js` and `public/computer-constants.js`, and the texts and labels of
   every page, and fails on a text that says « vous » to the player, writes `'` or a plain space
@@ -327,7 +327,7 @@ pnpm vitest related --run <changed files>   # the tests that import the changed 
 `tests/visual/pages.visual.js` captures each page of the site with
 [Playwright](https://playwright.dev/), at 1440 × 900 and at 390 × 844 with touch, once its data and
 its fonts are loaded and with the motion off, and compares it with its approved capture of
-`tests/visual/captures/` (step 11.2 of [the design roadmap](design/roadmap.md),
+`tests/visual/captures/` ([#210](https://github.com/AIssoufi/connect-four/issues/210),
 [decision 0023](decisions/0023-compare-each-page-with-its-approved-capture-in-ci.md)):
 
 - the home page, the game on one screen, the game against the computer, the page of a code,
@@ -390,7 +390,7 @@ changes the three together, and may change the captures.
   and one rule of the project, `connect-four/design-tokens`, in
   `scripts/stylelint/design-tokens.mjs`: a color, font size, radius, spacing, opacity or shadow
   comes from a token of `public/tokens.css`, which the rule leaves out since it declares them
-  (`stylelint.config.mjs`, step 10.1 of [the design roadmap](design/roadmap.md)).
+  (`stylelint.config.mjs`, [#204](https://github.com/AIssoufi/connect-four/issues/204)).
 - `pnpm lint:api` checks the OpenAPI document with the recommended rules of
   [Redocly CLI](https://redocly.com/docs/cli/), each warning made an error (`redocly.yaml`).
   `.redocly.lint-ignore.yaml` lists the problems ignored on purpose, each with its reason.

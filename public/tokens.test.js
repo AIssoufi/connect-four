@@ -6,8 +6,8 @@ import {
 
 /**
  * The prefixes of the tokens that the code owns, which `tokens.json` does not hold: the geometry
- * of the board, the width of the page and the motion. See « Tokens the code owns » in
- * `docs/design/README.md`.
+ * of the board, the width of the page and the motion. See
+ * `docs/decisions/0021-take-every-value-of-the-look-from-the-design-tokens.md`.
  */
 const CODE_OWNED_PREFIXES = [
   '--board-',

@@ -144,7 +144,7 @@ sequenceDiagram
   ([decision 0013](decisions/0013-serve-the-online-page-from-one-file-at-two-paths.md)); and
   `/api/v1/` is `api/v1/index.html`, the API docs.
 - **Design tokens** in `public/tokens.css`, self-hosted fonts in `public/fonts/`; every screen was
-  drawn first, in [design/](design/README.md).
+  drawn first ([Design](ai-workflow/design.md)).
 - **State**: the server is the source of truth; the page keeps only the seat key, the nickname and
   the settings of the computer, in `localStorage`, and the score against the computer, in
   `sessionStorage` until the tab closes.

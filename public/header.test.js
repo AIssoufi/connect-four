@@ -37,9 +37,9 @@ const SITE_PAGES = [
 const GITHUB_NAME = 'GitHub, code source du jeu';
 
 /**
- * The items of the header of each page, after the brand, in the order of M1 and M2 in
- * `docs/design/README.md`: what a screen reader reads of each, or `pill` for the presence pill,
- * which screen readers skip.
+ * The items of the header of each page, after the brand, in the order that the design system gives
+ * (M1, M2): what a screen reader reads of each, or `pill` for the presence pill, which screen
+ * readers skip.
  */
 const EXPECTED_ITEMS = {
   [HEADER_PAGES.home]: ['Règles du jeu', GITHUB_NAME],

@@ -1,8 +1,8 @@
 /**
- * The components that the page of the components shows, each in its states (step 11.1 of
- * `docs/design/roadmap.md`), in the order of the roadmap. A state names the page it comes from,
- * whose stylesheets and icons draw it, and builds its elements with the modules that build them on
- * that page, or takes them from the page itself when no module builds them.
+ * The components that the page of the components shows, each in its states (#209), in the order of
+ * the design system. A state names the page it comes from, whose stylesheets and icons draw it, and
+ * builds its elements with the modules that build them on that page, or takes them from the page
+ * itself when no module builds them.
  */
 import { buildBanner, getMessageBanner } from './banner.js';
 import { buildBoardPicture, readBoardPicture } from './board-picture.js';
@@ -262,9 +262,9 @@ const buildCodeEntry = ({ source, code }) => {
 };
 
 /**
- * The components and their states, in the order of the roadmap: each with the id of its anchor,
- * its name and the width of its states, from `DESIGN_LAYOUTS`. Each state names its page, from
- * `DESIGN_PAGES`, and builds its elements from that page, as `DOMParser` read it.
+ * The components and their states, in the order of the design system: each with the id of its
+ * anchor, its name and the width of its states, from `DESIGN_LAYOUTS`. Each state names its page,
+ * from `DESIGN_PAGES`, and builds its elements from that page, as `DOMParser` read it.
  * @type {Array<{ id: string, name: string, layout: string, states: Array<{ name: string,
  *   page: string, build: (source: Document|null|undefined) => Element|null }> }>}
  */

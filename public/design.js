@@ -1,9 +1,9 @@
 /**
- * The page of the components, `/design` (step 11.1 of `docs/design/roadmap.md`): under the common
- * header, one section per component of `DESIGN_SECTIONS`, its states side by side, each with its
- * name, then the tokens that the component uses (M15, T18). Each state is drawn in a shadow root
- * with the stylesheets and the icons of its page, so that it looks as on that page, whatever the
- * stylesheets of the other pages say, and the page reads its tokens in those stylesheets.
+ * The page of the components, `/design` (#209): under the common header, one section per component
+ * of `DESIGN_SECTIONS`, its states side by side, each with its name, then the tokens that the
+ * component uses (M15, T18). Each state is drawn in a shadow root with the stylesheets and the
+ * icons of its page, so that it looks as on that page, whatever the stylesheets of the other pages
+ * say, and the page reads its tokens in those stylesheets.
  */
 import {
   DESIGN_CLASS_NAMES, DESIGN_NAMES_LANGUAGE, DESIGN_PAGES, DESIGN_SELECTORS, DESIGN_STYLESHEET,

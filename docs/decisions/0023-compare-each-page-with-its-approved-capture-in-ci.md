@@ -13,9 +13,9 @@ The owner's decisions on that audit keep design and code the same with two ticke
 `/design`, which shows each component in its states
 ([#209](https://github.com/AIssoufi/connect-four/issues/209)), and a visual test that catches a
 change of look that nobody approved
-([#210](https://github.com/AIssoufi/connect-four/issues/210), step 11.2 of
-[the design roadmap](../design/roadmap.md)). The Vitest tests run in jsdom, which lays nothing
-out: they check classes, texts and the rules of the style sheets, never what a page looks like.
+([#210](https://github.com/AIssoufi/connect-four/issues/210), step 11.2 of the design roadmap).
+The Vitest tests run in jsdom, which lays nothing out: they check classes, texts and the rules of
+the style sheets, never what a page looks like.
 
 ## Decision
 

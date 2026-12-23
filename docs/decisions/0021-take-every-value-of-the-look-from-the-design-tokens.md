@@ -5,8 +5,8 @@
 
 ## Context
 
-The design system of the game, [Puissance 4](https://claude.ai/artifact/NRmpf8MnXsuM9ZbL171WKj),
-holds the values of the look, and `docs/design/tokens.json` is its copy in the repository
+The design system of the game, « Puissance 4 », holds the values of the look, and
+`docs/design/tokens.json` is its copy in the repository
 ([#203](https://github.com/AIssoufi/connect-four/pull/203)). `public/tokens.css` declared 70
 custom properties, of which five surfaces and `--shadow-card-active` that the design system had
 renamed or removed, and lacked 28 of its tokens. The style sheets of `public/` wrote 422 values
@@ -14,12 +14,11 @@ out: 20 font sizes where the design system has eight, tints at 13 strengths wher
 spacings of 6, 10 or 14 px off its scale of 4 px, radii of 2, 8 and 16 px. Nothing told a new
 value from a token, so each screen drifted a little further from the others.
 
-The audit of 2026-12-06 settled the values (C2, C3, J1, M5, M6 in [the decision
-document](https://claude.ai/artifact/KFf1Ba4ZzTVVKK7iVKg4Xk)), and the owner settled the rest in
-[the questions document](https://claude.ai/artifact/H2r7GBCMk1oKy19bJ52ypM): the opacities (C5, C7),
-no glow on the dots of presence (C6), the spacings off the scale (M7), the home title (M8), the
-titles of the bottom sheets (M11), and what the check accepts and leaves to the code (S1, S2,
-S3). Both documents are in French.
+The audit of 2026-12-06 settled the values (C2, C3, J1, M5, M6 in the decision document), and the
+owner settled the rest in the questions document: the opacities (C5, C7), no glow on the dots of
+presence (C6), the spacings off the scale (M7), the home title (M8), the titles of the bottom
+sheets (M11), and what the check accepts and leaves to the code (S1, S2, S3). Both documents are
+in French.
 
 ## Decision
 
