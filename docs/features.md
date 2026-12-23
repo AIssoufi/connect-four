@@ -8,6 +8,7 @@
 - [Rules and help](#rules-and-help)
 - [Accessibility](#accessibility)
 - [On a phone](#on-a-phone)
+- [Privacy](#privacy)
 
 ## Online
 
@@ -67,3 +68,9 @@ Three illustrated steps, from « Règles » in the header of every page, and not
 </table>
 
 Down to 320 px wide, in portrait and in landscape, with a two-tap drop in every mode, so a move is never played by mistake.
+
+## Privacy
+
+- **No account, no cookie, no audience measurement.**
+- **Games are deleted after 7 days** without a move or another action.
+- **« Confidentialité »**, at the bottom of every page, says what the site keeps, where and for how long.

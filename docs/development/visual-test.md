@@ -11,7 +11,7 @@ its fonts are loaded and with the motion off, and compares it with its approved 
 [decision 0023](../decisions/0023-compare-each-page-with-its-approved-capture-in-ci.md)):
 
 - the home page, the game on one screen, the game against the computer, the page of a code,
-  `/design`, the API docs and the page not found, as each one loads;
+  `/design`, the privacy page, the API docs and the page not found, as each one loads;
 - the online page as it invites, as it is joined, in a game between Issoufi and Karim, and for a
   code that no game has. The tiles and the link of the code of a new game are masked.
 

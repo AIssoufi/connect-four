@@ -53,6 +53,7 @@ const PAGES = [
   { name: 'design', route: '/design', readySelector: 'main:not([aria-busy])' },
   { name: 'api', route: '/api/v1/', readySelector: '#swagger-ui .opblock' },
   { name: 'not-found', route: '/no-such-page' },
+  { name: 'privacy', route: '/privacy' },
 ];
 
 /**

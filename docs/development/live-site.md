@@ -7,13 +7,13 @@
 `.github/workflows/live-check.yml` runs `scripts/live-check.sh` against the live site:
 
 - it requests the home page, the local game at `/local`, the page of a code at `/code`, the game
-  against the computer at `/computer`, the page of online games at `/online/new` (whose script
-  creates the game, so the request starts none), the API docs and every file of this site that
-  they load (the `src` and `href` attributes of the served pages, then the modules that each
-  script imports, with `import` or `import()`, and the files that it names with `new URL()`,
-  such as the module of the Web Worker, read from the served files; Swagger UI on jsDelivr is
-  left out), then `/api/v1/openapi.yaml`, and fails when one of them
-  does not answer 200;
+  against the computer at `/computer`, the privacy page at `/privacy`, the page of online games at
+  `/online/new` (whose script creates the game, so the request starts none), the API docs and every
+  file of this site that they load (the `src` and `href` attributes of the served pages, then the
+  modules that each script imports, with `import` or `import()`, and the files that it names with
+  `new URL()`, such as the module of the Web Worker, read from the served files; Swagger UI on
+  jsDelivr is left out), then `/api/v1/openapi.yaml`, and fails when one of them does not answer
+  200;
 - every day at 06:17 UTC, the full check then starts a game, reads its status and plays a first
   move;
 - every hour at minutes 17 and 47, the files-only check (`--files-only`) starts no game: it

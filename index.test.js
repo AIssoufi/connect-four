@@ -68,6 +68,7 @@ const HEADER_PAGE_ROUTES = [
   { route: '/p/K7M2QX', page: 'online' },
   { route: '/api/v1/', page: 'api' },
   { route: '/design', page: 'design' },
+  { route: '/privacy', page: 'privacy' },
 ];
 /** Every page of the site, the page of an online game included. */
 const PAGE_ROUTES = ['/', '/local', '/computer', '/code', '/p/K7M2QX', '/design'];
@@ -106,6 +107,9 @@ const SITE_PAGES = [
   },
   {
     name: 'the page of the components', route: '/design', title: 'Puissance 4 · Composants', script: '/design.js',
+  },
+  {
+    name: 'the privacy page', route: '/privacy', title: 'Puissance 4 · Confidentialité', script: '/privacy.js',
   },
 ];
 /** The paths of the page of online games, which the Worker answers with `public/play.html`. */

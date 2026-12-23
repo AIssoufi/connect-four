@@ -34,6 +34,10 @@ does not take yet: each one says when to remove it.
 - the header of every page (`public/header.test.js`): it reads every HTML page of `public/` and
   the page not found, and fails on a page without the common header, or whose header shows its
   items in another order than the design system gives;
+- the footer of every page (`public/footer.test.js`): it reads the same pages, and fails on a page
+  without the common footer, or that hides it;
+- the text of the privacy page (`public/privacy.test.js`): its headings, its delays against
+  `GAME_TTL_MS`, its contact link, and that only the API docs load files from another company;
 - the texts of the game (`public/copy.test.js`): it reads every string of `public/constants.js`,
   `public/online-constants.js` and `public/computer-constants.js`, and the texts and labels of
   every page, and fails on a text that says « vous » to the player, writes `'` or a plain space
