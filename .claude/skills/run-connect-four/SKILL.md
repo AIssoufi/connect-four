@@ -10,9 +10,8 @@ shell of an agent forgets it between two calls. Logs go in `.wrangler/`, which G
 
 ## 1. Before the first start
 
-- Node.js 26 (`.nvmrc`), the version of the CI and the only one supported. Where only Node.js 22 is
-  installed, as on the server of the sessions, go on with it: the site, the lint and the tests that
-  were tried work on it too, and the CI has the last word.
+- Node.js 26 (`.nvmrc`), the version of the CI and the only one supported. Without nvm, put the
+  `bin` folder of any Node.js 26 first in `PATH`.
 - pnpm: any version switches by itself to the one of `packageManager` in `package.json`. Without
   pnpm: `npm install --global "$(node -p 'require("./package.json").packageManager')"`.
 
