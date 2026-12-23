@@ -12,6 +12,6 @@ those of the time. A figure that cannot be measured on an old commit says "not m
 | --- | --- | --- |
 | [The tooling](evolution/tooling.md) | ESLint 6, Vitest, the checks of a pull request, the commit messages, ESLint 10, pnpm | you change a tool, or the figures of its last change |
 | [The API and its hosting](evolution/api-and-hosting.md) | Express 4, swagger-jsdoc, the Cloudflare Worker, the online games | you change the server, or where the site runs |
-| [The pages](evolution/pages.md) | the page that explains the game, the page of online games, the home page and the page of a code, the computer, the privacy page and the footer | you change the pages, or what they weigh |
+| [The pages](evolution/pages.md) | the page that explains the game, the page of online games, the home page and the page of a code, the computer, the privacy page and the footer, the game that a page finds again | you change the pages, or what they weigh |
 
 A new step goes at the end of its page.
