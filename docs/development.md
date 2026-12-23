@@ -322,8 +322,8 @@ pnpm vitest related --run <changed files>   # the tests that import the changed 
 ## Run the visual test
 
 `tests/visual/pages.visual.js` captures each page of the site with
-[Playwright](https://playwright.dev/), at 1440 × 900 and at 390 × 844 with touch, once its fonts
-are loaded and with the motion off, and compares it with its approved capture of
+[Playwright](https://playwright.dev/), at 1440 × 900 and at 390 × 844 with touch, once its data and
+its fonts are loaded and with the motion off, and compares it with its approved capture of
 `tests/visual/captures/` (step 11.2 of [the design roadmap](design/roadmap.md),
 [decision 0023](decisions/0023-compare-each-page-with-its-approved-capture-in-ci.md)):
 
@@ -331,6 +331,11 @@ are loaded and with the motion off, and compares it with its approved capture of
   `/design`, the API docs and the page not found, as each one loads;
 - the online page as it invites, as it is joined, in a game between Issoufi and Karim, and for a
   code that no game has. The tiles and the link of the code of a new game are masked.
+
+A page that requests its data after it loads, such as the game of `/local`, needs a `readySelector`
+in the list `PAGES`: what it shows only once they arrived. The capture waits for it, and fails when
+it never comes. Another test holds these requests, and checks that the selector then matches
+nothing.
 
 `playwright.config.js` starts its own `wrangler dev` on port 8799. Fonts render a little
 differently on each system, so the test runs in the Docker image of Playwright, in CI as on a
