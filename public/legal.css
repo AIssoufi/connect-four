@@ -4,9 +4,9 @@
  */
 .legal {
   width: 100%;
-  max-width: calc(640px + 2 * var(--space-6));
+  max-width: calc(640px + 2 * var(--space-5));
   margin: 0 auto;
-  padding: var(--space-4) var(--space-6) var(--space-10);
+  padding: var(--space-6) var(--space-5) var(--space-8);
   color: var(--color-text-secondary);
   font-size: var(--text-md);
   line-height: 1.5;
@@ -19,17 +19,17 @@
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.1;
   letter-spacing: -0.02em;
 }
 
 .legal-lead {
-  margin-top: var(--space-4);
+  margin-top: var(--space-3);
   font-size: var(--text-lg);
 }
 
 .legal-section {
-  margin-top: var(--space-10);
+  margin-top: var(--space-8);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -41,11 +41,11 @@
   font-family: var(--font-display);
   font-size: var(--text-xl);
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .legal-subheading {
-  margin: var(--space-2) 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--color-text);
   font-size: var(--text-md);
   font-weight: 600;
@@ -59,6 +59,10 @@
   gap: var(--space-2);
 }
 
+.legal-list li {
+  padding-left: var(--space-1);
+}
+
 .legal-list strong {
   color: var(--color-text);
   font-weight: 600;
@@ -67,6 +71,12 @@
 /* The padding makes the link 44 px tall for a finger, without moving the lines around it. */
 .legal-link {
   padding: var(--space-3) 0;
+  text-underline-offset: 4px;
+}
+
+/* The white of the mockup, which no text token holds. */
+.legal-link:hover {
+  color: #FFFFFF;
 }
 
 @media (min-width: 600px) {
@@ -77,6 +87,13 @@
 
   .legal-title {
     font-size: var(--text-3xl);
-    line-height: 1.1;
+  }
+
+  .legal-lead {
+    margin-top: var(--space-4);
+  }
+
+  .legal-section {
+    margin-top: var(--space-10);
   }
 }
