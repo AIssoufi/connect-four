@@ -1,9 +1,10 @@
 const { test, expect } = require('@playwright/test');
 
 /**
- * Captures each page of the site at the width of its project, 1440 or 390 px, once its fonts are
- * loaded, and compares it with its approved capture of `tests/visual/captures/`. Motion is off:
- * `playwright.config.js` asks for reduced motion and stops the animations.
+ * Captures each page of the site at the width of its project, 1440 or 390 px, once what it
+ * requests has arrived and its fonts are loaded, and compares it with its approved capture of
+ * `tests/visual/captures/`. Motion is off: `playwright.config.js` asks for reduced motion and
+ * stops the animations.
  */
 
 /** Where a page keeps the nickname of its player, which the online pages show. */
@@ -20,13 +21,28 @@ const UNKNOWN_CODE = 'ZZZZZZ';
 const READY_TIMEOUT_MS = 15_000;
 
 /**
+ * What a page that starts a game shows once the server answered: the cells of the board and the
+ * name of each player, all empty in its HTML.
+ */
+const STARTED_GAME_SELECTOR = [
+  '#game',
+  ':has(#board [role="cell"])',
+  ':has(#player-red .player-name:not(:empty))',
+  ':has(#player-yellow .player-name:not(:empty))',
+].join('');
+
+/** The types that Playwright gives to the requests that a script sends for the data of its page. */
+const DATA_REQUEST_TYPES = ['fetch', 'xhr'];
+
+/**
  * The pages that load on their own, by the name of their capture, with what each shows once it
- * is ready besides its fonts.
+ * is ready besides its fonts: a page that requests its data needs a `readySelector`, which
+ * matches nothing until they arrive.
  */
 const PAGES = [
   { name: 'home', route: '/' },
-  { name: 'local', route: '/local' },
-  { name: 'computer', route: '/computer' },
+  { name: 'local', route: '/local', readySelector: STARTED_GAME_SELECTOR },
+  { name: 'computer', route: '/computer', readySelector: STARTED_GAME_SELECTOR },
   { name: 'code', route: '/code' },
   { name: 'design', route: '/design', readySelector: 'main:not([aria-busy])' },
   { name: 'api', route: '/api/v1/', readySelector: '#swagger-ui .opblock' },
@@ -57,6 +73,23 @@ const waitUntilReady = async ({ page, readySelector }) => {
 const waitForView = ({ page, view }) => waitUntilReady({
   page, readySelector: `body[data-view="${view}"]`,
 });
+
+/**
+ * Tells whether a page sent a request for its data, rather than for one of its files.
+ * @param {import('@playwright/test').Request} request - A request of the page.
+ * @returns {boolean} Whether a script of the page waits for the answer.
+ */
+const isDataRequest = (request) => DATA_REQUEST_TYPES.includes(request.resourceType());
+
+/**
+ * Leaves the requests that a page sends for its data without an answer, as a server too slow
+ * does. Its files still load.
+ * @param {import('@playwright/test').Page} page - The page, before it loads.
+ * @returns {Promise<void>} Resolves once the requests to come are held.
+ */
+const holdDataRequests = (page) => page.route('**/*', (requestRoute) => (
+  isDataRequest(requestRoute.request()) ? undefined : requestRoute.continue()
+));
 
 /**
  * Opens a page whose player has a nickname, as a player who chose one before.
@@ -93,6 +126,14 @@ PAGES.forEach(({ name, route, readySelector }) => {
     await page.goto(route);
     await waitUntilReady({ page, readySelector });
     await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
+  });
+});
+
+PAGES.filter(({ readySelector }) => readySelector).forEach(({ name, route, readySelector }) => {
+  test(`the page ${name} is not ready before its data arrive`, async ({ page }) => {
+    await holdDataRequests(page);
+    await Promise.all([page.waitForRequest(isDataRequest), page.goto(route)]);
+    await expect(page.locator(readySelector)).toHaveCount(0);
   });
 });
 
