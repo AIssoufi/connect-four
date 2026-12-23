@@ -1325,7 +1325,7 @@ describe('the end of a round', () => {
    */
   const isRed = (selector) => document.querySelector(selector).classList.contains('red-player');
 
-  it('makes the board of a narrow phone give up the height of a long nickname', async () => {
+  it('makes the board of a phone held upright give up the height of a long nickname', async () => {
     const nickname = 'Maximilienne-Augusta';
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}]);

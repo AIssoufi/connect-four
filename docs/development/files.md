@@ -91,7 +91,7 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   WebSocket with `public/live-client.js`, and draws its views with `public/online-views.js`, its
   player cards with `public/online-players.js` and its texts with `public/online-texts.js`.
   `public/board-room.js` makes the board smaller when a long nickname would push the buttons of
-  the end of a round out of the first screen of the narrowest phones. The page
+  the end of a round out of the first screen of a phone held upright. The page
   reuses the board, the status, the cards, the messages and the rules dialog of the local game,
   and the outline of the last move of the computer game, which `findLastMoveCell` of
   `public/utils.js` finds by comparing the boards, and `public/online.css` styles its views, the

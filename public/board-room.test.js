@@ -6,7 +6,7 @@ import {
   fitBoard, getGivenHeight, getLongNicknames, watchBoardRoom,
 } from './board-room.js';
 import {
-  BOARD_GIVEN_HEIGHT_PROPERTY, BOARD_ROOM_PROBE_CLASS_NAME, NARROWEST_PHONES_QUERY,
+  BOARD_GIVEN_HEIGHT_PROPERTY, BOARD_ROOM_PROBE_CLASS_NAME, UPRIGHT_PHONES_QUERY,
 } from './online-constants.js';
 
 /** The longest nickname that the server takes. */
@@ -44,11 +44,22 @@ const showTitle = (title) => {
   document.querySelector('.status-title').textContent = title;
 };
 
-/** @param {boolean} isNarrowest - Whether the page is on one of the narrowest phones. */
-const stubPhone = (isNarrowest) => {
-  vi.stubGlobal('matchMedia', vi.fn((query) => ({
-    matches: isNarrowest && query === NARROWEST_PHONES_QUERY,
-  })));
+/** The size of a phone held upright, in pixels. */
+const UPRIGHT_PHONE = { width: 390, height: 844 };
+
+/**
+ * Answers the media queries of the page as a screen does, which jsdom does not.
+ * @param {object} params
+ * @param {number} params.width - The width of the screen, in pixels.
+ * @param {number} params.height - Its height, in pixels.
+ */
+const stubScreen = ({ width, height }) => {
+  vi.stubGlobal('matchMedia', (query) => {
+    const maxWidth = Number(/\(max-width: (\d+)px\)/.exec(query)?.[1] ?? Infinity);
+    const isPortrait = height >= width;
+    const takesOrientation = isPortrait || !query.includes('(orientation: portrait)');
+    return { matches: width <= maxWidth && takesOrientation };
+  });
 };
 
 /** Lays the page out, which jsdom does not: each character of the title pushes the button down. */
@@ -67,7 +78,7 @@ const stubLayout = () => {
 
 beforeEach(() => {
   document.body.innerHTML = GAME_HTML;
-  stubPhone(true);
+  stubScreen(UPRIGHT_PHONE);
   stubLayout();
 });
 
@@ -151,6 +162,24 @@ describe('fitBoard', () => {
     expect(readGivenHeight()).toBe('60px');
   });
 
+  it('follows the phones held upright, which are under 600 px wide', () => {
+    expect(UPRIGHT_PHONES_QUERY).toBe('(max-width: 599px) and (orientation: portrait)');
+  });
+
+  it.each([
+    ['320 px wide', { width: 320, height: 568 }, '60px'],
+    ['360 px wide', { width: 360, height: 640 }, '60px'],
+    ['599 px wide', { width: 599, height: 900 }, '60px'],
+    ['600 px wide', { width: 600, height: 900 }, ''],
+    ['held sideways', { width: 844, height: 390 }, ''],
+    ['held sideways, under 600 px wide', { width: 568, height: 320 }, ''],
+  ])('on a screen %s, gives the height only when it is a phone held upright', (name, screen, givenHeight) => {
+    stubScreen(screen);
+    showTitle(LONG_NICKNAME);
+    fitBoard([LONG_NICKNAME]);
+    expect(readGivenHeight()).toBe(givenHeight);
+  });
+
   it('shortens the nicknames of both players to know where the buttons have to be', () => {
     showTitle(`${LONG_NICKNAME}Alexandrine`); // 500 px + 31 characters, or 10 with short ones
     fitBoard(['Alexandrine', LONG_NICKNAME]);
@@ -205,7 +234,7 @@ describe('fitBoard', () => {
       fitBoard([LONG_NICKNAME]);
     }],
     ['on a wider screen', () => {
-      stubPhone(false);
+      stubScreen({ width: 1280, height: 800 });
       fitBoard([LONG_NICKNAME]);
     }],
     ['in a browser without media queries', () => {

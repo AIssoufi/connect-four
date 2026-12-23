@@ -3,7 +3,7 @@ import { JSDOM } from 'jsdom';
 import {
   beforeAll, describe, expect, it,
 } from 'vitest';
-import { BOARD_GIVEN_HEIGHT_PROPERTY, NARROWEST_PHONES_QUERY } from './online-constants.js';
+import { BOARD_GIVEN_HEIGHT_PROPERTY } from './online-constants.js';
 
 /** The stylesheet of the pages, read from disk: Vitest leaves out the CSS that a test imports. */
 const styleCss = readFileSync(new URL('./style.css', import.meta.url), 'utf8');
@@ -95,12 +95,6 @@ describe('the height that the board gives up in style.css', () => {
     expect(style.getPropertyValue(BOARD_GIVEN_HEIGHT_PROPERTY).trim()).toBe('0px');
     expect(style.getPropertyValue('--board-width').replace(/\s+/g, ''))
       .toContain(`-var(${BOARD_GIVEN_HEIGHT_PROPERTY})*var(--board-full-width)`);
-  });
-
-  it('goes with the narrowest phones that the stylesheet knows', () => {
-    const queries = sheetRules.map((rule) => rule.media?.mediaText);
-
-    expect(queries).toContain(NARROWEST_PHONES_QUERY);
   });
 });
 

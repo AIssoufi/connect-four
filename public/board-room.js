@@ -1,6 +1,6 @@
 import {
   BOARD_GIVEN_HEIGHT_PROPERTY, BOARD_ROOM_PROBE_CLASS_NAME, LONG_NICKNAME_MIN_LENGTH,
-  NARROWEST_PHONES_QUERY, ONLINE_SELECTORS, SHORT_NICKNAME,
+  ONLINE_SELECTORS, SHORT_NICKNAME, UPRIGHT_PHONES_QUERY,
 } from './online-constants.js';
 
 /**
@@ -16,7 +16,7 @@ const isLongNickname = (nickname) => {
 };
 
 /**
- * Keeps the nicknames that may wrap a text of the narrowest phones.
+ * Keeps the nicknames that may wrap a text on a phone held upright.
  * @param {Array<string|null|undefined>} [nicknames] - The nicknames of the players.
  * @returns {string[]} Those that may be wider than the short one, the longest first: a nickname
  *   that holds another one is then replaced whole.
@@ -106,18 +106,18 @@ const measureButtons = ({ gameElem, longNicknames }) => {
 };
 
 /**
- * Makes the board give up the height that a long nickname takes at the end of a round, on the
- * narrowest phones: its texts wrap there on more lines, above and under the board. Nothing changes
- * with short nicknames, on a wider screen and while the round goes on.
+ * Makes the board give up the height that a long nickname takes at the end of a round, on a phone
+ * held upright: its texts wrap there on more lines, above and under the board. Nothing changes
+ * with short nicknames, on a wider screen, on a phone held sideways and while the round goes on.
  * @param {Array<string|null|undefined>} [nicknames] - The nicknames of the players.
  */
 export const fitBoard = (nicknames) => {
   const gameElem = document.querySelector(ONLINE_SELECTORS.game);
   if (!gameElem) return;
 
-  const isNarrowestPhone = Boolean(globalThis.matchMedia?.(NARROWEST_PHONES_QUERY).matches);
+  const isUprightPhone = Boolean(globalThis.matchMedia?.(UPRIGHT_PHONES_QUERY).matches);
   const longNicknames = getLongNicknames(nicknames);
-  const needsMeasure = isNarrowestPhone && longNicknames.length > 0;
+  const needsMeasure = isUprightPhone && longNicknames.length > 0;
   const givenHeight = needsMeasure
     ? getGivenHeight(measureButtons({ gameElem, longNicknames })) : 0;
 

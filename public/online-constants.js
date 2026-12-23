@@ -145,7 +145,7 @@ export const STORAGE_KEYS = {
 export const NICKNAME_MAX_LENGTH = 20;
 
 /**
- * The short nickname of the mockups: on the narrowest phones, the buttons that it leaves in the
+ * The short nickname of the mockups: on a phone held upright, the buttons that it leaves in the
  * first screen stay there with a longer one.
  */
 export const SHORT_NICKNAME = 'Karim';
@@ -156,8 +156,11 @@ export const SHORT_NICKNAME = 'Karim';
  */
 export const LONG_NICKNAME_MIN_LENGTH = 3;
 
-/** The narrowest phones, such as 320 px: the media query of `style.css` that shrinks the header. */
-export const NARROWEST_PHONES_QUERY = '(max-width: 359px)';
+/**
+ * The phones held upright, where the buttons of the end of a round are under the board. On a wider
+ * screen they are above it or beside it, as on a phone held sideways, and the page scrolls.
+ */
+export const UPRIGHT_PHONES_QUERY = '(max-width: 599px) and (orientation: portrait)';
 
 /** The custom property of the height that the board gives up to the texts around it. */
 export const BOARD_GIVEN_HEIGHT_PROPERTY = '--board-given-height';
