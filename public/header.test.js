@@ -131,6 +131,7 @@ describe.each(SITE_PAGES)('the page $file', ({ file, html }) => {
     expect(document.querySelector('.site-header').firstElementChild).toBe(brandElem);
     expect(brandElem.getAttribute('href')).toBe('/');
     expect(readName(brandElem)).toBe('Puissance 4');
+    expect(brandElem.getAttribute('aria-label')).toBe('Puissance 4, accueil');
     expect(brandElem.querySelectorAll('.brand-logo circle')).toHaveLength(4);
     expect(getItems().map(describeItem)).toEqual(EXPECTED_ITEMS[page]);
   });

@@ -1,7 +1,7 @@
 import {
-  BRAND_NAME, HEADER_CLASS_NAMES, HEADER_CONTROLS, HEADER_ITEMS, HEADER_ITEMS_BY_PAGE,
-  HEADER_PAGES, HEADER_SELECTOR, HOME_PAGE_PATH, LOGO_DISK_RADIUS, LOGO_DISKS, LOGO_VIEW_BOX,
-  PRESENCE_PILL_ID, SVG_NAMESPACE,
+  BRAND_LINK_LABEL, BRAND_NAME, HEADER_CLASS_NAMES, HEADER_CONTROLS, HEADER_ITEMS,
+  HEADER_ITEMS_BY_PAGE, HEADER_PAGES, HEADER_SELECTOR, HOME_PAGE_PATH, LOGO_DISK_RADIUS,
+  LOGO_DISKS, LOGO_VIEW_BOX, PRESENCE_PILL_ID, SVG_NAMESPACE,
 } from './constants.js';
 import { createElem, createIcon } from './dom.js';
 import { startRules } from './rules-dialog.js';
@@ -39,6 +39,7 @@ const buildLogo = () => {
 const buildBrand = () => {
   const brandElem = createElem({ tagName: 'a', className: HEADER_CLASS_NAMES.brand });
   brandElem.href = HOME_PAGE_PATH;
+  brandElem.setAttribute('aria-label', BRAND_LINK_LABEL);
   brandElem.append(
     buildLogo(),
     createElem({ tagName: 'span', className: HEADER_CLASS_NAMES.name, text: BRAND_NAME }),

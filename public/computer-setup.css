@@ -151,10 +151,11 @@ html:has(.setup-dialog[open]) {
     color-mix(in srgb, var(--color-text) var(--alpha-ring), transparent);
 }
 
+/* The hidden radio button has the focus: its whole card shows the outline of every control. */
 .level-card:has(.level-input:focus-visible),
 .segment:has(.segment-input:focus-visible) {
-  outline: 2px solid var(--color-info);
-  outline-offset: 3px;
+  outline: 3px solid var(--color-text);
+  outline-offset: 2px;
 }
 
 .level-check {
