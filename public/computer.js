@@ -464,11 +464,13 @@ const onPageHide = () => {
 
 /**
  * Brings the page up to date when the browser shows it from its cache: the score, which the player
- * may have erased meanwhile on the privacy page, and the move of the computer on its turn.
+ * may have erased meanwhile on the privacy page, and the move of the computer on its turn. A page
+ * whose game has not started, since its request waits or failed, shows neither.
  * @param {PageTransitionEvent} event - The page shown.
  */
 const onPageShow = (event) => {
-  if (!event.persisted) return;
+  const isGameFromCache = event.persisted && currentGame !== undefined;
+  if (!isGameFromCache) return;
 
   showScore();
   if (isComputerTurn(currentGame)) playComputerMove({ game: currentGame, droppedCell: null });

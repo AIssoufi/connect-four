@@ -25,7 +25,7 @@ import { startHeader } from './header.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
 import { createAimSender, createLiveClient, isStateMessage } from './live-client.js';
 import { goTo } from './navigation.js';
-import { showKeptNickname } from './nickname-field.js';
+import { onNicknameInput, showKeptNickname } from './nickname-field.js';
 import {
   createOnlineGame, getLiveUrl, joinOnlineGame, normalizeCode, readOnlineGame,
 } from './online-api.js';
@@ -959,6 +959,8 @@ document.addEventListener('DOMContentLoaded', () => {
   playAreaElem.addEventListener('pointerleave', thenShowAim(onAimPointerLeave));
   panelElem.addEventListener('focusin', thenShowAim(onAimFocusIn));
   panelElem.addEventListener('focusout', thenShowAim(onAimFocusOut));
+  document.querySelector(ONLINE_SELECTORS.nicknameInput)
+    .addEventListener('input', onNicknameInput);
   document.querySelector(ONLINE_SELECTORS.joinForm).addEventListener('submit', onJoinSubmit);
   document.querySelector(ONLINE_SELECTORS.copyLinkButton).addEventListener('click', onCopyLinkClick);
   document.querySelector(ONLINE_SELECTORS.shareButton).addEventListener('click', onShareClick);

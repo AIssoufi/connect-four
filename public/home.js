@@ -1,16 +1,7 @@
 import { startComputerSetup } from './computer-setup.js';
 import { startHeader } from './header.js';
-import { showKeptNickname } from './nickname-field.js';
+import { onNicknameInput, showKeptNickname } from './nickname-field.js';
 import { ONLINE_SELECTORS } from './online-constants.js';
-import { saveNickname } from './seat-store.js';
-
-/**
- * Keeps the nickname as the player types it, for the online game that they create or join next.
- * @param {InputEvent} event - The change of the field.
- */
-const onNicknameInput = (event) => {
-  saveNickname({ nickname: event.target.value });
-};
 
 /**
  * Fills the header, lets « Contre l’ordinateur » open the setup of a game against the computer,

@@ -254,6 +254,14 @@ describe('online routes', () => {
       });
     });
 
+    it('stays out of the caches, so that Back never shows a full game as free', async () => {
+      const { body: host } = await createGame({ nickname: 'Ada' });
+
+      const { headers } = await getSummary(host.code);
+
+      expect(headers.get('Cache-Control')).toBe('no-store');
+    });
+
     it('never gives a seat key', async () => {
       const { body: host } = await createGame({ nickname: 'Ada' });
       const { body: guest } = await joinGame({ code: host.code });

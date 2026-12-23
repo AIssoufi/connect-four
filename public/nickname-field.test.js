@@ -2,8 +2,8 @@
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
-import { showKeptNickname } from './nickname-field.js';
-import { STORAGE_KEYS } from './online-constants.js';
+import { onNicknameInput, showKeptNickname } from './nickname-field.js';
+import { NICKNAME_MAX_LENGTH, STORAGE_KEYS } from './online-constants.js';
 
 /** @returns {HTMLInputElement} The field of the nickname. */
 const getField = () => document.querySelector('#nickname');
@@ -56,5 +56,43 @@ describe('showKeptNickname', () => {
     document.body.innerHTML = '';
 
     expect(() => showKeptNickname()).not.toThrow();
+  });
+});
+
+describe('onNicknameInput', () => {
+  /**
+   * Types a nickname in the field.
+   * @param {string} value - The value of the field after the change.
+   */
+  const typeNickname = (value) => {
+    getField().addEventListener('input', onNicknameInput);
+    getField().value = value;
+    getField().dispatchEvent(new Event('input'));
+  };
+
+  it.each([
+    ['as it is typed', 'Samira', 'Samira'],
+    ['without the spaces around it', '  Samira B ', 'Samira B'],
+    ['cut at its longest', 'a'.repeat(NICKNAME_MAX_LENGTH + 1), 'a'.repeat(NICKNAME_MAX_LENGTH)],
+  ])('keeps the nickname %s, and leaves the field alone', (_case, typed, kept) => {
+    typeNickname(typed);
+
+    expect(localStorage.getItem(STORAGE_KEYS.nickname)).toBe(kept);
+    expect(getField().value).toBe(typed);
+  });
+
+  it.each(['', '   '])('forgets the nickname kept when the field holds « %s »', (value) => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
+
+    typeNickname(value);
+
+    expect(localStorage.getItem(STORAGE_KEYS.nickname)).toBeNull();
+  });
+
+  it('leaves the field usable when the browser blocks the storage', () => {
+    vi.stubGlobal('localStorage', null);
+
+    expect(() => typeNickname('Samira')).not.toThrow();
+    expect(getField().value).toBe('Samira');
   });
 });

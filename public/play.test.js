@@ -1706,6 +1706,16 @@ describe('a page that Back shows again after an erasing on the privacy page', ()
     body: { code: CODE, state: 'playing', players: HOST_ALONE },
   });
 
+  /**
+   * Types a nickname in the field of the invitation.
+   * @param {string} value - The value of the field after the change.
+   */
+  const typeNickname = (value) => {
+    const inputElem = document.querySelector('#nickname');
+    inputElem.value = value;
+    inputElem.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
   it('gives up the seat, and no longer finds the game of two players available', async () => {
     const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
     fetchApi.mockResolvedValueOnce(fullGameResponse);
@@ -1744,6 +1754,38 @@ describe('a page that Back shows again after an erasing on the privacy page', ()
 
     expect(getView()).toBe('join');
     expect(document.querySelector('#nickname').value).toBe('');
+  });
+
+  it('keeps the nickname typed on an invitation when nothing was erased', async () => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
+    fetchApi.mockResolvedValueOnce(waitingGameResponse);
+    await loadPage(`/p/${CODE}`);
+    typeNickname('Samira');
+
+    showPage();
+
+    expect(document.querySelector('#nickname').value).toBe('Samira');
+    expect(localStorage.getItem(STORAGE_KEYS.nickname)).toBe('Samira');
+  });
+
+  it('empties the nickname typed on an invitation and never sent', async () => {
+    fetchApi.mockResolvedValueOnce(waitingGameResponse);
+    await loadPage(`/p/${CODE}`);
+    typeNickname('Samira');
+
+    localStorage.clear();
+    showPage();
+
+    expect(document.querySelector('#nickname').value).toBe('');
+  });
+
+  it('forgets the kept nickname when the player empties the field of an invitation', async () => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
+    fetchApi.mockResolvedValueOnce(waitingGameResponse);
+    await loadPage(`/p/${CODE}`);
+    typeNickname('  ');
+
+    expect(localStorage.getItem(STORAGE_KEYS.nickname)).toBeNull();
   });
 
   it('keeps a seat that the browser still keeps', async () => {

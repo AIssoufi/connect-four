@@ -65,9 +65,9 @@ The page can also be played on a phone, with the keyboard alone and with a scree
 
 Two players can also play from two devices. « À distance » on the home page opens
 `/online/new`, which creates a game and shows its link and its 6 character code, to send to the
-other player. Whoever opens the link sees who invites them, can give a nickname, and takes the
-yellow seat; the host plays red and starts. A third visitor finds the game unavailable, with a way
-to create a game or to type another code.
+other player. Whoever opens the link sees who invites them, can give a nickname, which the device
+keeps as the one of the home page, and takes the yellow seat; the host plays red and starts. A
+third visitor finds the game unavailable, with a way to create a game or to type another code.
 
 « J’ai un code » on the home page opens `/code`, which takes the code in six tiles: in either
 case, without the characters that no code holds (`0`, `O`, `1`, `I`, `L`), typed or pasted from

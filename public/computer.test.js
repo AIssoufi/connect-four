@@ -418,6 +418,27 @@ describe('the end of a game', () => {
     expect(getSentMoves()).toEqual([]);
   });
 
+  it.each([
+    ['was refused', () => Promise.resolve({
+      ok: false, status: 429, json: async () => ({ code: 'too_many_requests', message: 'Wait.' }),
+    })],
+    ['lost the network', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['still waits for its answer', () => new Promise(() => {})],
+  ])('shows no score when Back shows a page whose first game %s', async (_case, answerStart) => {
+    const score = { medium: { you: 2, computer: 1 } };
+    sessionStorage.setItem(COMPUTER_STORAGE_KEYS.score, JSON.stringify(score));
+    fetchGame.mockImplementationOnce(answerStart);
+    await loadPage({ search: '?level=moyen&first=me', game: gameAfter('') });
+    const onError = vi.fn();
+    window.addEventListener('error', onError);
+
+    showPage();
+    window.removeEventListener('error', onError);
+
+    expect(onError).not.toHaveBeenCalled();
+    expect(document.querySelector(COMPUTER_SELECTORS.scorePill).hidden).toBe(true);
+  });
+
   it('offers « Rejouer » once the computer won (T6), and counts the score of the session', async () => {
     await loadPage({ search: '?level=moyen&first=me', game: gameAfter('010101') });
     await playColumn({ columnIndex: 5, game: gameAfter('0101015') });
