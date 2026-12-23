@@ -1,6 +1,7 @@
 # Playing against the computer: technical proposal
 
-A proposal for ticket 9 of [roadmap.md](design/roadmap.md), from screens 21 to 24.
+A proposal for the game against the computer, from [screens 21 to
+24](ai-workflow/design.md#the-number-of-a-screen).
 [#188](https://github.com/AIssoufi/connect-four/issues/188) built it: [decision
 0019](decisions/0019-search-the-computer-moves-in-a-web-worker.md) records the options it
 turned down and the figures, and this page says what was built where it found a better way.
@@ -66,7 +67,7 @@ The Content-Security-Policy needs `worker-src 'self'` for the Web Worker, writte
 - **Timing**: the computer's token drops no sooner than 500 ms after the player's token has
   landed. Without that pause, the computer seems to play before the player saw their own move.
 - **Last move**: the page outlines the computer's last token and says its column in a line under
-  the status, as [README.md](design/README.md#board) describes, until the player plays. The line for
+  the status, as the board of the design system describes, until the player plays. The line for
   screen readers says the column and the row of each move.
 - **Touch**: a first tap anywhere in a column aims at it, and a second one drops the token, as in
   every mode (R2); the line under the board says so.
@@ -90,13 +91,11 @@ The Content-Security-Policy needs `worker-src 'self'` for the Web Worker, writte
 
 ## What this adds to the other documents
 
-The ticket that brings these screens into the repository applies these changes, in its own words
-where the documents moved on since 2026-12-05.
+The ticket that builds these screens applies these changes, in its own words where the documents
+moved on since 2026-12-05.
 
-**`docs/design/README.md`**
+**The design system**
 
-- In the table of files: `computer-player.md`, the technical proposal for playing against the
-  computer.
 - **Board**: a **last move** outline. The token played last by the other side, the computer or
   the online opponent, gets a 2 px dashed outline of `--color-text` at 75 %, offset by 8 % of the
   cell, until the next move (screen 23). The visible status line says where it went:
@@ -130,8 +129,9 @@ order: « À distance », « Contre l’ordinateur », « Sur cet écran ».
 **`docs/online-play.md`**: a row in the table of pages, `/computer`, `public/computer.html`,
 screens 22 to 24.
 
-**`docs/design/roadmap.md`**: a ticket 9, « Play against the computer », priority P1, screens 21
-to 24 and the computer row of 07, with the content of this page.
+**The tickets**: « Play against the computer »
+([#188](https://github.com/AIssoufi/connect-four/issues/188)), priority P1, screens 21 to 24 and
+the computer row of 07, with the content of this page.
 
 **`README.md`**, in its sections as they are:
 

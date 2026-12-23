@@ -1,9 +1,10 @@
 # Online play: technical proposal
 
-A proposal for the tickets of [roadmap.md](design/roadmap.md), from the screens of
-[docs/design/](design/README.md). Each ticket that adopts a part of it records the decision in
-`docs/decisions/`, with the options it turned down, as for every choice of this repository. Where
-a ticket finds a better way, it says so in its decision and updates this page.
+A proposal for the tickets of online play, from [the screens of the
+mockups](ai-workflow/design.md#the-number-of-a-screen). Each ticket that adopts a part of it
+records the decision in `docs/decisions/`, with the options it turned down, as for every choice of
+this repository. Where a ticket finds a better way, it says so in its decision and updates this
+page.
 
 ## What stays
 

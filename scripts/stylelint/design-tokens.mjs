@@ -10,8 +10,8 @@ const {
 export const RULE_NAME = 'connect-four/design-tokens';
 
 /**
- * The properties whose values come from the tokens, as step 10.1 of `docs/design/roadmap.md`
- * lists them, with their longhands, and `opacity` (decision C5).
+ * The properties whose values come from the tokens, as #204 lists them, with their longhands, and
+ * `opacity` (decision C5).
  */
 const CHECKED_PROPERTY_PATTERN = new RegExp([
   '^(color',
@@ -30,8 +30,8 @@ const CHECKED_PROPERTY_PATTERN = new RegExp([
 ].join('|'));
 
 /**
- * The keywords that carry no value of the design: the four of the roadmap, and `auto` and `none`
- * (decision S1). Compared in lower case, as CSS ignores the case of keywords.
+ * The keywords that carry no value of the design: those of #204, and `auto` and `none` (decision
+ * S1). Compared in lower case, as CSS ignores the case of keywords.
  */
 const ALLOWED_KEYWORDS = ['inherit', 'currentcolor', 'transparent', 'auto', 'none'];
 
@@ -141,7 +141,7 @@ export const findWrittenOutParts = ({ value, property }) => {
 
 /**
  * The rule: in the style sheets it checks, a color, a font size, a radius, a spacing, an opacity
- * or a shadow comes from a token, as `docs/design/README.md` asks.
+ * or a shadow comes from a token, as decision 0021 asks.
  * @param {boolean} primary - True to turn the rule on.
  * @returns {import('stylelint').RuleBase} The rule.
  */
