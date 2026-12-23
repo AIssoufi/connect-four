@@ -68,6 +68,7 @@ const HEADER_PAGE_ROUTES = [
   { route: '/p/K7M2QX', page: 'online' },
   { route: '/api/v1/', page: 'api' },
   { route: '/design', page: 'design' },
+  { route: '/privacy', page: 'privacy' },
 ];
 /** Every page of the site, the page of an online game included. */
 const PAGE_ROUTES = ['/', '/local', '/computer', '/code', '/p/K7M2QX', '/design'];
@@ -106,6 +107,9 @@ const SITE_PAGES = [
   },
   {
     name: 'the page of the components', route: '/design', title: 'Puissance 4 · Composants', script: '/design.js',
+  },
+  {
+    name: 'the privacy page', route: '/privacy', title: 'Puissance 4 · Confidentialité', script: '/privacy.js',
   },
 ];
 /** The paths of the page of online games, which the Worker answers with `public/play.html`. */
@@ -441,10 +445,11 @@ describe('the Worker', () => {
   });
 
   it('serves the favicon that each page links to', async () => {
-    const pages = await Promise.all(SITE_PAGES.map(({ route }) => harness.fetch(route)));
-    const iconRoutes = await Promise.all(pages.map(async (page, index) => {
-      const [, iconHref] = (await page.text()).match(SVG_ICON_LINK_PATTERN) ?? [];
-      return new URL(iconHref, `http://localhost${SITE_PAGES[index].route}`).pathname;
+    // Read each body at once: a garbage collection cancels one that waits for the others.
+    const iconRoutes = await Promise.all(SITE_PAGES.map(async ({ route }) => {
+      const response = await harness.fetch(route);
+      const [, iconHref] = (await response.text()).match(SVG_ICON_LINK_PATTERN) ?? [];
+      return new URL(iconHref, `http://localhost${route}`).pathname;
     }));
     const favicon = await harness.fetch(GAME_ICON_ROUTE);
 
@@ -525,16 +530,17 @@ describe('the Worker', () => {
   });
 
   it('serves the page of online games at /online/new and /p/{code}, with the headers of the files', async () => {
-    const responses = await Promise.all(PLAY_PAGE_ROUTES.map((route) => harness.fetch(route)));
-    const pages = await Promise.all(responses.map((response) => response.text()));
+    // Each body is read at once too, for the same reason as those of the favicon test above.
+    const answers = await Promise.all(PLAY_PAGE_ROUTES.map(async (route) => {
+      const response = await harness.fetch(route);
+      return { response, page: await response.text() };
+    }));
 
-    responses.forEach((response) => {
+    answers.forEach(({ response, page }) => {
       expect(response.status).toBe(OK_STATUS);
       expect(response.headers.get('Content-Type')).toBe('text/html; charset=utf-8');
       expect(SECURITY_HEADER_NAMES.map((name) => response.headers.get(name)))
         .toEqual([...SHARED_HEADERS, REFERRER_POLICY, SITE_ONLY_POLICY]);
-    });
-    pages.forEach((page) => {
       expect(page).toContain('<script type="module" src="/play.js"></script>');
     });
   });

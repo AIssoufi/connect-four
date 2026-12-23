@@ -51,6 +51,12 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   ([decision 0022](../decisions/0022-build-the-header-of-every-page-from-one-module.md)).
   The page not found loads `public/not-found.js`, which also draws its board, and the API docs
   `public/api-docs.js`; `public/api-docs.css` gives Swagger UI the colors of the game.
+- Every page ends with the same footer, written in its HTML so that it shows without scripts:
+  « Confidentialité », which opens `/privacy`
+  ([decision 0028](../decisions/0028-write-the-footer-in-each-page-and-check-it-with-a-test.md)).
+  `public/privacy.html` holds the whole text of that page, `public/privacy.js` only fills its
+  header, and `public/legal.css` lays out a page of text. What it says comes from
+  [Data kept](../data-kept.md).
 - `/design`, outside the navigation and with `noindex`, shows each component in its states, for
   the owner and the visual test ([#209](https://github.com/AIssoufi/connect-four/issues/209)).
   `public/design.js` reads the pages of the site and draws each state of the table of

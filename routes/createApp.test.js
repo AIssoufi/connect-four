@@ -140,7 +140,9 @@ describe('createApp', () => {
     expect(page).toContain('<p class="eyebrow">Erreur 404</p>');
     expect(page).toContain('<h1 class="not-found-title">Page introuvable</h1>');
     expect(page).toContain('<a class="button button-primary not-found-button" href="/">Retour à l’accueil</a>');
-    expect(page.match(/<a /g)).toHaveLength(1);
+    const [mainPart, footerPart] = page.split('</main>');
+    expect(mainPart.match(/<a /g)).toHaveLength(1);
+    expect(footerPart).toContain('<a class="site-footer-link" href="/privacy">Confidentialité</a>');
     expect(page).toContain('href="/style.css"');
     expect(page).toContain('href="/favicon.svg"');
     expect(page).toContain('<script type="module" src="/not-found.js"></script>');

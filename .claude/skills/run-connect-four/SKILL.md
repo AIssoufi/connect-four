@@ -49,6 +49,7 @@ the site or of the Worker is served without a new start.
 | `/online/new` | A new online game, whose address becomes `/p/{code}` |
 | `/code` | The field that takes the code of an online game |
 | `/design` | Every component in each of its states |
+| `/privacy` | What the site keeps, linked from the bottom of every page |
 | `/api/v1/` | The docs of the API |
 
 ## 3. Play a move

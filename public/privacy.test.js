@@ -1,0 +1,129 @@
+// @vitest-environment jsdom
+import {
+  afterEach, describe, expect, it, vi,
+} from 'vitest';
+import { GAME_TTL_MS } from '../worker/constants.js';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** How long the server keeps a game, in days, as the texts say it. */
+const GAME_TTL_DAYS = GAME_TTL_MS / DAY_MS;
+
+/** The pages of the site, by their path from this folder, such as `./index.html`. */
+const PUBLIC_PAGES = import.meta.glob('./**/*.html', { query: '?raw', import: 'default', eager: true });
+
+/** The only page that loads files from another company. */
+const API_DOCS_FILE = './api/v1/index.html';
+
+/** The elements that load a file as the page opens, unlike a link that the player follows. */
+const LOADED_FILE_SELECTOR = 'script[src], link[rel="stylesheet"], link[rel="preload"], link[rel="icon"], img[src]';
+
+const privacyHtml = PUBLIC_PAGES['./privacy.html'];
+
+/**
+ * @param {string} html - A page.
+ * @returns {Document} The page, parsed without running its scripts.
+ */
+const parsePage = (html) => new DOMParser().parseFromString(html, 'text/html');
+
+/**
+ * @param {string} html - A page.
+ * @returns {string} The text of its content, every run of spaces read as one plain space.
+ */
+const readText = (html) => [...parsePage(html).querySelectorAll('main')]
+  .map((mainElem) => mainElem.textContent.replace(/\s+/g, ' ').trim())
+  .join(' ');
+
+/**
+ * @param {string} html - A page.
+ * @returns {string[]} The hosts of the other sites whose files the page loads.
+ */
+const findOtherHosts = (html) => [...parsePage(html).querySelectorAll(LOADED_FILE_SELECTOR)]
+  .map((elem) => elem.getAttribute('src') ?? elem.getAttribute('href'))
+  .filter((url) => /^(https?:)?\/\//.test(url))
+  .map((url) => new URL(url, 'https://site.test').host);
+
+const privacyText = readText(privacyHtml);
+
+afterEach(() => {
+  vi.resetModules();
+  document.body.innerHTML = '';
+});
+
+describe('the text of the privacy page', () => {
+  it('is whole in the HTML, with nothing hidden and no warning about JavaScript', () => {
+    const page = parsePage(privacyHtml);
+
+    expect([...page.querySelectorAll('h1, h2, h3')].map((elem) => `${elem.tagName} ${elem.textContent}`))
+      .toEqual([
+        'H1 Confidentialité',
+        'H2 Ce que garde le serveur',
+        'H3 Une partie en ligne',
+        'H3 Une partie sur le même écran ou contre l’ordinateur',
+        'H2 Ce que garde ton navigateur',
+        'H2 Ton adresse IP',
+        'H2 L’hébergeur',
+        'H2 La documentation de l’API',
+        'H2 Responsable et contact',
+      ]);
+    expect(page.querySelectorAll('noscript, [hidden], main [aria-hidden]')).toHaveLength(0);
+  });
+
+  it('gives a game the days that the server keeps it, as the screens of an online game do', () => {
+    const playText = readText(PUBLIC_PAGES['./play.html']);
+
+    expect(privacyText).toContain(`supprimée ${GAME_TTL_DAYS} jours après la dernière action :`);
+    expect(privacyText).toContain(`supprimée ${GAME_TTL_DAYS} jours après son début ou son dernier coup.`);
+    expect(playText).toContain(`Le lien reste valable ${GAME_TTL_DAYS} jours après la dernière action.`);
+    expect(playText).toContain(`ou le lien a expiré après ${GAME_TTL_DAYS} jours sans action.`);
+  });
+
+  it('lists the actions that move the deletion of an online game, as decided on #294', () => {
+    expect(privacyText).toContain(
+      'la créer, la rejoindre, jouer, proposer une revanche, y répondre ou l’annuler, quitter la partie avant la fin d’une manche. La regarder ne compte pas.',
+    );
+  });
+
+  it('says what the logs of the host may keep after a failure, as the owner decided on #292', () => {
+    expect(privacyText).toContain(
+      'En cas de panne, l’adresse de la partie peut rester jusqu’à 7 jours dans les journaux de l’hébergeur, sans adresse IP.',
+    );
+  });
+
+  it('gives the address of the person responsible as a link that opens a message', () => {
+    const linkElems = [...parsePage(privacyHtml).querySelectorAll('main a')];
+
+    expect(privacyText).toContain('Le responsable du traitement est Issoufi Adam.');
+    expect(linkElems.map((elem) => [elem.textContent, elem.getAttribute('href')]))
+      .toEqual([['contact@issoufi.fr', 'mailto:contact@issoufi.fr']]);
+  });
+
+  it.each([
+    ['a button', /<button/],
+    ['a text left to write', /\[|\]|provisoire/i],
+    ['the erasing of the browser', /effacer (ce que garde|de ce navigateur)|un seul geste/i],
+    ['the legal notice', /mentions légales/i],
+  ])('announces nothing that the site does not have: %s', (_case, pattern) => {
+    expect(parsePage(privacyHtml).body.innerHTML).not.toMatch(pattern);
+  });
+
+  it('is right that the API docs alone load files from another company, jsDelivr', () => {
+    const otherHosts = Object.entries(PUBLIC_PAGES)
+      .flatMap(([file, html]) => findOtherHosts(html).map((host) => `${file} ${host}`));
+
+    expect([...new Set(otherHosts)]).toEqual([`${API_DOCS_FILE} cdn.jsdelivr.net`]);
+  });
+});
+
+describe('the script of the privacy page', () => {
+  it('fills the header and leaves the text as it is', async () => {
+    document.body.innerHTML = parsePage(privacyHtml).body.innerHTML;
+    const textBefore = document.querySelector('main').innerHTML;
+
+    await import('./privacy.js');
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+
+    expect(document.querySelector('.site-header .brand')).not.toBeNull();
+    expect(document.querySelector('main').innerHTML).toBe(textBefore);
+  });
+});

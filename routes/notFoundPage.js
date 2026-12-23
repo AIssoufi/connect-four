@@ -33,6 +33,11 @@ const NOT_FOUND_PAGE = `<!DOCTYPE html>
     </div>
     <div class="not-found-visual" aria-hidden="true"></div>
   </main>
+  <footer class="site-footer">
+    <nav class="site-footer-links" aria-label="Informations légales">
+      <a class="site-footer-link" href="/privacy">Confidentialité</a>
+    </nav>
+  </footer>
 </body>
 
 </html>

@@ -48,6 +48,8 @@
 
 Three illustrated steps, from « Règles » in the header of every page, and nothing that opens by itself.
 
+« Confidentialité », at the bottom of every page, says what the site keeps, where and for how long: no account, no cookie, and games deleted after 7 days without a move or another action.
+
 ## Accessibility
 
 - **Keyboard**: the arrow keys choose a column from anywhere on the page, Enter plays.

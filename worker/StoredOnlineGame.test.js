@@ -130,6 +130,28 @@ describe('StoredOnlineGame', () => {
       expect(scheduleDeletion).toHaveBeenCalledOnce();
     });
 
+    it('saves no game when the creation cannot schedule its deletion', async () => {
+      const scheduleError = new Error('Alarm not set');
+      scheduleDeletion.mockRejectedValueOnce(scheduleError);
+      const game = createGame();
+
+      await expect(game.create({ code: CODE, nickname: 'Ada' })).rejects.toThrow(scheduleError);
+      expect(storage.get(ONLINE_GAME_STORAGE_KEY)).toBeUndefined();
+      expect(game.isCreated()).toBe(false);
+    });
+
+    it('keeps the game that another creation saved while this one scheduled its deletion', async () => {
+      const game = createGame();
+      let rival;
+      scheduleDeletion.mockImplementationOnce(async () => {
+        rival = await game.create({ code: CODE, nickname: 'Eve' });
+      });
+
+      expect(await game.create({ code: CODE, nickname: 'Ada' })).toBeNull();
+      expect(await game.findSeat(rival.seatKey)).toBe('red');
+      expect(game.getPlayers().red.nickname).toBe('Eve');
+    });
+
     it('creates a single game when two creations come together', async () => {
       const game = createGame();
 
@@ -475,11 +497,13 @@ describe('StoredOnlineGame', () => {
     it.each([
       ['declines', 'yellow', 'decline', 'declined'],
       ['cancels', 'red', 'cancel', 'cancelled'],
-    ])('drops the offer that a seat %s', async (_case, seat, action, status) => {
+    ])('drops the offer that a seat %s, and moves the deletion to 7 days later', async (_case, seat, action, status) => {
       const { game } = await createWonGame();
       await game.rematch({ seat: 'red', action: 'offer' });
+      currentTimeMs += ONE_HOUR_MS;
 
       expect(await game.rematch({ seat, action })).toEqual({ status });
+      expect(scheduleDeletion).toHaveBeenLastCalledWith(currentTimeMs + GAME_TTL_MS);
       expect(game.getRematch()).toEqual({ offeredBy: null });
       expect(game.getRound()).toBe(1);
       expect(game.getGame()).toMatchObject({ state: 'won', winner: 'red' });
