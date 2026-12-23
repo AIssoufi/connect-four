@@ -78,6 +78,12 @@ describe('the text of the privacy page', () => {
     expect(playText).toContain(`ou le lien a expiré après ${GAME_TTL_DAYS} jours sans action.`);
   });
 
+  it('lists the actions that move the deletion of an online game, as decided on #294', () => {
+    expect(privacyText).toContain(
+      'la créer, la rejoindre, jouer, proposer une revanche, y répondre ou l’annuler, quitter la partie avant la fin d’une manche. La regarder ne compte pas.',
+    );
+  });
+
   it('says what the logs of the host may keep after a failure, as the owner decided on #292', () => {
     expect(privacyText).toContain(
       'En cas de panne, l’adresse de la partie peut rester jusqu’à 7 jours dans les journaux de l’hébergeur, sans adresse IP.',

@@ -497,11 +497,13 @@ describe('StoredOnlineGame', () => {
     it.each([
       ['declines', 'yellow', 'decline', 'declined'],
       ['cancels', 'red', 'cancel', 'cancelled'],
-    ])('drops the offer that a seat %s', async (_case, seat, action, status) => {
+    ])('drops the offer that a seat %s, and moves the deletion to 7 days later', async (_case, seat, action, status) => {
       const { game } = await createWonGame();
       await game.rematch({ seat: 'red', action: 'offer' });
+      currentTimeMs += ONE_HOUR_MS;
 
       expect(await game.rematch({ seat, action })).toEqual({ status });
+      expect(scheduleDeletion).toHaveBeenLastCalledWith(currentTimeMs + GAME_TTL_MS);
       expect(game.getRematch()).toEqual({ offeredBy: null });
       expect(game.getRound()).toBe(1);
       expect(game.getGame()).toMatchObject({ state: 'won', winner: 'red' });
