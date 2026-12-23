@@ -74,7 +74,8 @@ const getOtherSeat = (seat) => (seat === PLAYER_IDS.RED ? PLAYER_IDS.YELLOW : PL
  *
  * A Durable Object may deliver another event while a method waits, such as while it hashes a
  * key. So each method that changes the game checks it after its last wait, then saves the change
- * at once, before it schedules the deletion: two joins can never take the same seat.
+ * at once, before it schedules the deletion: two joins can never take the same seat. `create()`
+ * alone schedules first, so that a game whose deletion cannot be scheduled is never saved.
  */
 class StoredOnlineGame {
   /**
@@ -137,6 +138,12 @@ class StoredOnlineGame {
       return null;
     }
 
+    await this.postponeDeletion();
+    // Another creation may have saved its game during the wait.
+    if (this.isCreated()) {
+      return null;
+    }
+
     this.save({
       code,
       seats: { [HOST_SEAT]: { keyHash, nickname }, [GUEST_SEAT]: null },
@@ -147,7 +154,6 @@ class StoredOnlineGame {
       quitBy: null,
     });
     this.engine = new Engine();
-    await this.postponeDeletion();
 
     return { seat: HOST_SEAT, seatKey };
   }

@@ -130,6 +130,28 @@ describe('StoredOnlineGame', () => {
       expect(scheduleDeletion).toHaveBeenCalledOnce();
     });
 
+    it('saves no game when the creation cannot schedule its deletion', async () => {
+      const scheduleError = new Error('Alarm not set');
+      scheduleDeletion.mockRejectedValueOnce(scheduleError);
+      const game = createGame();
+
+      await expect(game.create({ code: CODE, nickname: 'Ada' })).rejects.toThrow(scheduleError);
+      expect(storage.get(ONLINE_GAME_STORAGE_KEY)).toBeUndefined();
+      expect(game.isCreated()).toBe(false);
+    });
+
+    it('keeps the game that another creation saved while this one scheduled its deletion', async () => {
+      const game = createGame();
+      let rival;
+      scheduleDeletion.mockImplementationOnce(async () => {
+        rival = await game.create({ code: CODE, nickname: 'Eve' });
+      });
+
+      expect(await game.create({ code: CODE, nickname: 'Ada' })).toBeNull();
+      expect(await game.findSeat(rival.seatKey)).toBe('red');
+      expect(game.getPlayers().red.nickname).toBe('Eve');
+    });
+
     it('creates a single game when two creations come together', async () => {
       const game = createGame();
 
