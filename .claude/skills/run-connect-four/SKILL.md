@@ -10,7 +10,9 @@ shell of an agent forgets it between two calls. Logs go in `.wrangler/`, which G
 
 ## 1. Before the first start
 
-- Node.js 26 (`.nvmrc`), the version of the CI.
+- Node.js 26 (`.nvmrc`), the version of the CI and the only one supported. Where only Node.js 22 is
+  installed, as on the server of the sessions, go on with it: the site, the lint and the tests that
+  were tried work on it too, and the CI has the last word.
 - pnpm: any version switches by itself to the one of `packageManager` in `package.json`. Without
   pnpm: `npm install --global "$(node -p 'require("./package.json").packageManager')"`.
 
@@ -23,8 +25,9 @@ It also sets up the Git hooks. The site needs no build, no variable, no secret a
 ## 2. Start
 
 Several worktrees run at once on one machine, so take a port of your own. In a Worktrunk worktree,
-`wt step eval '{{ branch | hash_port }}'` prints the port of the branch. Elsewhere, take 8787, or
-any free port: `lsof -i "tcp:$PORT" -sTCP:LISTEN` prints nothing. Leave 8799 to the visual test.
+`wt step eval '{{ branch | hash_port }}'` prints the port of its branch, and fails without a branch.
+Elsewhere, take 8787, or any port for which `lsof -i "tcp:$PORT" -sTCP:LISTEN` prints nothing.
+Leave 8799 to the visual test.
 
 Start in the background and wait. The site is ready when this prints
 `Ready on http://localhost:<port>`, after about 5 seconds:
@@ -61,21 +64,23 @@ curl -s -X POST "http://localhost:$PORT/game/$id/play" -H 'Content-Type: applica
 ```
 
 In a headless browser, with `playwright-cli`. It writes its files in the current folder, so run it
-from a temporary one, and give the session a name of your own, such as the ticket. The first
-command plays in column 4 and prints `Rouge a joué en colonne 4.`:
+from a temporary one, and give the session a name of your own, such as the ticket. This prints that
+folder, then `Rouge a joué en colonne 4.`, and leaves `move.png` in the folder:
 
 ```sh
 PORT=8787
-cd "$(mktemp -d)"
-playwright-cli -s=my-ticket open --browser=chromium "http://localhost:$PORT/local"
-playwright-cli -s=my-ticket run-code "async page => {
-  await page.getByRole('button', { name: /colonne 4/i }).first().click();
-  const played = page.getByText('Rouge a joué en colonne 4.');
-  await played.waitFor();
-  return played.innerText();
-}"
-playwright-cli -s=my-ticket screenshot --filename=move.png
-playwright-cli -s=my-ticket close
+(    # a subshell: the next block still runs from the repository
+  cd "$(mktemp -d)" && pwd
+  playwright-cli -s=my-ticket open --browser=chromium "http://localhost:$PORT/local"
+  playwright-cli -s=my-ticket run-code "async page => {
+    await page.getByRole('button', { name: /colonne 4/i }).first().click();
+    const played = page.getByText('Rouge a joué en colonne 4.');
+    await played.waitFor();
+    return played.innerText();
+  }"
+  playwright-cli -s=my-ticket screenshot --filename=move.png
+  playwright-cli -s=my-ticket close
+)
 ```
 
 - **An online game** needs two sessions, each with its own `-s=<name>`: the first opens
@@ -95,9 +100,10 @@ pnpm vitest related --run <changed files>       # the tests that import these fi
 pnpm vitest run app/engine.test.js              # one test file alone; add -t '<name>' for one test
 ```
 
-Leave `package.json` and `vitest.config.mjs` out of `related`: every test relates to them. There is
-no typecheck and no formatter. `scripts/live-check.sh "http://localhost:$PORT"` checks each page,
-each file and a first move on the site that you started.
+The three lints print no problem and exit 0 when all is well. Leave `package.json` and
+`vitest.config.mjs` out of `related`: every test relates to them. There is no typecheck and no
+formatter. `scripts/live-check.sh "http://localhost:$PORT"` checks each page, each file and a first
+move on the site that you started.
 
 What the CI runs on a pull request:
 
@@ -116,14 +122,16 @@ On the server of the sessions, a whole `pnpm lint` or `pnpm test` goes through
 
 ## 5. Stop
 
-This stops the site of this worktree and its children, and no other:
+This stops the site of this worktree and its children, and no other, then prints `stopped`:
 
 ```sh
 kill $(pgrep -f "$PWD/node_modules/.*wrangler.* dev")
+for i in $(seq 10); do sleep 1; pgrep -f "$PWD/node_modules/" || { echo stopped; break; }; done
 ```
 
-`ps -eo pid,command | grep -F "$PWD/node_modules" | grep -v grep` then prints nothing. Close the
-browser sessions that you opened too: `playwright-cli -s=<name> close`.
+It prints the PIDs that still end, one second after the other. If some stay, see what they are with
+`ps -eo pid,command | grep -F "$PWD/node_modules"`. Close the browser sessions that you opened too:
+`playwright-cli -s=<name> close`.
 
 ## 6. Known failures
 
@@ -131,6 +139,7 @@ browser sessions that you opened too: `playwright-cli -s=<name> close`.
 | --- | --- | --- |
 | `Address already in use` | Another server holds the `--port` that you gave | Take another port. If the server is yours, stop it (section 5) |
 | `Ready on` with another port than 8787 | Without `--port`, `wrangler dev` takes the next free port | Use the port of that line, or give `--port` |
+| `Command failed with exit code 143` at the end of `dev.log` | The stop itself | Nothing |
 | Processes stay after a `kill` of the PID that listens on the port | That PID is `workerd`, a child: `wrangler` lives on | Stop `wrangler` (section 5) |
 | `429` and `too_many_starts` | A network starts, creates or joins 20 games a minute, locally too | Wait one minute, and start no game in a loop |
 | `Chromium distribution 'chrome' is not found` | `playwright-cli` looks for Google Chrome by default | `open --browser=chromium` |
