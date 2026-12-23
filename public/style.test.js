@@ -98,6 +98,52 @@ describe('the height that the board gives up in style.css', () => {
   });
 });
 
+describe('the short dialogs', () => {
+  /** The condition of the bottom sheets of a phone. */
+  const PHONE_CONDITION = '(max-width: 599px)';
+
+  /**
+   * Finds the rules of a selector.
+   * @param {object} params
+   * @param {CSSRule[]} params.rules - The rules to look in.
+   * @param {string} params.selector - The selector, such as `.dialog-title`.
+   * @returns {CSSStyleRule[]} The rules that have this selector alone.
+   */
+  const findRules = ({ rules, selector }) => rules
+    .filter(({ selectorText }) => selectorText === selector);
+
+  it('keep their icon round when they are higher than the screen (#327)', () => {
+    const [{ style }] = findRules({ rules: sheetRules, selector: '.dialog-icon' });
+
+    expect(style.flexShrink).toBe('0');
+    expect(style.width).toBe('64px');
+    expect(style.height).toBe('64px');
+  });
+
+  it('keep the lines of their title close, and those of their text apart (#327)', () => {
+    const [title] = findRules({ rules: sheetRules, selector: '.dialog-title' });
+    const [text] = findRules({ rules: sheetRules, selector: '.dialog-text' });
+
+    expect(title.style.lineHeight).toBe('1.15');
+    expect(text.style.lineHeight).toBe('1.55');
+  });
+
+  it('give the smaller title of a bottom sheet a little more room (#327)', () => {
+    const phoneRules = sheetRules
+      .filter(({ media }) => media?.mediaText === PHONE_CONDITION)
+      .flatMap(({ cssRules }) => Array.from(cssRules));
+    const [title] = findRules({ rules: phoneRules, selector: '.confirm-dialog .dialog-title' });
+
+    expect(title.style.lineHeight).toBe('1.2');
+  });
+
+  it('take no other line height on the page « Confidentialité » (#327)', () => {
+    const legalCss = readFileSync(new URL('./legal.css', import.meta.url), 'utf8');
+
+    expect(legalCss).not.toMatch(/\.dialog-(title|text)/);
+  });
+});
+
 describe('the action of the header in style.css', () => {
   it.each(['playing', 'won', 'draw'])('stays while the state of the game is %s (M2)', (state) => {
     const { window } = new JSDOM(

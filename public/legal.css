@@ -102,10 +102,6 @@
   border-radius: var(--radius-lg);
 }
 
-.forget-dialog .dialog-title {
-  line-height: 1.2;
-}
-
 .forget-dialog .dialog-button {
   min-height: 52px;
   border-radius: var(--radius-lg);
@@ -141,14 +137,6 @@
 
   .forget-dialog {
     max-width: 440px;
-  }
-
-  .forget-dialog .dialog-title {
-    line-height: 1.15;
-  }
-
-  .forget-dialog .dialog-text {
-    line-height: 1.5;
   }
 
   .forget-dialog .dialog-button {

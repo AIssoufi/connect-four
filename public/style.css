@@ -610,7 +610,9 @@ p {
   backdrop-filter: blur(6px);
 }
 
+/* The icon stays round in a dialog higher than the screen, which scrolls. */
 .dialog-icon {
+  flex-shrink: 0;
   width: 64px;
   height: 64px;
   border-radius: 50%;
@@ -631,6 +633,7 @@ p {
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 700;
+  line-height: 1.15;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
@@ -714,6 +717,7 @@ p {
   /* The title of a bottom sheet takes the size of a card title (M11). */
   .confirm-dialog .dialog-title {
     font-size: var(--text-xl);
+    line-height: 1.2;
   }
 
   .confirm-dialog .sheet-handle {
