@@ -10,8 +10,8 @@ failures.
 
 The site needs [pnpm](https://pnpm.io/installation): any installed version switches by itself to the
 one that the `packageManager` field of `package.json` pins. pnpm runs no install script of a
-dependency. The `overrides` of `pnpm-workspace.yaml` force the security fixes that a dependency
-does not take yet: each one says when to remove it.
+dependency. When a dependency does not take a security fix yet, an entry of `overrides` in
+`pnpm-workspace.yaml` forces it, and says when to remove it.
 
 `pnpm dev` runs the Worker, its files and its Durable Objects with `wrangler dev`, at
 <http://localhost:8787> by default, and keeps the games in `.wrangler/`.

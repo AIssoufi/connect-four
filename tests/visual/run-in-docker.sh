@@ -8,7 +8,7 @@ set -eu
 
 # The image of the CI, whose version is that of @playwright/test: tests/visual/image.test.js
 # checks both.
-IMAGE='mcr.microsoft.com/playwright:v1.65.2-noble'
+IMAGE='mcr.microsoft.com/playwright:v1.66.0-noble'
 
 cd "$(dirname "$0")/../.."
 
