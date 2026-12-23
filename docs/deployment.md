@@ -43,3 +43,30 @@ of the production versions, which run with the production games and limit, like 
 `pnpm run deploy`, and `pnpm exec wrangler preview delete --name <branch>` deletes a Preview.
 Past the limit of the plan (100 Previews on the Free plan), Cloudflare deletes the Preview
 deployed to least recently.
+
+## Logs
+
+[Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) keeps
+the entries of the Worker for 7 days at most. `wrangler.jsonc` sets `invocation_logs: false`, for
+production and for the Previews, so a request that works leaves no entry.
+
+An unexpected error (an answer 500) leaves one, which `ErrorLog` writes
+([decision 0026](decisions/0026-log-the-errors-without-the-request.md)). Read on a Preview, it
+holds:
+
+- the name, the message and the stack of the error, in `source`;
+- the name of the Worker and of its version, `ErrorLog` and its method `write`, in `$workers`;
+- the time, the level, the account and random ids, in `$metadata`.
+
+It holds no address, no header, no IP address and no location. Two kinds of failure are written
+by the host itself, without `ErrorLog`:
+
+- when the host stops the Worker, such as past its CPU limit, its entry holds the address of the
+  request, so the code of an online game, but no header and no IP address
+  ([#292](https://github.com/AIssoufi/connect-four/issues/292));
+- when an event of a Durable Object fails (a message of a live socket, an alarm), its entry holds
+  the id of the object: the id of a local game, but not the code of an online one.
+
+To read the logs, open the Worker in the Cloudflare dashboard, then Observability. After a change
+that touches them, provoke an error on a Preview and read its entry: the local runtime does not
+add the request to the entries.

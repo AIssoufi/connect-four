@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  describe, it, expect, beforeAll, afterAll,
+  describe, it, expect, beforeAll, afterAll, vi,
 } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { createTestHarness } from 'wrangler';
@@ -9,7 +9,7 @@ import Engine from './app/engine';
 import { DRAW_MOVES, RED_WINS_MOVES, readMoves } from './app/testMoves';
 import {
   OK_STATUS, CREATED_STATUS, BAD_REQUEST_STATUS, NOT_FOUND_STATUS, TOO_MANY_REQUESTS_STATUS,
-  UPGRADE_REQUIRED_STATUS,
+  UPGRADE_REQUIRED_STATUS, SERVER_ERROR_STATUS,
 } from './routes/constants';
 import { GAME_ID_LENGTH, GAME_ID_PATTERN } from './worker/constants';
 
@@ -881,6 +881,24 @@ describe('the Worker', () => {
         status: NOT_FOUND_STATUS,
         body: ONLINE_GAME_NOT_FOUND,
       });
+    });
+
+    it('logs the message and the stack of an unexpected error, without the code of the game', async () => {
+      const code = 'K7M2QX';
+      const env = await harness.getWorker().getEnv();
+      // JSON cannot hold a BigInt, so the route that describes this game fails.
+      await env.ONLINE_GAMES.get(env.ONLINE_GAMES.idFromName(code)).create({ code, nickname: 1n });
+      harness.clearLogs();
+
+      const answer = await call({ route: `/online/${code}` });
+
+      expect(answer).toEqual({ status: SERVER_ERROR_STATUS, body: { message: 'Server error.' } });
+      await vi.waitFor(() => expect(harness.getLogs()).not.toEqual([]));
+      const logs = JSON.stringify(harness.getLogs());
+      expect(logs).toContain('TypeError');
+      expect(logs).toContain('BigInt');
+      expect(logs).toContain('stack');
+      expect(logs).not.toContain(code);
     });
 
     it('answers 404 to an upgrade for a code that no game has, and 426 to a GET without one', async () => {

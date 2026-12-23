@@ -32,6 +32,15 @@ const {
 const NOT_FOUND_PAGE = require('./notFoundPage');
 
 /**
+ * Writes an unexpected error to the console, for an app that runs outside the Worker.
+ * @param {unknown} error - The error.
+ */
+const logToConsole = (error) => {
+  // eslint-disable-next-line no-console
+  console.error(error);
+};
+
+/**
  * Builds the Express app of the API: the `/game` routes, the `/online` routes, a 404 for any other
  * path (an HTML page when `Accept` prefers it, as a browser does, JSON otherwise), and an error
  * handler that answers JSON without the stack trace. Every answer sends
@@ -44,9 +53,14 @@ const NOT_FOUND_PAGE = require('./notFoundPage');
  *   online games to serve. Without them, `/online` is not served.
  * @param {object} [params.startLimiter] - The Rate Limiting binding that limits the games each
  *   visitor starts or joins. Without it, nothing is limited.
+ * @param {(error: unknown) => void} [params.reportError] - Sends an unexpected error to the logs.
+ *   The Worker passes one that leaves the request out of them, see `createErrorReporter()`. The
+ *   console by default.
  * @returns {express.Express} The app, ready to listen.
  */
-const createApp = ({ games, onlineGames, startLimiter }) => {
+const createApp = ({
+  games, onlineGames, startLimiter, reportError = logToConsole,
+}) => {
   const app = express();
   app.disable('x-powered-by');
 
@@ -82,10 +96,14 @@ const createApp = ({ games, onlineGames, startLimiter }) => {
     });
   });
 
+  // Express tells an error handler from the others by its four parameters.
+  // eslint-disable-next-line no-unused-vars
   app.use((error, req, res, next) => {
-    // A response already sent cannot change: the default handler of Express ends it.
+    // A response already sent cannot change, so it is cut short. The default handler of Express
+    // would do the same, but it also writes the error to the console, with the request.
     if (res.headersSent) {
-      next(error);
+      reportError(error);
+      res.destroy();
       return;
     }
 
@@ -94,8 +112,7 @@ const createApp = ({ games, onlineGames, startLimiter }) => {
       return;
     }
 
-    // eslint-disable-next-line no-console
-    console.error(error);
+    reportError(error);
     res.status(SERVER_ERROR_STATUS).json({ message: SERVER_ERROR_MESSAGE });
   });
 
