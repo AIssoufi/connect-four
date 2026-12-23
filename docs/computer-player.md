@@ -61,7 +61,9 @@ The Content-Security-Policy needs `worker-src 'self'` for the Web Worker, writte
 
 - **Page**: `public/computer.html` at `/computer?level=moyen&first=me`, with `first` one of
   `me`, `computer` or `random`. The setup of screen 21 opens this address; a reload keeps the
-  settings and starts a new game.
+  settings and starts a new game. The page adds `#game=<id>&you=red` to it, the game and the color
+  of the player, which the Back and Forward buttons find again
+  ([decision 0029](decisions/0029-keep-the-game-of-a-page-in-its-address.md)).
 - **Who starts**: « Moi », « L'ordinateur » or « Au hasard ». The one who starts plays red, as in
   every game. « Rejouer » keeps the same choice; « Au hasard » draws again.
 - **Timing**: the computer's token drops no sooner than 500 ms after the player's token has

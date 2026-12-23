@@ -87,6 +87,10 @@ export const shouldReadStatusAfterMove = (result) => {
 /**
  * Sends a request to the API and reads the game status it returns. A request that gets no
  * answer within `timeoutMs`, or whose signal aborts, ends as a connection error.
+ *
+ * The answer always comes from the server, never from the HTTP cache: on a page that Back loads
+ * again, a browser takes the answer that it kept, however old, so the game would show an earlier
+ * turn.
  * @param {object} params
  * @param {string} params.route - The path of the request, such as `/game`.
  * @param {RequestInit} [params.init] - The method, the headers and the body.
@@ -112,7 +116,7 @@ export const requestGame = async ({
 
   let response;
   try {
-    response = await fetchGame(route, { ...init, signal: controller.signal });
+    response = await fetchGame(route, { cache: 'no-store', ...init, signal: controller.signal });
   } catch {
     return { error: CONNECTION_ERROR_MESSAGE, isConnectionError: true };
   } finally {

@@ -64,9 +64,6 @@ export const COMPUTER_STORAGE_KEYS = {
   score: 'connect-four:computer-score',
 };
 
-/** What the browser calls a page opened by a link or its address, not by Back or a reload. */
-export const NEW_VISIT_TYPE = 'navigate';
-
 /** The two sides of a game against the computer, which the score counts. */
 export const COMPUTER_SIDES = {
   you: 'you',

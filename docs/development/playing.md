@@ -23,7 +23,10 @@ move cannot be played, such as a full column, whose circle is grayed out, or a g
 over, and offers the next step: a new game, or sending the request again when the server could
 not be reached. Each visitor plays their own game: the Nouvelle partie button, the Rejouer
 button once the game is over, or reloading the page, starts a new one, even while a move waits
-for its answer.
+for its answer. A player who opens another page of the site during a game finds it again with the
+Back button, or Forward, with its board and its turn: the address of the page keeps its id, as
+`/local#game=<id>`. A game that is over or deleted gives way to a new one, and when the server does
+not answer, « Réessayer » reads the same game.
 
 The page waits 8 seconds at most for an answer. When the answer of a move does not come back, as
 when a phone loses its signal, when the server fails, which may happen after it saved the move,
@@ -107,8 +110,10 @@ from the home page and « Changer de niveau » from the game, chooses the level,
 keeps the choice on the device for the next time. The one who starts plays red. The address
 holds the setup, such as `/computer?level=moyen&first=me`, so a reload starts a new game with
 it. Opening such an address keeps its setup too, but a reload or the Back button does not: they
-would bring back the choice that the player erased on `/privacy`. After such an erasing, the Back
-button starts a new game: a page that showed the erased nickname or score is loaded again.
+would bring back the choice that the player erased on `/privacy`. The Back button, or Forward,
+finds the game again as on `/local`, with the color of the player, `#game=<id>&you=red`, and the
+computer plays if it is its turn. After an erasing, a page that the browser kept in memory with the
+erased nickname or score is loaded again, which starts a new game.
 
 - The computer thinks in the browser, in a Web Worker, so the page never freezes: « L’ordinateur
   réfléchit », then its token drops no sooner than half a second after the last one landed.

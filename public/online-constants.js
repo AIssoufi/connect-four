@@ -4,7 +4,7 @@
  * its code. public/constants.js holds those that the local game shares with them, so that the
  * local game loads none of these.
  */
-import { PLAYER_CARD_CLASS_NAMES } from './constants.js';
+import { GAME_NOT_FOUND_CODE, PLAYER_CARD_CLASS_NAMES } from './constants.js';
 
 /** The route of the online games of the API, which `public/api/v1/openapi.yaml` describes. */
 export const ONLINE_ROUTE = '/online';
@@ -231,7 +231,7 @@ export const ONLINE_MESSAGE_SLOTS = {
 
 /** The error codes of the online API after which the game cannot be joined. */
 export const ONLINE_ERROR_CODES = {
-  gameNotFound: 'game_not_found',
+  gameNotFound: GAME_NOT_FOUND_CODE,
   gameFull: 'game_full',
 };
 

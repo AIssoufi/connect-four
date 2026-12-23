@@ -4,7 +4,7 @@ import {
 } from './computer-constants.js';
 import { createComputerPlayer } from './computer-player.js';
 import {
-  drawColors, getComputerUrl, isNewVisit, readScore, recordWin, resolveSettings, storeSettings,
+  drawColors, getComputerUrl, getSideColors, readScore, recordWin, resolveSettings, storeSettings,
 } from './computer-settings.js';
 import { startComputerSetup } from './computer-setup.js';
 import {
@@ -28,6 +28,9 @@ import {
 } from './board.js';
 import { setPlayerClass, setText } from './dom.js';
 import { watchErasing } from './erasing-watch.js';
+import {
+  forgetGameInAddress, isGameGone, keepGameInAddress, readGameToResume,
+} from './game-address.js';
 import { startHeader } from './header.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
 import { renderCardsFromTexts } from './players.js';
@@ -38,6 +41,7 @@ import {
   findLastMoveCell, getBoardKey, getDroppedCell, getNextPlayer, getPositionNumber, isColumnFull,
   isGameOver,
 } from './utils.js';
+import { isNewVisit } from './visit.js';
 import { getWinningCells } from './winning-cells.js';
 
 /** The order in which the page picks a column when the search gives none: the center first. */
@@ -286,20 +290,23 @@ const readStatusIfBehind = async ({ result, movedGame, signal }) => {
 /**
  * Sends a request that returns a game status, then shows the game, or the message that explains
  * why the request failed. A move sent while another request waits is dropped; a new game cancels
- * the request that waits, and takes its colors once it starts.
+ * the request that waits, and takes its colors once it starts. The address of the page keeps the
+ * game that it opens.
  * @param {object} params
  * @param {string} params.route - The path of the request.
- * @param {RequestInit} params.init - The method, the headers and the body.
+ * @param {RequestInit} [params.init] - The method, the headers and the body.
  * @param {object} [params.movedGame] - The game shown when the request plays a move in it; none
- *   for a request that starts a new game.
- * @param {{ you: string, computer: string }} [params.newColors] - The colors of the new game
- *   that the request starts.
+ *   for a request that opens a game, a new one or the one that the player comes back to.
+ * @param {{ you: string, computer: string }} [params.newColors] - The colors of the game that
+ *   the request opens.
+ * @param {() => void} [params.onGameGone] - Runs in place of showing the game that the player
+ *   comes back to, when it cannot go on.
  */
 const sendGameRequest = async ({
-  route, init, movedGame, newColors,
+  route, init, movedGame, newColors, onGameGone,
 }) => {
-  const isNewGame = movedGame === undefined;
-  if (pendingRequest && !isNewGame) {
+  const isOpening = movedGame === undefined;
+  if (pendingRequest && !isOpening) {
     return;
   }
 
@@ -307,7 +314,7 @@ const sendGameRequest = async ({
   const controller = new AbortController();
   pendingRequest = controller;
   lastRequest = {
-    route, init, movedGame, newColors,
+    route, init, movedGame, newColors, onGameGone,
   };
   // The signal aborts only when a new game replaces this request: its answer is then dropped.
   const { signal } = controller;
@@ -316,12 +323,18 @@ const sendGameRequest = async ({
     return;
   }
 
-  const { game, error } = await readStatusIfBehind({ result, movedGame, signal });
+  const { game, error, code } = await readStatusIfBehind({ result, movedGame, signal });
   if (signal.aborted) {
     return;
   }
 
   pendingRequest = null;
+  const mustReplaceGame = onGameGone !== undefined && isGameGone({ game, code });
+  if (mustReplaceGame) {
+    onGameGone();
+    return;
+  }
+
   if (error) {
     renderMessage({ text: error });
     return;
@@ -329,6 +342,7 @@ const sendGameRequest = async ({
 
   renderMessage({ text: '' });
   if (newColors) colors = newColors;
+  if (isOpening) keepGameInAddress({ gameId: game.id, you: colors.you });
   updateGame(game);
 };
 
@@ -348,6 +362,28 @@ const startGame = () => {
     init: { method: 'POST' },
     newColors: drawColors({ first: settings.first }),
   });
+};
+
+/**
+ * Opens the first game of the page: the one of its address, with the color that the player has
+ * there, when they come back with the Back or the Forward button and the game can go on, and a
+ * new one otherwise. When the server does not answer, « Réessayer » reads the same game again.
+ */
+const openFirstGame = () => {
+  const gameToResume = readGameToResume();
+  const colorsToResume = getSideColors(gameToResume?.you);
+  const canResume = gameToResume !== null && colorsToResume !== null;
+  if (canResume) {
+    sendGameRequest({
+      route: getStatusRoute(gameToResume.gameId),
+      newColors: colorsToResume,
+      onGameGone: startGame,
+    });
+    return;
+  }
+
+  forgetGameInAddress();
+  startGame();
 };
 
 /** Sends the request that failed last again, from the button of its banner. */
@@ -475,12 +511,14 @@ const onPageShow = (event) => {
 
 /**
  * Starts the page: reads its setup from its address, else from the last setup, keeps it for the
- * setup dialog on a new visit and shows it in the address, then starts a game.
+ * setup dialog on a new visit and shows it in the address, next to the game that the address
+ * keeps, then opens a game.
  */
 const startComputerPage = () => {
   settings = resolveSettings({ search: window.location.search });
   if (isNewVisit()) storeSettings({ settings });
-  window.history.replaceState(window.history.state, '', getComputerUrl(settings));
+  const { hash } = window.location;
+  window.history.replaceState(window.history.state, '', `${getComputerUrl(settings)}${hash}`);
   computerPlayer = createComputerPlayer();
 
   watchErasing();
@@ -504,7 +542,7 @@ const startComputerPage = () => {
   window.addEventListener('pagehide', onPageHide);
   window.addEventListener('pageshow', onPageShow);
   startComputerSetup();
-  startGame();
+  openFirstGame();
 };
 
 document.addEventListener('DOMContentLoaded', startComputerPage);

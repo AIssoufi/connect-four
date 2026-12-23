@@ -67,6 +67,9 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   keeps starts it first: the home page, the online game, the game against the computer and
   `/design`, which draws the controls of the setup. `public/erasing-watch.test.js` fails for a
   page that does not.
+- `public/game-address.js` keeps the game of `/local` and of `/computer` in the address of the page,
+  after the `#`, and reads it again when `public/visit.js` says that the player came back with Back
+  or Forward ([decision 0029](../decisions/0029-keep-the-game-of-a-page-in-its-address.md)).
 - `/design`, outside the navigation and with `noindex`, shows each component in its states, for
   the owner and the visual test ([#209](https://github.com/AIssoufi/connect-four/issues/209)).
   `public/design.js` reads the pages of the site and draws each state of the table of
