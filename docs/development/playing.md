@@ -84,7 +84,9 @@ game.
   an opponent who gave no nickname. The outline goes with the next move and at the end of the
   round; after a reload, it comes back with the opponent's next move.
 - Each browser keeps the key of its seat: a reload, or a lost connection that the page opens
-  again by itself after 1, 2, 4 and then 8 seconds, gets the seat back.
+  again by itself after 1, 2, 4 and then 8 seconds, gets the seat back. When the server deleted the
+  game meanwhile, the page says « Cette partie n’est plus disponible » and erases this seat alone;
+  a cut network, or a server that fails, never does.
 - When the opponent stays away for 4 seconds, a dialog says so and offers to send the link
   again. It closes once they come back.
 - The page shows the connection, "En direct" in the header or under the board on a phone, and

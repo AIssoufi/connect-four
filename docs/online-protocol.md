@@ -137,6 +137,10 @@ the live socket alone:
 A client should not open the socket again after `4001` or `4004`. After any other close, such as
 a network failure, it may open it again and send its `hello`: the game kept every move.
 
+A browser hides the `404` of an upgrade from the page, which sees the same close as for a network
+failure. To tell a deleted game from a cut, ask `GET /online/{code}` when a socket closed before its
+first `state`: only a `404` with the code `game_not_found` says that the game is gone.
+
 ## Example
 
 ```text

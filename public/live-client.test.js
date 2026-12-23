@@ -15,10 +15,12 @@ const ABNORMAL_CLOSE_CODE = 1006;
 
 /**
  * Starts a live client on fake sockets.
+ * @param {object} [params]
+ * @param {() => Promise<boolean>} [params.checkGameGone] - What the client asks the server.
  * @returns {{ client: object, onMessage: import('vitest').Mock,
  *   onStatusChange: import('vitest').Mock }} The client and its listeners.
  */
-const startClient = () => {
+const startClient = ({ checkGameGone } = {}) => {
   const onMessage = vi.fn();
   const onStatusChange = vi.fn();
   const client = createLiveClient({
@@ -26,6 +28,7 @@ const startClient = () => {
     seatKey: 'red-key',
     onMessage,
     onStatusChange,
+    checkGameGone,
     createSocket: (url) => new FakeSocket(url),
   });
   return { client, onMessage, onStatusChange };
@@ -229,6 +232,122 @@ describe('createLiveClient', () => {
     vi.advanceTimersByTime(60000);
 
     expect(FakeSocket.instances).toHaveLength(1);
+  });
+});
+
+describe('a live client whose game may be gone', () => {
+  /** What the page is told once the server says that the game is gone. */
+  const GONE = { status: LIVE_STATUSES.closed, closeCode: 4004 };
+
+  /**
+   * Makes each try fail, and checks that the next one comes after its delay, no sooner.
+   * @param {number[]} delays - The delays expected after each try, in milliseconds.
+   */
+  const failTries = async ([delay, ...nextDelays]) => {
+    const triesCount = FakeSocket.instances.length;
+    FakeSocket.last.drop(ABNORMAL_CLOSE_CODE);
+    await vi.advanceTimersByTimeAsync(delay - 1);
+    expect(FakeSocket.instances).toHaveLength(triesCount);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(FakeSocket.instances).toHaveLength(triesCount + 1);
+
+    if (nextDelays.length > 0) await failTries(nextDelays);
+  };
+
+  it('ends the connection when the socket could not open and the server has no such game', async () => {
+    const { onStatusChange } = startClient({ checkGameGone: async () => true });
+
+    FakeSocket.last.drop(ABNORMAL_CLOSE_CODE);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onStatusChange).toHaveBeenLastCalledWith(GONE);
+
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(FakeSocket.instances).toHaveLength(1);
+    expect(onStatusChange.mock.calls.filter(([{ status }]) => status === LIVE_STATUSES.closed))
+      .toHaveLength(1);
+  });
+
+  it('ends the connection after a cut in mid-game, at the first try that fails', async () => {
+    const checkGameGone = vi.fn(async () => true);
+    const { onStatusChange } = startClient({ checkGameGone });
+    FakeSocket.last.open();
+    FakeSocket.last.receive(STATE);
+
+    FakeSocket.last.drop(ABNORMAL_CLOSE_CODE);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(checkGameGone).not.toHaveBeenCalled();
+    FakeSocket.last.drop(ABNORMAL_CLOSE_CODE);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(onStatusChange).toHaveBeenLastCalledWith(GONE);
+  });
+
+  it('keeps trying at the same rhythm, for ever, while the server does not say so', async () => {
+    const checkGameGone = vi.fn(async () => false);
+    const { onStatusChange } = startClient({ checkGameGone });
+
+    await failTries([1000, 2000, 4000, ...Array(20).fill(8000)]);
+
+    expect(checkGameGone).toHaveBeenCalledTimes(23);
+    expect(getStatuses(onStatusChange)).not.toContain(LIVE_STATUSES.closed);
+  });
+
+  it('does not wait for the answer to try again', () => {
+    startClient({ checkGameGone: () => new Promise(() => {}) });
+
+    FakeSocket.last.drop(ABNORMAL_CLOSE_CODE);
+    vi.advanceTimersByTime(1000);
+
+    expect(FakeSocket.instances).toHaveLength(2);
+  });
+
+  it('closes the socket that a new try is opening when the answer comes', async () => {
+    let answer;
+    const { onStatusChange } = startClient({
+      checkGameGone: () => new Promise((resolve) => { answer = resolve; }),
+    });
+    FakeSocket.last.drop(ABNORMAL_CLOSE_CODE);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    answer(true);
+    await vi.advanceTimersByTimeAsync(0);
+    FakeSocket.last.drop(1000);
+    await vi.advanceTimersByTimeAsync(60000);
+
+    expect(FakeSocket.instances).toHaveLength(2);
+    expect(FakeSocket.last.closeCode).toBe(1000);
+    expect(onStatusChange).toHaveBeenLastCalledWith(GONE);
+  });
+
+  it.each([
+    ['is live again', () => {
+      FakeSocket.last.open();
+      FakeSocket.last.receive(STATE);
+    }],
+    ['was stopped', ({ client }) => client.stop()],
+  ])('ignores an answer that comes once the client %s', async (_case, act) => {
+    let answer;
+    const { client, onStatusChange } = startClient({
+      checkGameGone: () => new Promise((resolve) => { answer = resolve; }),
+    });
+    FakeSocket.last.drop(ABNORMAL_CLOSE_CODE);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    act({ client });
+    answer(true);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(getStatuses(onStatusChange)).not.toContain(LIVE_STATUSES.closed);
+  });
+
+  it.each([4001, 4004])('asks nothing after the final close %i', async (closeCode) => {
+    const checkGameGone = vi.fn(async () => true);
+    startClient({ checkGameGone });
+
+    FakeSocket.last.drop(closeCode);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(checkGameGone).not.toHaveBeenCalled();
   });
 });
 

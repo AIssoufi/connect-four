@@ -26,7 +26,7 @@ import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from 
 import { createAimSender, createLiveClient, isStateMessage } from './live-client.js';
 import { goTo } from './navigation.js';
 import {
-  createOnlineGame, getLiveUrl, joinOnlineGame, normalizeCode, readOnlineGame,
+  createOnlineGame, getLiveUrl, isOnlineGameGone, joinOnlineGame, normalizeCode, readOnlineGame,
 } from './online-api.js';
 import {
   getForfeitTexts, getInviteLink, getOnlineMoveText, getOnlineStatusText, getOpponentAimText,
@@ -561,6 +561,7 @@ const connect = ({ seatKey }) => {
     seatKey,
     onMessage: onLiveMessage,
     onStatusChange: onLiveStatusChange,
+    checkGameGone: () => isOnlineGameGone({ code }),
   });
   aimSender = createAimSender({ send: (message) => liveClient?.send(message) });
 };

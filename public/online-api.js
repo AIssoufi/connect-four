@@ -1,6 +1,6 @@
 import { CONNECTION_ERROR_MESSAGE, PLAYER_COLOR_NAMES, SERVER_ERROR_MESSAGE } from './constants.js';
 import {
-  JOIN_ROUTE_SUFFIX, LIVE_ROUTE_SUFFIX, ONLINE_CODE_PATTERN, ONLINE_ROUTE,
+  JOIN_ROUTE_SUFFIX, LIVE_ROUTE_SUFFIX, ONLINE_CODE_PATTERN, ONLINE_ERROR_CODES, ONLINE_ROUTE,
 } from './online-constants.js';
 import { getErrorCode, getErrorMessage, readBody } from './api.js';
 import { hasOwnKey } from './utils.js';
@@ -144,6 +144,22 @@ export const readOnlineGame = ({ code, fetchApi = fetch }) => requestOnline({
   isValid: isOnlineSummary,
   fetchApi,
 });
+
+/**
+ * Asks the server whether it no longer has an online game, which it deletes 7 days after its last
+ * change. The page then erases the seat of the player, so only the error code of the API counts:
+ * a network that is cut, a refusal or a server that fails say nothing about the game.
+ * @param {object} params
+ * @param {string} params.code - The code of the game.
+ * @param {typeof fetch} [params.fetchApi] - The function that sends the request.
+ * @returns {Promise<boolean>} Whether the server says that no game has this code. It never
+ *   rejects.
+ * @example await isOnlineGameGone({ code: 'ZZZZZZ' }) // true
+ */
+export const isOnlineGameGone = async ({ code, fetchApi = fetch }) => {
+  const { errorCode } = await readOnlineGame({ code, fetchApi });
+  return errorCode === ONLINE_ERROR_CODES.gameNotFound;
+};
 
 /**
  * Takes the yellow seat of an online game.
