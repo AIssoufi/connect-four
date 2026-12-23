@@ -17,6 +17,7 @@ profile describe it. These pages give only what is specific to this repository.
 | Board | GitHub Project 12, *connect-four roadmap*, with a *Status* and a *Priority* field |
 | Sessions | windows of the tmux session `fleet` on the owner's server: the master `connect-four`, and one session per ticket, named after it, such as `C4-18` |
 | Deviations | issues labelled `deviation`, each a sub-issue of its ticket, answered on GitHub: see [Deviations](ticket-lifecycle.md#deviations) |
+| Instructions | [CLAUDE.md](../../CLAUDE.md), which each session loads at its start, and the skill [`run-connect-four`](../../.claude/skills/run-connect-four/SKILL.md), which gives the commands |
 | Records | [docs/decisions/](../decisions/) and [docs/evolution.md](../evolution.md) |
 
 ## Pages
