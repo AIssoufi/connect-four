@@ -1,7 +1,7 @@
 import {
   describe, it, expect, afterEach, vi,
 } from 'vitest';
-import { request as httpRequest } from 'node:http';
+import { createServer, request as httpRequest } from 'node:http';
 import { gzipSync } from 'node:zlib';
 import createApp from './createApp';
 import listen from './testServer';
@@ -437,6 +437,40 @@ describe('createApp', () => {
     expect(JSON.parse(text)).toEqual({ message: 'Server error.' });
     expect(text).not.toContain('Secret details');
     expect(consoleError).toHaveBeenCalledWith(unexpectedError);
+  });
+
+  it('reports an unexpected error through reportError, and writes nothing to the console', async () => {
+    const unexpectedError = new TypeError('Secret details');
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const reportError = vi.fn();
+    server = await listen(createApp({
+      games: { create: async () => { throw unexpectedError; } },
+      reportError,
+    }));
+
+    const response = await fetch(`${server.baseUrl}/game`, { method: 'POST' });
+
+    expect(response.status).toBe(SERVER_ERROR_STATUS);
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(unexpectedError);
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it('cuts short an answer that fails once sent, and writes nothing to the console', async () => {
+    const lateError = new Error('Too late');
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const reportError = vi.fn();
+    const app = createApp({ games: {}, reportError });
+    const handleError = app.router.stack.at(-1).handle;
+    server = await listen(createServer((req, res) => {
+      res.write('partial');
+      handleError(lateError, req, res, () => {});
+    }));
+
+    const readAnswer = async () => (await fetch(server.baseUrl)).text();
+
+    await expect(readAnswer()).rejects.toThrow();
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(lateError);
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   describe('with a game id whose percent-encoding cannot be decoded', () => {

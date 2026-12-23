@@ -251,6 +251,9 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   Express.
 - The [Rate Limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
   `GAME_START_LIMITER` counts the games that each client network starts, creates or joins.
+- The unexpected errors reach the logs through `ErrorLog` alone (`worker/ErrorLog.js`): a
+  `console` call anywhere else in the Worker would log the address of the request, with the code
+  of the game ([decision 0026](decisions/0026-log-the-errors-without-the-request.md)).
 
 [docs/decisions/0002](decisions/0002-host-on-a-cloudflare-worker-with-durable-objects.md),
 [docs/decisions/0012](decisions/0012-play-online-through-one-durable-object-per-code.md),

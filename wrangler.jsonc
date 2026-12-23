@@ -36,8 +36,15 @@
   // Serves each branch Preview on workers.dev. It also turns on the Version URLs of production
   // versions there, which run with the production games and rate limit, like the site.
   "preview_urls": true,
+  // Keeps the errors of the server in the logs, without the entry that the host writes for each
+  // request: its address holds the code of the game, and its headers identify the visitor. The
+  // host still adds the address to an error logged during a request: see `worker/ErrorLog.js`.
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false
+    }
   },
   // What `wrangler preview` gives a branch Preview, which inherits none of the bindings above.
   // Each Preview gets its own Durable Object storage, so it never reads the production games.
@@ -56,8 +63,13 @@
         "simple": { "limit": 20, "period": 60 }
       }
     ],
+    // The same rule as production.
     "observability": {
-      "enabled": true
+      "enabled": true,
+      "logs": {
+        "enabled": true,
+        "invocation_logs": false
+      }
     }
   }
 }

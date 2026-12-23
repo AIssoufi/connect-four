@@ -47,6 +47,7 @@ flowchart TB
 | API | `routes/`, `index.js` | Validates requests, applies the rate limit, calls the right object. |
 | `Game` | `worker/` | One local game: its moves, played one at a time, saved in SQLite. |
 | `OnlineGame` | `worker/` | One online game, named by its code: the seats, the live sockets, the rounds and the score. |
+| `ErrorLog` | `worker/` | Writes the unexpected errors in the logs of the host, without the request. |
 | Pages | `public/` | HTML, CSS and ES modules, loaded as they are. |
 | Computer player | `public/` | A search in a Web Worker, which plays through the API. |
 
