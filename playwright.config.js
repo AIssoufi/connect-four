@@ -4,7 +4,7 @@ const { defineConfig } = require('@playwright/test');
  * The visual test of the site: Playwright captures each page at 1440 and 390 px wide and compares
  * it with its approved capture of `tests/visual/captures/`. It runs in the Docker image of
  * Playwright, in CI as on a computer, since fonts render a little differently on each system:
- * decision 0023 and `docs/development.md`.
+ * decision 0023 and `docs/development/visual-test.md`.
  */
 
 /** The port of the local Worker that the test captures, apart from the 8787 of `pnpm dev`. */

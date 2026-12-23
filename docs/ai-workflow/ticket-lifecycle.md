@@ -13,8 +13,8 @@ repository, a ticket goes through these steps.
    `Traite le ticket C4-<n>.`
 3. **Commits.** Conventional Commits. On a branch named after a ticket, the `prepare-commit-msg`
    hook adds a `Refs: C4-<n>` trailer to the last paragraph of each; commitlint does not require
-   it. On every branch, the `commit-msg` hook runs commitlint (see *Commit messages* in
-   [docs/development.md](../development.md#commit-messages)). The session rebases on
+   it. On every branch, the `commit-msg` hook runs commitlint (see
+   [Commit messages](../development/commit-messages.md#commit-messages)). The session rebases on
    `origin/master` rather than merging it.
 4. **Browser check and tests** before the pull request, with `playwright-cli`: see
    [Checks](checks.md). Locally, the session runs only the checks of what its change touches;
@@ -24,8 +24,7 @@ repository, a ticket goes through these steps.
    title is a Conventional Commit too, which commitlint checks.
 6. **Checks.** GitHub Actions runs `Lint and test`, `Visual test` and `Check the commit
    messages and the title`: the whole lint, every test on Node.js 26 and the visual test, which
-   run in full only there. The session waits for them with `gh pr checks --watch` in the
-   background, never with a loop in the foreground. No preview is deployed for a pull request
+   run in full only there. No preview is deployed for a pull request
    ([#35](https://github.com/AIssoufi/connect-four/issues/35)).
 7. **Merge.** Once the checks are green and no deviation labelled `blocks-merge` waits for an
    answer, the ticket session merges its own pull request with a merge commit whose body is

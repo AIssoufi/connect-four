@@ -115,12 +115,12 @@ of them disagrees with the design system, the design system wins.
 | tokens test | a token of `design/tokens.json` missing from `public/tokens.css` or with another value, and a token of `public/tokens.css` that `tokens.json` does not hold, outside the tokens that the code owns |
 | copy test | « vous » to the player, `'`, a plain space before `:` `?` `!` `;`, a word of `design/words-to-avoid.js` |
 | header test | a page without the common header, or with its items in another order |
-| [visual test](../development.md#run-the-visual-test) | a page whose capture at 1440 and 390 px differs from the approved one of `tests/visual/captures/` |
+| [visual test](../development/visual-test.md#run-the-visual-test) | a page whose capture at 1440 and 390 px differs from the approved one of `tests/visual/captures/` |
 
 - **A new capture is reported.** A ticket that changes the look updates the captures of the pages
   it changes, from the artifact `visual-differences` of CI, since the visual test runs only there
-  ([Run the visual test](../development.md#run-the-visual-test)), and merges on green without
-  waiting for the owner. Before the merge, it notes the new captures in one deviation of its
+  ([Run the visual test](../development/visual-test.md#run-the-visual-test)), and merges on green
+  without waiting for the owner. Before the merge, it notes the new captures in one deviation of its
   ticket that is not blocking: for each capture, the page, the width, 1440 or 390, and why it
   changed, with a link to its file in `tests/visual/captures/`. The owner and the designer read
   that issue on GitHub, and ask for a fix when a capture is wrong

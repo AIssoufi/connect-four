@@ -3,8 +3,8 @@ import { defineConfig } from 'vitest/config';
 /**
  * The settings of Vitest that differ from its defaults. Outside CI, it runs on a small server that
  * a dozen Claude sessions share, so it takes at most two workers there; GitHub Actions keeps the
- * default of Vitest, which follows the processors of its runner. `docs/development.md` gives the
- * targeted checks of a change.
+ * default of Vitest, which follows the processors of its runner. `docs/ai-workflow/checks.md`
+ * gives the targeted checks of a change.
  */
 
 /** The most workers that Vitest takes outside CI. */
