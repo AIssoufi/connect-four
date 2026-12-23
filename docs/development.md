@@ -503,4 +503,4 @@ Co-Authored-By: …
 
 ## License
 
-The code is under the [ISC license](../LICENSE).
+See [License](../README.md#license) in the README.
