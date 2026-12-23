@@ -40,7 +40,7 @@ and the visual test. Locally, that means:
 - **No Playwright test**: the only one is the visual test, which runs only in CI. Docker is not
   available to the sessions on the server, and the captures match only in the Docker image of
   Playwright. A page whose look changes takes its new capture from CI (see
-  [Run the visual test](../development.md#run-the-visual-test)). Outside CI,
+  [Run the visual test](../development/visual-test.md#run-the-visual-test)). Outside CI,
   `playwright.config.js` gives Playwright one worker.
 - **No build**: the site is served as it is, with no build step. `index.test.js` runs the whole
   Worker in the local Workers runtime, and runs among the related tests when the Worker changes.

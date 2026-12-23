@@ -8,7 +8,7 @@ on:
     - cron: '17 6 * * *'
     # Every hour at minutes 17 and 47: the files and the API docs only, with no game. GitHub drops
     # or delays most scheduled runs, so these still leave gaps of hours: the uptime monitor of
-    # docs/development.md watches the site every 3 minutes, and these check every file.
+    # docs/development/live-site.md watches the site every 3 minutes, and these check every file.
     - cron: '17 * * * *'
     - cron: '47 * * * *'
   workflow_dispatch:
