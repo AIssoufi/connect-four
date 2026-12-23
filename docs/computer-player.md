@@ -1,8 +1,8 @@
 # Playing against the computer: technical proposal
 
-A proposal for ticket 9 of [roadmap.md](roadmap.md), from screens 21 to 24.
+A proposal for ticket 9 of [roadmap.md](design/roadmap.md), from screens 21 to 24.
 [#188](https://github.com/AIssoufi/connect-four/issues/188) built it: [decision
-0019](../decisions/0019-search-the-computer-moves-in-a-web-worker.md) records the options it
+0019](decisions/0019-search-the-computer-moves-in-a-web-worker.md) records the options it
 turned down and the figures, and this page says what was built where it found a better way.
 
 ## Where the computer thinks
@@ -66,7 +66,7 @@ The Content-Security-Policy needs `worker-src 'self'` for the Web Worker, writte
 - **Timing**: the computer's token drops no sooner than 500 ms after the player's token has
   landed. Without that pause, the computer seems to play before the player saw their own move.
 - **Last move**: the page outlines the computer's last token and says its column in a line under
-  the status, as [README.md](README.md#board) describes, until the player plays. The line for
+  the status, as [README.md](design/README.md#board) describes, until the player plays. The line for
   screen readers says the column and the row of each move.
 - **Touch**: a first tap anywhere in a column aims at it, and a second one drops the token, as in
   every mode (R2); the line under the board says so.
@@ -127,7 +127,7 @@ removed on 2026-12-06, the lead text « Envoie un lien à un ami, joue contre l�
 deux sur le même écran. » (T1, T13), and the mode list takes the place of the two cards, in this
 order: « À distance », « Contre l’ordinateur », « Sur cet écran ».
 
-**`docs/design/online-play.md`**: a row in the table of pages, `/computer`, `public/computer.html`,
+**`docs/online-play.md`**: a row in the table of pages, `/computer`, `public/computer.html`,
 screens 22 to 24.
 
 **`docs/design/roadmap.md`**: a ticket 9, « Play against the computer », priority P1, screens 21

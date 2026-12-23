@@ -7,7 +7,7 @@
 
 A player can now play against the computer, at three levels
 ([#188](https://github.com/AIssoufi/connect-four/issues/188), screens 21 to 24 of
-[docs/design/](../design/computer-player.md)). The medium and hard levels search for up to a
+[docs/computer-player.md](../computer-player.md)). The medium and hard levels search for up to a
 second, and the Workers Free plan gives a request about 10 ms of CPU time. The site has no build
 step (decision 0010), and the server already checks every move of a local game through the API.
 

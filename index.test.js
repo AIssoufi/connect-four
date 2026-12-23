@@ -85,6 +85,8 @@ const MODULE_EXTENSION = '.js';
 const TEST_FILE_SUFFIX = '.test.js';
 /** The helpers of the tests of the page, which `public/.assetsignore` keeps unserved too. */
 const TEST_HELPER_ROUTE = '/test-utils/fake-socket.js';
+/** The files of `design/`, which only the tests read, outside the folder that the site serves. */
+const DESIGN_SOURCE_FILES = readdirSync(new URL('design/', import.meta.url));
 /**
  * The pages that the files of `public/` serve by themselves: the path, the title and the script
  * of each one.
@@ -506,6 +508,20 @@ describe('the Worker', () => {
       ...PAGE_TEST_ROUTES.map((route) => [route, NOT_FOUND_STATUS]),
       [TEST_HELPER_ROUTE, NOT_FOUND_STATUS],
     ]));
+  });
+
+  it('serves no file of design/, which only the tests read', async () => {
+    const routes = DESIGN_SOURCE_FILES.flatMap((file) => [`/design/${file}`, toRoute(file)]);
+    const statuses = await Promise.all(routes.map(async (route) => {
+      const response = await harness.fetch(route);
+
+      await response.body.cancel();
+      return [route, response.status];
+    }));
+
+    expect(DESIGN_SOURCE_FILES).toEqual(expect.arrayContaining(['tokens.json', 'words-to-avoid.js']));
+    expect(Object.fromEntries(statuses))
+      .toEqual(Object.fromEntries(routes.map((route) => [route, NOT_FOUND_STATUS])));
   });
 
   it('serves the page of online games at /online/new and /p/{code}, with the headers of the files', async () => {

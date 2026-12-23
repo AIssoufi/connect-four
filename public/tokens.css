@@ -1,5 +1,5 @@
 /*
- * The design tokens of the game: every token of docs/design/tokens.json, then the board geometry,
+ * The design tokens of the game: every token of design/tokens.json, then the board geometry,
  * the page width and the motion that the code owns. Every rule of the style sheets builds on them:
  * no color, font size, radius, spacing, opacity or shadow is written out in a rule, which the rule
  * design-tokens of stylelint checks. Loaded before every other style sheet.
@@ -75,7 +75,7 @@
 
 :root {
   /*
-   * The tokens of docs/design/tokens.json, under their names and with their values, in its order:
+   * The tokens of design/tokens.json, under their names and with their values, in its order:
    * tokens.test.js compares the two. Background levels, from the page to the most raised.
    */
   --color-bg: #0A0E1A;                /* level 0, the page */

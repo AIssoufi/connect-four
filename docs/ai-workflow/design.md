@@ -9,7 +9,7 @@ design shows, and keep the README and its two pages as the owner set them.
 
 - A ticket session that changes what a visitor sees opens the screens of its ticket in
   `docs/design/screens/`, and reads its values in `docs/design/reference/` and in the tokens of
-  `docs/design/tokens.json`. It builds from the tokens: no color, font size, radius or spacing
+  `design/tokens.json`. It builds from the tokens: no color, font size, radius or spacing
   written out in a rule.
 - Where a screen and the code disagree, the screen wins, unless it breaks a rule of accessibility
   of `docs/design/README.md`, or the behavior of the game today: then the session keeps the rule or
@@ -40,9 +40,9 @@ happening again.
 
 | Thing | Source of truth |
 | --- | --- |
-| Values: colors, sizes, radii, spacing, tints, halos | [`docs/design/tokens.json`](../design/tokens.json), copy of the design system [Puissance 4](https://claude.ai/artifact/NRmpf8MnXsuM9ZbL171WKj), declared in `public/tokens.css` |
+| Values: colors, sizes, radii, spacing, tints, halos | [`design/tokens.json`](../../design/tokens.json), copy of the design system [Puissance 4](https://claude.ai/artifact/NRmpf8MnXsuM9ZbL171WKj), declared in `public/tokens.css` |
 | Components and their states | `docs/design/README.md`, then the page `/design` of the site |
-| Texts | [`docs/design/copy-guide.md`](../design/copy-guide.md) |
+| Texts | [`docs/design/copy-guide.md`](../design/copy-guide.md), and [`design/words-to-avoid.js`](../../design/words-to-avoid.js) for the words that no text uses |
 | A screen not yet built | its PNG in `docs/design/screens/` |
 | A screen already built | the site and its page `/design`; the owner draws a new screen from them |
 
@@ -51,9 +51,10 @@ happening again.
   do not give: the session notes it as a deviation, which the designer answers, and builds meanwhile
   with the nearest existing token, component or text. It never picks a value between two tokens,
   never adds a token, never makes a text of its own final.
-- **Back into the docs.** The `Décision :` of a deviation goes into `docs/design/README.md`,
-  `docs/design/tokens.json` or `docs/design/copy-guide.md`, in the pull request of its ticket or
-  in the one that applies it later, and the owner carries it into the design system on claude.ai.
+- **Back into the sources.** The `Décision :` of a deviation goes into `docs/design/README.md`,
+  `docs/design/copy-guide.md`, `design/tokens.json` or `design/words-to-avoid.js`, in the pull
+  request of its ticket or in the one that applies it later, and the owner carries it into the
+  design system on claude.ai.
 - **One component, one place.** The header, the buttons, the player card, the board, the banner
   and the dialog are written once, in `public/`, and every page uses them. A page that needs
   another look of a component adds a state to it, described in `docs/design/README.md`; it does
@@ -64,8 +65,8 @@ happening again.
 | Check | Refuses |
 | --- | --- |
 | stylelint | a color, font size, radius, spacing, opacity or shadow written out in a rule of `public/*.css` instead of a token |
-| tokens test | a token of `docs/design/tokens.json` missing from `public/tokens.css` or with another value, and a token of `public/tokens.css` that `tokens.json` does not hold, outside the tokens that the code owns |
-| copy test | « vous » to the player, `'`, a plain space before `:` `?` `!` `;`, a word of the « Not » column of the copy guide |
+| tokens test | a token of `design/tokens.json` missing from `public/tokens.css` or with another value, and a token of `public/tokens.css` that `tokens.json` does not hold, outside the tokens that the code owns |
+| copy test | « vous » to the player, `'`, a plain space before `:` `?` `!` `;`, a word of `design/words-to-avoid.js` |
 | header test | a page without the common header, or with its items in another order |
 | [visual test](../development.md#run-the-visual-test) | a page whose capture at 1440 and 390 px differs from the approved one of `tests/visual/captures/` |
 

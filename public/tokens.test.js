@@ -202,8 +202,8 @@ describe('the helpers of the tokens test', () => {
   });
 });
 
-describe('tokens.css and docs/design/tokens.json', () => {
-  /** The tokens that `docs/design/tokens.json` asks for, by name. */
+describe('tokens.css and design/tokens.json', () => {
+  /** The tokens that `design/tokens.json` asks for, by name. */
   let expected = new Map();
 
   /** The custom properties of the `:root` of `public/tokens.css`, by name. */
@@ -211,7 +211,7 @@ describe('tokens.css and docs/design/tokens.json', () => {
 
   beforeAll(() => {
     const designTokens = JSON.parse(
-      readFileSync(new URL('../docs/design/tokens.json', import.meta.url), 'utf8'),
+      readFileSync(new URL('../design/tokens.json', import.meta.url), 'utf8'),
     );
     expected = listExpectedTokens(designTokens);
     declared = readRootTokens(readFileSync(new URL('./tokens.css', import.meta.url), 'utf8'));

@@ -2,7 +2,7 @@
  * The constants of the page of the components, `/design` (step 11.1 of
  * `docs/design/roadmap.md`): the pages whose parts it shows, the classes of its layout, and the
  * data of its examples. Its names of components, states and tokens are in English, as
- * `docs/design/README.md` and `docs/design/tokens.json` write them (T18).
+ * `docs/design/README.md` and `design/tokens.json` write them (T18).
  */
 
 /**
