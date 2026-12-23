@@ -694,6 +694,9 @@ export const HOME_PAGE_PATH = '/';
 /** The name of the game, next to its logo in the header. */
 export const BRAND_NAME = 'Puissance 4';
 
+/** The name of the brand link for screen readers: the name of the game, then where it leads. */
+export const BRAND_LINK_LABEL = `${BRAND_NAME}, accueil`;
+
 /** The repository of the game, which « GitHub » links to. */
 export const GITHUB_URL = 'https://github.com/AIssoufi/connect-four';
 

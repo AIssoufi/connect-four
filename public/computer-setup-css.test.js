@@ -14,6 +14,12 @@ const NARROW_MEDIA = '(max-width: 599px)';
 const ACTIONS = '.setup-actions';
 const BUTTONS = ['.setup-button', '.setup-start'];
 
+/** The selectors of a level card and of a segment whose radio button the keyboard reached. */
+const FOCUSED_OPTIONS = [
+  '.level-card:has(.level-input:focus-visible)',
+  '.segment:has(.segment-input:focus-visible)',
+];
+
 /** The style rules outside the media queries, and those of narrow screens. */
 let wideRules = [];
 let narrowRules = [];
@@ -75,5 +81,20 @@ describe('the buttons of the computer setup in computer-setup.css', () => {
 
   it('reads nothing for a selector that no rule has', () => {
     expect(getValue({ rules: narrowRules, selector: '.missing', property: 'display' })).toBe('');
+  });
+});
+
+describe('the keyboard focus of the computer setup in computer-setup.css', () => {
+  it.each(FOCUSED_OPTIONS)('outlines %s as every control', (selector) => {
+    expect(getValue({ rules: wideRules, selector, property: 'outline' }))
+      .toBe('3px solid var(--color-text)');
+    expect(getValue({ rules: wideRules, selector, property: 'outline-offset' })).toBe('2px');
+  });
+
+  it('outlines nothing else, so that a click with the mouse shows no outline', () => {
+    const outlinedSelectors = [...wideRules, ...narrowRules]
+      .filter(({ cssText }) => cssText.includes('outline'))
+      .flatMap(({ selectorText }) => selectorText.split(',').map((part) => part.trim()));
+    expect(outlinedSelectors).toEqual(FOCUSED_OPTIONS);
   });
 });
