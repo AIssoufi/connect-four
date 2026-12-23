@@ -256,9 +256,14 @@
   color: var(--color-text-muted);
 }
 
+/*
+ * A link too long for its box loses its start, never its end, which is the code of the game: from
+ * right to left, « … » cuts on the left. The link itself still reads from left to right.
+ */
 .invite-link-text {
   min-width: 0;
   overflow: hidden;
+  direction: rtl;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);

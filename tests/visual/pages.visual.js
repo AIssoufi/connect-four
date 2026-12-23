@@ -14,8 +14,14 @@ const NICKNAME_KEY = 'connect-four:nickname';
 const HOST_NICKNAME = 'Issoufi';
 const GUEST_NICKNAME = 'Karim';
 
+/** The link of an invitation without its code, as the page shows it on the site. */
+const SITE_LINK_START = 'connect-four.issoufi.fr/p/';
+
 /** A code that no game has, in the alphabet and length of the codes: no game answers it. */
 const UNKNOWN_CODE = 'ZZZZZZ';
+
+/** What the browser may round off a position, in pixels: far less than a character. */
+const SUBPIXEL_PX = 0.5;
 
 /** How long a page may take to be ready, in milliseconds: the online pages wait for the Worker. */
 const READY_TIMEOUT_MS = 15_000;
@@ -121,6 +127,26 @@ const openSecondPlayer = async ({ browser, testInfo }) => {
   return context.newPage();
 };
 
+/**
+ * Finds where the last characters of the link of an invitation are drawn, and the box that cuts
+ * what goes past it. Runs in the page.
+ * @param {HTMLElement} linkElem - The element whose only child is the text of the link.
+ * @param {number} codeLength - How many characters the code at the end of the link has.
+ * @returns {{ code: { left: number, right: number }, box: { left: number, right: number } }} The
+ *   sides of the code and of the box, in pixels.
+ */
+const measureCode = (linkElem, codeLength) => {
+  const textNode = linkElem.firstChild;
+  const range = linkElem.ownerDocument.createRange();
+  range.setStart(textNode, textNode.length - codeLength);
+  range.setEnd(textNode, textNode.length);
+  const getSides = ({ left, right }) => ({ left, right });
+  return {
+    code: getSides(range.getBoundingClientRect()),
+    box: getSides(linkElem.getBoundingClientRect()),
+  };
+};
+
 PAGES.forEach(({ name, route, readySelector }) => {
   test(`the page ${name}`, async ({ page }) => {
     await page.goto(route);
@@ -158,6 +184,25 @@ test('the online pages: the invite, the join and the game', async ({ page, brows
   await expect(page.locator('#player-yellow')).not.toHaveClass(/is-offline/);
   await expect.soft(page).toHaveScreenshot('online-game.png', { fullPage: true });
   await guest.context().close();
+});
+
+test('the link of the invite shows the whole code, and gives the whole link', async ({ page }) => {
+  await page.goto('/online/new');
+  await waitForView({ page, view: 'invite' });
+  // The address of the site is longer than the one of the local Worker, which fits in the box.
+  const code = new URL(page.url()).pathname.split('/').pop();
+  const siteLink = `${SITE_LINK_START}${code}`;
+  const linkElem = page.locator('#invite-link');
+  await linkElem.evaluate((elem, text) => elem.replaceChildren(text), siteLink);
+
+  const sides = await linkElem.evaluate(measureCode, code.length);
+  expect(sides.code.left).toBeGreaterThanOrEqual(sides.box.left);
+  expect(sides.code.right).toBeLessThanOrEqual(sides.box.right + SUBPIXEL_PX);
+  const pageWidth = await page.evaluate('document.documentElement.scrollWidth');
+  expect(pageWidth).toBeLessThanOrEqual(page.viewportSize().width);
+
+  await linkElem.click();
+  expect(await page.evaluate('getSelection().toString()')).toBe(siteLink);
 });
 
 test('the online page of a game that does not exist', async ({ page }) => {

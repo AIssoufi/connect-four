@@ -340,6 +340,10 @@ in the list `PAGES`: what it shows only once they arrived. The capture waits for
 it never comes. Another test holds these requests, and checks that the selector then matches
 nothing.
 
+One test compares no capture: at both widths, it gives the invitation a link as long as the one of
+the site, and fails when its code is cut, when the page scrolls sideways, or when a click on the
+link does not select the whole of it.
+
 `playwright.config.js` starts its own `wrangler dev` on port 8799. Fonts render a little
 differently on each system, so the test runs in the Docker image of Playwright, in CI as on a
 computer, with Docker running:
