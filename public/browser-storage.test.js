@@ -32,6 +32,7 @@ const countKeptKeys = () => localStorage.length + sessionStorage.length;
 /** Keeps in the browser everything that the site keeps, through the functions of the pages. */
 const keepEverything = () => {
   saveNickname({ nickname: 'Karim' });
+  localStorage.setItem(STORAGE_KEYS.erasingMark, '1');
   saveSeat({ code: CODE, seat: 'red', seatKey: 'red-key' });
   saveSeat({ code: 'ABCDEF', seat: 'yellow', seatKey: 'yellow-key' });
   storeSettings({ settings: { level: 'hard', first: 'computer' } });

@@ -74,7 +74,9 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   also goes away when the player cancels or quits the game, or when the server deleted it. When a
   value was erased then kept again, which WebKit does not tell, the page stays and shows the new
   one: `watchKeptValue`, in the same file, for the setup and for the cards and the score against
-  the computer, and `public/nickname-field.js` for « Ton pseudo ».
+  the computer, and `public/nickname-field.js` for « Ton pseudo ». That last module also forgets,
+  after an erasing, a nickname typed and never kept, which it tells by a mark in `localStorage`
+  that does not hold the text ([Data kept](../data-kept.md)).
 - `public/game-address.js` keeps the game of `/local` and of `/computer` in the address of the page,
   after the `#`, and reads it again when `public/visit.js` says that the player came back with Back
   or Forward ([decision 0029](../decisions/0029-keep-the-game-of-a-page-in-its-address.md)).

@@ -93,6 +93,20 @@ describe('the text of the privacy page', () => {
     );
   });
 
+  it('lists all that the browser keeps, the erasing mark at the end, as decided on #341', () => {
+    const titleElem = [...parsePage(privacyHtml).querySelectorAll('h2')]
+      .find((elem) => elem.textContent === 'Ce que garde ton navigateur');
+    const items = [...titleElem.closest('section').querySelectorAll('li')]
+      .map((elem) => elem.textContent.replace(/\s+/g, ' '));
+
+    expect(items).toEqual([
+      expect.stringMatching(/^Ton pseudo et tes derniers réglages contre l’ordinateur : /),
+      expect.stringMatching(/^Ta place dans chaque partie en ligne : /),
+      expect.stringMatching(/^Ton score contre l’ordinateur : /),
+      'La date et l’heure où tu as quitté une page avec un pseudo tapé mais pas gardé : sans date de fin. Ce repère ne contient pas le pseudo et n’est envoyé nulle part. Il sert à oublier aussi ce pseudo après « Effacer de ce navigateur », qui supprime le repère.',
+    ]);
+  });
+
   it('gives the address of the person responsible as a link that opens a message', () => {
     const linkElems = [...parsePage(privacyHtml).querySelectorAll('main a')];
 
