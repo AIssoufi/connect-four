@@ -94,6 +94,12 @@ export const GAME_ADDRESS_PARAMS = { gameId: 'game', you: 'you' };
 export const GAME_ID_PATTERN = /^[\w-]+$/;
 
 /**
+ * The buttons of the mouse that open a link, as `MouseEvent.button` names them: the main one, and
+ * the middle one, in a new tab.
+ */
+export const LINK_OPENING_BUTTONS = [0, 1];
+
+/**
  * How the browser says that it opened a page: `new` by a link or its address, `return` by the
  * Back or the Forward button.
  */

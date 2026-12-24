@@ -49,6 +49,26 @@ const typeNickname = (value) => {
 };
 
 /**
+ * Clicks a link as a mouse does, and stops the navigation, which jsdom cannot do.
+ * @param {object} params
+ * @param {HTMLAnchorElement} params.linkElem - The link.
+ * @param {string} [params.type] - The event, `auxclick` for a button other than the main one.
+ * @param {object} [params.keys] - The keys or the button held, such as `{ ctrlKey: true }`.
+ * @returns {boolean} Whether the browser would follow the link: no script prevented it.
+ */
+const clickLink = ({ linkElem, type = 'click', keys = {} }) => {
+  let isFollowed = false;
+  const recordClick = (event) => {
+    isFollowed = !event.defaultPrevented;
+    event.preventDefault();
+  };
+  document.addEventListener(type, recordClick);
+  linkElem.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...keys }));
+  document.removeEventListener(type, recordClick);
+  return isFollowed;
+};
+
+/**
  * @param {string} selector - The selector of a link.
  * @returns {string|null} Where the link leads.
  */
@@ -203,8 +223,109 @@ describe('the nickname of the home page', () => {
     expect(getNicknameInput().value).toBe('Karim');
   });
 
+  it('runs on a page with the field alone', async () => {
+    await loadPage({ html: '<input id="nickname">' });
+
+    typeNickname('Karim');
+
+    expect(localStorage.getItem(STORAGE_KEYS.nickname)).toBe('Karim');
+  });
+
   it('runs on a page without the field', async () => {
     await expect(loadPage({ html: '<p>Vide</p>' })).resolves.toBeUndefined();
+  });
+});
+
+describe('the nickname that the field still shows after an erasing in another tab', () => {
+  /** @returns {string|null} The nickname that the browser keeps, `null` for none. */
+  const readKeptNickname = () => localStorage.getItem(STORAGE_KEYS.nickname);
+
+  /** @returns {HTMLAnchorElement} « À distance », which opens the page that creates a game. */
+  const getOnlineLink = () => document.querySelector(ONLINE_SELECTORS.onlineMode);
+
+  beforeEach(async () => {
+    await loadPage();
+    typeNickname('Samira');
+    localStorage.clear();
+  });
+
+  it.each([
+    ['a click', {}],
+    ['a click with Ctrl', { keys: { ctrlKey: true } }],
+    ['a click with Cmd', { keys: { metaKey: true } }],
+    ['a click with Shift', { keys: { shiftKey: true } }],
+    ['a middle click', { type: 'auxclick', keys: { button: 1 } }],
+    ['a middle click with Shift', { type: 'auxclick', keys: { button: 1, shiftKey: true } }],
+  ])('is kept for the online game that %s creates', (_case, click) => {
+    expect(clickLink({ linkElem: getOnlineLink(), ...click })).toBe(true);
+
+    expect(readKeptNickname()).toBe('Samira');
+  });
+
+  it.each([
+    ['nothing', '', null],
+    ['spaces', '   ', null],
+    ['outer spaces around it', '  Zoé ', 'Zoé'],
+    ['more characters than the server takes', 'x'.repeat(NICKNAME_MAX_LENGTH + 1), 'x'.repeat(NICKNAME_MAX_LENGTH)],
+  ])('is kept as the server takes it when the field shows %s', (_case, shown, expected) => {
+    getNicknameInput().value = shown;
+
+    clickLink({ linkElem: getOnlineLink() });
+
+    expect(readKeptNickname()).toBe(expected);
+  });
+
+  it('wins over the nickname that another tab kept since, even when the field is empty', () => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
+    getNicknameInput().value = '';
+
+    clickLink({ linkElem: getOnlineLink() });
+
+    expect(readKeptNickname()).toBeNull();
+  });
+
+  it.each([
+    ['does nothing', () => {}],
+    ['goes over the field', () => {
+      getNicknameInput().focus();
+      getNicknameInput().blur();
+    }],
+    ['opens the menu of « À distance »', () => {
+      clickLink({ linkElem: getOnlineLink(), type: 'auxclick', keys: { button: 2 } });
+    }],
+    ['downloads « À distance », by a click with Alt', () => {
+      clickLink({ linkElem: getOnlineLink(), keys: { altKey: true } });
+    }],
+    ['clicks « À distance » with Alt and Ctrl', () => {
+      clickLink({ linkElem: getOnlineLink(), keys: { altKey: true, ctrlKey: true } });
+    }],
+    ['clicks « À distance » with Alt and the middle button', () => {
+      clickLink({ linkElem: getOnlineLink(), type: 'auxclick', keys: { altKey: true, button: 1 } });
+    }],
+    ['opens the setup of a game against the computer', () => {
+      clickLink({ linkElem: document.querySelector('#computer-mode') });
+    }],
+    ['opens a game on this screen', () => {
+      clickLink({ linkElem: document.querySelector('#local-mode') });
+    }],
+    ['opens « J’ai un code »', () => {
+      clickLink({ linkElem: document.querySelector('.home-link') });
+    }],
+    ['leaves the page', () => { hidePage({ isToCache: false }); }],
+  ])('is kept nowhere when the player %s', (_case, act) => {
+    act();
+
+    expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }])).not.toContain('Samira');
+    expect(getNicknameInput().value).toBe('Samira');
+  });
+
+  it('does not stop « À distance » when the browser refuses to write the storage', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('The quota is exceeded.', 'QuotaExceededError');
+    });
+
+    expect(clickLink({ linkElem: getOnlineLink() })).toBe(true);
+    expect(readKeptNickname()).toBeNull();
   });
 });
 
@@ -228,25 +349,6 @@ describe('the modes of the home page', () => {
   const readNamedText = ({ elem, attribute }) => document.getElementById(
     elem.getAttribute(attribute),
   )?.textContent;
-
-  /**
-   * Clicks a link as a mouse does, and stops the navigation, which jsdom cannot do.
-   * @param {object} params
-   * @param {HTMLAnchorElement} params.linkElem - The link.
-   * @param {object} [params.keys] - The keys held, such as `{ ctrlKey: true }`.
-   * @returns {boolean} Whether the browser would follow the link: no script prevented it.
-   */
-  const clickLink = ({ linkElem, keys = {} }) => {
-    let isFollowed = false;
-    const recordClick = (event) => {
-      isFollowed = !event.defaultPrevented;
-      event.preventDefault();
-    };
-    document.addEventListener('click', recordClick);
-    linkElem.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...keys }));
-    document.removeEventListener('click', recordClick);
-    return isFollowed;
-  };
 
   /** @returns {HTMLDialogElement|null} The setup of a game against the computer. */
   const getSetupDialog = () => document.querySelector('.setup-dialog');
