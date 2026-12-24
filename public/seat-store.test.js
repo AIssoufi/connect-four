@@ -4,7 +4,7 @@ import {
 } from 'vitest';
 import { STORAGE_KEYS } from './online-constants.js';
 import {
-  cleanNickname, forgetSeat, readNickname, readSeat, saveNickname, saveSeat,
+  cleanNickname, forgetSeat, isSeatKey, readNickname, readSeat, saveNickname, saveSeat,
 } from './seat-store.js';
 
 const CODE = 'K7M2QX';
@@ -19,6 +19,19 @@ const BROKEN_STORAGE = {
 
 beforeEach(() => {
   localStorage.clear();
+});
+
+describe('isSeatKey', () => {
+  it.each([
+    ['the seat of any game', { key: 'connect-four:seat:K7M2QX' }, true],
+    ['the seat of the game', { key: 'connect-four:seat:K7M2QX', code: CODE }, true],
+    ['the seat of another game', { key: 'connect-four:seat:AAAAAA', code: CODE }, false],
+    ['the nickname', { key: STORAGE_KEYS.nickname }, false],
+    ['the nickname, for a game', { key: STORAGE_KEYS.nickname, code: CODE }, false],
+    ['an empty key', { key: '' }, false],
+  ])('tells %s', (_case, params, isSeat) => {
+    expect(isSeatKey(params)).toBe(isSeat);
+  });
 });
 
 describe('readSeat and saveSeat', () => {

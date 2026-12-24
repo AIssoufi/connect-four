@@ -2,6 +2,7 @@ import { isBrowserDataOpen } from './browser-storage.js';
 import { startComputerSetup } from './computer-setup.js';
 import { watchErasing } from './erasing-watch.js';
 import { startHeader } from './header.js';
+import { watchNicknameField } from './nickname-field.js';
 import { ONLINE_SELECTORS } from './online-constants.js';
 import { cleanNickname, readNickname, saveNickname } from './seat-store.js';
 
@@ -30,7 +31,8 @@ const onNicknameInput = (event) => {
 /**
  * Fills the nickname in again at the end of a load: after a reload or the Back button, the browser
  * puts back by itself the text that the field held, which the player may have erased since. A page
- * that comes from the cache of the browser is left alone, since `watchErasing` looks after it.
+ * that comes from the cache of the browser is left alone, since `watchErasing` and
+ * `watchNicknameField` look after it.
  * @param {PageTransitionEvent} event - The page shown.
  */
 const onPageShow = (event) => {
@@ -51,6 +53,7 @@ const startHomePage = () => {
   showKeptNickname();
   nicknameElem.addEventListener('input', onNicknameInput);
   window.addEventListener('pageshow', onPageShow);
+  watchNicknameField();
 };
 
 document.addEventListener('DOMContentLoaded', startHomePage);

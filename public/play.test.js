@@ -1856,4 +1856,58 @@ describe('a page that Back shows again', () => {
     expect(reloadPage).not.toHaveBeenCalled();
     expect(document.querySelector('#nickname').value).toBe('Samira');
   });
+
+  it('shows the nickname given after an erasing on an invitation, never the erased one', async () => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Samira');
+    fetchApi.mockResolvedValueOnce(waitingGameResponse);
+    await loadPage(`/p/${CODE}`);
+    hidePage();
+
+    localStorage.clear();
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
+    showPage();
+
+    expect(document.querySelector('#nickname').value).toBe('Karim');
+  });
+
+  it('is loaded again once its seat alone is gone', async () => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Samira');
+    await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    hidePage();
+
+    localStorage.removeItem(`${STORAGE_KEYS.seatPrefix}${CODE}`);
+    showPage();
+
+    expect(reloadPage).toHaveBeenCalledOnce();
+  });
+
+  it('keeps its game when the seat of another game is gone', async () => {
+    const otherSeatKey = `${STORAGE_KEYS.seatPrefix}AAAAAA`;
+    localStorage.setItem(otherSeatKey, '{}');
+    await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    hidePage();
+
+    localStorage.removeItem(otherSeatKey);
+    showPage();
+
+    expect(reloadPage).not.toHaveBeenCalled();
+    expect(getView()).toBe('game');
+  });
+
+  it.each([
+    ['cancelled', '#cancel-invite', HOST_ALONE],
+    ['quit', '#confirm-quit', undefined],
+  ])('is loaded again, without its seat, for a game that the player %s', async (_case, selector, players) => {
+    const state = buildState({ you: 'red', ...(players ? { players } : {}) });
+    await loadSeatedPage({ seat: 'red', state });
+    const linkElem = document.querySelector(selector);
+    linkElem.addEventListener('click', (event) => event.preventDefault());
+    linkElem.click();
+    hidePage();
+
+    showPage();
+
+    expect(reloadPage).toHaveBeenCalledOnce();
+    expect(readKeptSeat()).toBeNull();
+  });
 });

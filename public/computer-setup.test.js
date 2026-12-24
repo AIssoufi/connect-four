@@ -3,6 +3,8 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { COMPUTER_STORAGE_KEYS } from './computer-constants.js';
+import hidePage from './test-utils/hide-page.js';
+import showPage from './test-utils/show-page.js';
 
 /** The page: the controls that open the setup, a link among them, and another button. */
 const PAGE_HTML = `
@@ -277,5 +279,45 @@ describe('the parts of the setup that the page of the components shows', () => {
     const { buildLevelCards } = await import('./computer-setup.js');
 
     expect(buildLevelCards()).not.toBe(buildLevelCards());
+  });
+});
+
+describe('the setup dialog left open, on a page that Back shows again', () => {
+  /** Keeps a setup in the browser, as « Lancer la partie » does. */
+  const keepSettings = (settings) => {
+    localStorage.setItem(COMPUTER_STORAGE_KEYS.settings, JSON.stringify(settings));
+  };
+
+  beforeEach(() => {
+    keepSettings({ level: 'hard', first: 'computer' });
+    openWith();
+  });
+
+  it('shows the setup kept after an erasing, never the erased one', () => {
+    hidePage();
+    localStorage.clear();
+    keepSettings({ level: 'easy', first: 'me' });
+
+    showPage();
+
+    expect([getChecked('level'), getChecked('first')]).toEqual(['easy', 'me']);
+    expect(getNote()).toContain('Tu joueras les rouges');
+  });
+
+  it('keeps a choice that was not sent', () => {
+    check({ name: 'level', value: 'medium' });
+    hidePage();
+    keepSettings({ level: 'easy', first: 'me' });
+
+    showPage();
+
+    expect([getChecked('level'), getChecked('first')]).toEqual(['medium', 'computer']);
+  });
+
+  it('stays as it was when nothing changed', () => {
+    hidePage();
+    showPage();
+
+    expect([getChecked('level'), getChecked('first')]).toEqual(['hard', 'computer']);
   });
 });

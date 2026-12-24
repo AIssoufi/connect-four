@@ -3,7 +3,7 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { HELD_EVENTS_DELAY_MS } from './constants.js';
-import { watchErasing } from './erasing-watch.js';
+import { watchErasing, watchKeptValue } from './erasing-watch.js';
 import { reloadPage } from './navigation.js';
 import hidePage from './test-utils/hide-page.js';
 import showPage from './test-utils/show-page.js';
@@ -13,10 +13,13 @@ vi.mock('./navigation.js', () => ({ reloadPage: vi.fn() }));
 /** The listeners that the page of a test added to the window, which the next test must not run. */
 const pageListeners = [];
 
-/** Starts the watch, as a page does once it is loaded. */
-const loadPage = () => {
+/**
+ * Starts the watch, as a page does once it is loaded.
+ * @param {() => void} [start] - What the page starts, `watchErasing` by default.
+ */
+const loadPage = (start = watchErasing) => {
   const addListener = vi.spyOn(window, 'addEventListener');
-  watchErasing();
+  start();
   pageListeners.push(...addListener.mock.calls);
   addListener.mockRestore();
 };
@@ -152,6 +155,106 @@ describe('a page that Back shows again', () => {
 
     expect(localStorage).toHaveLength(0);
     expect(sessionStorage).toHaveLength(0);
+  });
+});
+
+describe('the seat of an online game that goes away without an erasing', () => {
+  const SEAT_KEY = 'connect-four:seat:K7M2QX';
+
+  beforeEach(() => {
+    localStorage.setItem(SEAT_KEY, '{}');
+    localStorage.setItem('connect-four:kept', '1');
+  });
+
+  it.each([
+    ['shows no online game', undefined],
+    ['has no code yet', { getSeatCode: () => null }],
+    ['shows another game', { getSeatCode: () => 'AAAAAA' }],
+  ])('leaves alone a page that %s', (_case, params) => {
+    loadPage(() => watchErasing(params));
+    hidePage();
+    localStorage.removeItem(SEAT_KEY);
+
+    showPage();
+
+    expect(reloadPage).not.toHaveBeenCalled();
+  });
+
+  it('loads the page of its game again, whose code came after the watch started', () => {
+    let code = null;
+    loadPage(() => watchErasing({ getSeatCode: () => code }));
+    code = 'K7M2QX';
+    hidePage();
+    localStorage.removeItem(SEAT_KEY);
+
+    showPage();
+
+    expect(reloadPage).toHaveBeenCalledOnce();
+  });
+
+  it('does not hide an erasing: the page is loaded again for the other keys', () => {
+    loadPage();
+    hidePage();
+    erase();
+
+    showPage();
+
+    expect(reloadPage).toHaveBeenCalledOnce();
+  });
+});
+
+describe('watchKeptValue', () => {
+  const KEY = 'connect-four:kept';
+  const onChange = vi.fn();
+
+  /** Starts the watch of the value of the key. */
+  const startWatch = () => watchKeptValue({
+    readValue: () => localStorage.getItem(KEY), onChange,
+  });
+
+  beforeEach(() => {
+    onChange.mockReset();
+    localStorage.setItem(KEY, 'before');
+    loadPage(startWatch);
+    hidePage();
+  });
+
+  it('gives both values when Back shows the page after a change', () => {
+    localStorage.setItem(KEY, 'after');
+    showPage();
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith({ previousValue: 'before', value: 'after' });
+  });
+
+  it('says nothing when the value is the same, also erased then kept again', () => {
+    erase();
+    localStorage.setItem(KEY, 'before');
+    showPage();
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('says nothing on a page that the browser has just loaded', () => {
+    localStorage.setItem(KEY, 'after');
+    showPage({ isFromCache: false });
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('compares with the last time that the page went away', () => {
+    localStorage.setItem(KEY, 'after');
+    showPage();
+    hidePage();
+    showPage();
+
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it('says nothing once the browser refuses the storage', () => {
+    vi.stubGlobal('localStorage', null);
+    showPage();
+
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
 
@@ -334,7 +437,7 @@ describe('the pages that load what the browser keeps', () => {
   });
 
   it.each(listKeptDataScripts())('starts the watch first, in %s', (file) => {
-    expect(MODULES[file]).toMatch(/\bwatchErasing\(\);\n\s*startHeader\(\);/);
+    expect(MODULES[file]).toMatch(/\bwatchErasing\([^;]*\);\n\s*startHeader\(\);/);
   });
 
   it('read what is kept through the module of the storages alone', () => {
