@@ -83,7 +83,7 @@ describe('the text of the privacy page', () => {
 
   it('lists the actions that move the deletion of an online game, as decided on #294', () => {
     expect(privacyText).toContain(
-      'la créer, la rejoindre, jouer, proposer une revanche, y répondre ou l’annuler, quitter la partie avant la fin d’une manche. La regarder ne compte pas.',
+      'la créer, la rejoindre, jouer, proposer une revanche, y répondre ou l’annuler, quitter la partie avant la fin d’une manche. La regarder ne compte pas. Si tu annules l’invitation avant l’arrivée de ton adversaire, la partie est supprimée dès que le serveur reçoit l’annulation.',
     );
   });
 

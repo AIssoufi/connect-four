@@ -840,8 +840,13 @@ const onPageShow = (event) => {
   if (event.persisted && isSeatGivenUp) reloadPage();
 };
 
-/** Gives up the seat of the game that the host cancels. */
+/**
+ * Cancels the invitation of the host, whose link leads home at once: the server deletes the game,
+ * or gives it to a guest who joined just before. Nothing waits for an answer nor says that the
+ * message is lost, such as offline: the game then stays open until its deletion.
+ */
 const onCancelClick = () => {
+  liveClient?.send({ type: LIVE_MESSAGE_TYPES.quit });
   liveClient?.stop();
   giveSeatUp();
 };

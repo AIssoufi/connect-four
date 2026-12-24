@@ -14,7 +14,8 @@ info:
     `POST /online/{code}/join`. Each one gets the key of their seat, then opens the WebSocket of
     `GET /online/{code}/live`, through which the moves and the state go: its messages are
     described in `docs/online-protocol.md` of the repository. An online game is deleted 7 days
-    after its creation, its join or its last move.
+    after its creation, its join or its last move, or as soon as its host cancels it before the
+    guest joins.
 
 
     Each path also answers `OPTIONS` with `204` and an `Allow` header that lists its methods:
@@ -693,7 +694,7 @@ components:
     OnlineGameNotFound:
       description: >-
         No online game has this code: it was never created, or it was deleted 7 days after its
-        creation, its join or its last move.
+        creation, its join or its last move, or its host cancelled it before the guest joined.
       content:
         application/json:
           schema:

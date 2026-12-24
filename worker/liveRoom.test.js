@@ -1,5 +1,5 @@
 import {
-  describe, it, expect, beforeEach,
+  describe, it, expect, beforeEach, vi,
 } from 'vitest';
 import { createLiveRoom, parseLiveMessage } from './liveRoom';
 import StoredOnlineGame from './StoredOnlineGame';
@@ -85,6 +85,7 @@ describe('createLiveRoom', () => {
   let game;
   let sockets;
   let room;
+  let deleteGame;
   let host;
   let guest;
 
@@ -144,7 +145,8 @@ describe('createLiveRoom', () => {
     host = await game.create({ code: CODE, nickname: 'Ada' });
     guest = null;
     sockets = [];
-    room = createLiveRoom({ getGame: () => game, getSockets: () => sockets });
+    deleteGame = vi.fn(async () => room.closeAll(GAME_DELETED));
+    room = createLiveRoom({ getGame: () => game, getSockets: () => sockets, deleteGame });
   });
 
   describe('hello', () => {
@@ -518,6 +520,7 @@ describe('createLiveRoom', () => {
       expect(hostTabSocket.closed).toEqual(SEAT_QUIT);
       expect(hostSocket.sent).toHaveLength(hostSentBefore);
       expect(hostTabSocket.sent).toHaveLength(hostTabSentBefore);
+      expect(deleteGame).not.toHaveBeenCalled();
       expect(guestSocket.closed).toBeNull();
       expect(getLastSent(guestSocket)).toEqual(expect.objectContaining({
         type: 'state',
@@ -584,13 +587,38 @@ describe('createLiveRoom', () => {
     });
   });
 
-  it('refuses a quit before the guest joins with waiting_for_opponent', async () => {
+  it('deletes the game that the host quits before the guest joins, and closes its tabs', async () => {
     const hostSocket = await connect(host.seatKey);
+    const hostTabSocket = await connect(host.seatKey);
+    const hostTabSentBefore = hostTabSocket.sent.length;
 
     await send(hostSocket, { type: 'quit' });
 
-    expect(getLastSent(hostSocket)).toEqual({ type: 'error', code: 'waiting_for_opponent' });
-    expect(hostSocket.closed).toBeNull();
+    expect(deleteGame).toHaveBeenCalledOnce();
+    expect(game.isCreated()).toBe(false);
+    expect(hostSocket.closed).toEqual(GAME_DELETED);
+    expect(hostTabSocket.closed).toEqual(GAME_DELETED);
+    expect(hostTabSocket.sent).toHaveLength(hostTabSentBefore);
+  });
+
+  it.each([
+    ['no hello', [], HELLO_REQUIRED],
+    ['a wrong key', [{ type: 'hello', seatKey: 'A'.repeat(43) }], SEAT_KEY_INVALID],
+    ['no key', [{ type: 'hello' }], SEAT_KEY_INVALID],
+    ['the code as its key', [{ type: 'hello', seatKey: CODE }], SEAT_KEY_INVALID],
+  ])('deletes nothing for the quit of a socket with %s', async (_case, messagesBefore, expectedClose) => {
+    const socket = openSocket();
+    await messagesBefore.reduce(
+      (previous, message) => previous.then(() => send(socket, message)),
+      Promise.resolve(),
+    );
+
+    await send(socket, { type: 'quit' });
+
+    expect(socket.closed).toEqual(expectedClose);
+    expect(deleteGame).not.toHaveBeenCalled();
+    expect(game.isCreated()).toBe(true);
+    expect(await game.findSeat(host.seatKey)).toBe('red');
   });
 
   it('refuses a move before the guest joins, with waiting_for_opponent', async () => {

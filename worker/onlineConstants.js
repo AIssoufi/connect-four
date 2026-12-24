@@ -98,7 +98,10 @@ const LIVE_MESSAGE_TYPES = Object.freeze({
   PLAY: 'play',
   /** From the client, a step of the rematch; from the server, how the rematch changed. */
   REMATCH: 'rematch',
-  /** From the client: its player quits the game, which the other seat wins by forfeit. */
+  /**
+   * From the client: its player quits the game, which the other seat wins by forfeit, or which is
+   * deleted when no guest joined yet.
+   */
   QUIT: 'quit',
   /** From the server: the game, the players and their presence. */
   STATE: 'state',
@@ -135,7 +138,7 @@ const LIVE_CLOSES = Object.freeze({
   SEAT_KEY_INVALID: Object.freeze({ code: 4001, reason: 'seat_key_invalid' }),
   /** The player of the seat quit the game: its key no longer opens it. */
   SEAT_QUIT: Object.freeze({ code: 4001, reason: 'seat_quit' }),
-  /** The game was deleted, 7 days after its last move. */
+  /** The game was deleted, 7 days after its last change or when its host cancelled it. */
   GAME_DELETED: Object.freeze({ code: 4004, reason: 'game_not_found' }),
 });
 
