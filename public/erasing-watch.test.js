@@ -328,8 +328,8 @@ describe('the pages that load what the browser keeps', () => {
 
   it('finds the scripts of every page', () => {
     expect(listPageScripts()).toEqual([
-      './code.js', './computer.js', './design.js', './home.js', './main.js', './not-found.js',
-      './play.js', './privacy.js',
+      './code.js', './computer.js', './design.js', './home.js', './legal-notice.js', './main.js',
+      './not-found.js', './play.js', './privacy.js',
     ]);
   });
 

@@ -25,6 +25,7 @@ const PAGE_NAMES = {
   './api/v1/index.html': HEADER_PAGES.api,
   './design.html': HEADER_PAGES.design,
   './privacy.html': HEADER_PAGES.privacy,
+  './legal-notice.html': HEADER_PAGES.legalNotice,
   'routes/notFoundPage.js': HEADER_PAGES.notFound,
 };
 
@@ -52,6 +53,7 @@ const EXPECTED_ITEMS = {
   [HEADER_PAGES.api]: ['Règles du jeu', GITHUB_NAME],
   [HEADER_PAGES.design]: ['Règles du jeu', GITHUB_NAME],
   [HEADER_PAGES.privacy]: ['Règles du jeu', GITHUB_NAME],
+  [HEADER_PAGES.legalNotice]: ['Règles du jeu', GITHUB_NAME],
 };
 
 /**

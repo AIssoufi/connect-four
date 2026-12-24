@@ -15,7 +15,10 @@ const SITE_PAGES = [
  * The links of the footer, the same on every page, in their order. A new link fails the tests
  * until every page has it.
  */
-const EXPECTED_LINKS = [{ name: 'Confidentialité', href: '/privacy', file: './privacy.html' }];
+const EXPECTED_LINKS = [
+  { name: 'Confidentialité', href: '/privacy', file: './privacy.html' },
+  { name: 'Mentions légales', href: '/legal-notice', file: './legal-notice.html' },
+];
 
 /** What may follow the footer in a page: nothing that shows in its flow. */
 const TAGS_AFTER_FOOTER = ['SCRIPT', 'DIALOG'];
@@ -35,7 +38,7 @@ const findFooterLinks = (page) => [...page.querySelectorAll('.site-footer a')];
 describe('the footer of every page', () => {
   it('finds the pages of the site', () => {
     expect(SITE_PAGES.map(({ file }) => file)).toEqual(expect.arrayContaining([
-      './index.html', './play.html', './api/v1/index.html', './privacy.html',
+      './index.html', './play.html', './api/v1/index.html', './privacy.html', './legal-notice.html',
     ]));
   });
 

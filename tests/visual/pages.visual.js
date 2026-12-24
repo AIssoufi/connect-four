@@ -54,6 +54,7 @@ const PAGES = [
   { name: 'api', route: '/api/v1/', readySelector: '#swagger-ui .opblock' },
   { name: 'not-found', route: '/no-such-page' },
   { name: 'privacy', route: '/privacy' },
+  { name: 'legal-notice', route: '/legal-notice' },
 ];
 
 /**

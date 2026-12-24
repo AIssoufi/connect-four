@@ -101,11 +101,8 @@ describe('the text of the privacy page', () => {
       .toEqual([['contact@issoufi.fr', 'mailto:contact@issoufi.fr']]);
   });
 
-  it.each([
-    ['a text left to write', /\[|\]|provisoire/i],
-    ['the legal notice', /mentions légales/i],
-  ])('announces nothing that the site does not have: %s', (_case, pattern) => {
-    expect(parsePage(privacyHtml).body.innerHTML).not.toMatch(pattern);
+  it('leaves no text to write', () => {
+    expect(parsePage(privacyHtml).body.innerHTML).not.toMatch(/\[|\]|provisoire/i);
   });
 
   it('is right that the API docs alone load files from another company, jsDelivr', () => {
