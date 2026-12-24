@@ -74,6 +74,13 @@ other player. Whoever opens the link sees who invites them, can give a nickname,
 yellow seat; the host plays red and starts. A third visitor finds the game unavailable, with a way
 to create a game or to type another code.
 
+« Annuler », in the header of the invitation, leads the host home at once and deletes the game on
+the server: the link then shows « Cette partie n’est plus disponible ». A page that shows the
+invitation already does not change by itself: it says so once its player clicks « Rejoindre la
+partie » or loads it again. When the other player joined just before, « Annuler » counts as
+« Quitter »: they read that the host left the game. When the server does not get the message, such
+as offline, nothing says so, and the link stays open until the game is deleted.
+
 « J’ai un code » on the home page opens `/code`, which takes the code in six tiles: in either
 case, without the characters that no code holds (`0`, `O`, `1`, `I`, `L`), typed or pasted from
 the clipboard, or as a whole link. « Rejoindre » turns on at the sixth character and opens the

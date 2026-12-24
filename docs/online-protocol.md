@@ -40,7 +40,7 @@ Every message is a JSON object, sent as text, with a `type`.
 | `aim` | `column`: 1 to 7, or `null` | The player moves over a column, or leaves the board. |
 | `play` | `column`: 1 to 7 | The player drops a token. |
 | `rematch` | `action`: `offer`, `accept`, `decline` or `cancel` | A step of the rematch, once the round is over. |
-| `quit` | none | The player leaves the game for good: the other seat wins by forfeit. |
+| `quit` | none | The player leaves the game for good: the other seat wins by forfeit, or the game is deleted when no guest joined yet. |
 
 `{"type":"ping"}`, written exactly so, gets `{"type":"pong"}`: the runtime answers it without
 waking the game, so a client may send it every 30 seconds to keep a socket open.
@@ -106,8 +106,15 @@ a new game on a new code. The server closes every socket of the seat that quit w
 `seat_quit`, and the key of that seat stops opening the game, while its nickname stays. A
 `state` goes to every socket of the other seat, which shows the seat that quit offline.
 
-A `quit` before the guest joins gets `waiting_for_opponent`: the host cancels the game by
-leaving it instead. Once the round is won or a draw, a `quit` gets `game_over`.
+Before the guest joins, a `quit` of the host cancels the invitation: the server deletes the game
+at once, with its code, the nickname and the hash of the key, and closes every socket with `4004`
+`game_not_found`. The code then answers `404` `game_not_found`, to a `GET` as to a join. The first
+to reach the server wins: a join that comes after the `quit` finds no game, and a `quit` that
+comes after the join gives the round to the guest by forfeit. A `quit` lost on its way changes
+nothing, and the game stays open until its deletion. Only the key of the host cancels: a socket
+without it has no seat, so its `quit` closes it with `4001`.
+
+Once the round is won or a draw, a `quit` gets `game_over`.
 
 ### Errors
 
@@ -117,7 +124,7 @@ the live socket alone:
 | Code | Why |
 | --- | --- |
 | `invalid_message` | The message is not a JSON object with a known `type`, a second `hello`, or a `rematch` with an unknown `action`. |
-| `waiting_for_opponent` | A `play` or a `quit` before the guest joins. |
+| `waiting_for_opponent` | A `play` before the guest joins. |
 | `invalid_column` | The `column` of an `aim` or a `play` is not an integer from 1 to 7. |
 | `not_your_turn` | A `play` of the seat that does not play next. |
 | `column_full` | The column holds 6 tokens. |
@@ -132,7 +139,7 @@ the live socket alone:
 | `4001` | `hello_required` | The first message is not a `hello`. |
 | `4001` | `seat_key_invalid` | The `hello` gives no key of a seat of this game. |
 | `4001` | `seat_quit` | The seat of the socket quit, maybe from another tab. |
-| `4004` | `game_not_found` | The game was deleted, 7 days after its last change. |
+| `4004` | `game_not_found` | The game was deleted, 7 days after its last change or when its host cancelled the invitation. |
 
 A client should not open the socket again after `4001` or `4004`. After any other close, such as
 a network failure, it may open it again and send its `hello`: the game kept every move.
@@ -173,7 +180,8 @@ host  ⇠ {"type":"state","you":"yellow","game":{"state":"won","winner":"yellow"
 ## Where it lives
 
 - `worker/OnlineGame.js`: the Durable Object of a game, named by its code, which holds the
-  live sockets with the hibernation API and deletes the game 7 days after its last change.
+  live sockets with the hibernation API and deletes the game 7 days after its last change,
+  or when its host cancels the invitation.
 - `worker/StoredOnlineGame.js`: the seats, the hashes of their keys, the moves, the round, the
   score, the offer of rematch and the seat that quit, saved in the storage of the Durable Object.
 - `worker/liveRoom.js`: the messages of the live sockets. Each socket keeps the seat it opened
@@ -186,4 +194,5 @@ host  ⇠ {"type":"state","you":"yellow","game":{"state":"won","winner":"yellow"
 these choices, and
 [decisions/0016](decisions/0016-swap-the-seats-for-a-rematch-on-the-same-code.md) the rematch,
 and [decisions/0017](decisions/0017-end-an-online-game-that-a-player-quits-by-forfeit.md) the
-quit.
+quit, and [decisions/0030](decisions/0030-delete-an-online-game-that-its-host-cancels.md) the
+cancelled invitation.

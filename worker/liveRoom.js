@@ -56,10 +56,12 @@ const isAimColumn = (column) => column === null || isValidColumnNumber(column);
  *   changes when it is deleted.
  * @param {() => LiveSocket[]} params.getSockets - Gives the open sockets of the object, such as
  *   `ctx.getWebSockets`.
+ * @param {() => Promise<void>} params.deleteGame - Deletes the game of the object and closes its
+ *   sockets, once its host cancelled the invitation.
  * @returns {object} The room: `receive`, `leave`, `broadcastState`, `getOnlineSeats` and
  *   `closeAll`.
  */
-const createLiveRoom = ({ getGame, getSockets }) => {
+const createLiveRoom = ({ getGame, getSockets, deleteGame }) => {
   /**
    * @param {LiveSocket} socket - A socket.
    * @returns {string | null} The seat that its `hello` proved, in the colors of the round being
@@ -278,7 +280,8 @@ const createLiveRoom = ({ getGame, getSockets }) => {
 
   /**
    * Ends the game on the quit of a seat: every socket of that seat closes, and the other seat gets
-   * the round won by forfeit. A refusal goes to the socket alone.
+   * the round won by forfeit. Before the guest joins, the quit cancels the invitation: the game
+   * is deleted, with every socket closed. A refusal goes to the socket alone.
    * @param {object} params
    * @param {LiveSocket} params.socket - The socket that quits.
    * @param {string} params.seat - Its seat.
@@ -292,6 +295,11 @@ const createLiveRoom = ({ getGame, getSockets }) => {
 
     if (result.refusal) {
       sendError(socket, result.refusal.code);
+      return;
+    }
+
+    if (result.isCancelled) {
+      await deleteGame();
       return;
     }
 

@@ -334,7 +334,7 @@ describe('the creation of a game at /online/new', () => {
     expect(FakeSocket.instances).toHaveLength(1);
   });
 
-  it('forgets the seat of a game that the host cancels', async () => {
+  it('sends the quit of a game that the host cancels, and forgets its seat', async () => {
     const socket = await loadSeatedPage({
       seat: 'red', state: buildState({ you: 'red', players: HOST_ALONE }),
     });
@@ -344,8 +344,32 @@ describe('the creation of a game at /online/new', () => {
     cancelElem.click();
 
     expect(cancelElem.getAttribute('href')).toBe('/');
+    expect(getSent(socket, 'quit')).toEqual([{ type: 'quit' }]);
     expect(readKeptSeat()).toBeNull();
     expect(socket.closeCode).toBe(1000);
+  });
+
+  it('lets the host cancel offline: the link leads home, without a message nor a new try', async () => {
+    const socket = await loadSeatedPage({
+      seat: 'red', state: buildState({ you: 'red', players: HOST_ALONE }),
+    });
+    vi.useFakeTimers();
+    socket.drop(1006);
+    const clickEvent = new MouseEvent('click', { bubbles: true, cancelable: true });
+    let isLinkFollowed;
+    document.addEventListener('click', (event) => {
+      isLinkFollowed = !event.defaultPrevented;
+      event.preventDefault();
+    }, { once: true });
+
+    document.querySelector('#cancel-invite').dispatchEvent(clickEvent);
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(isLinkFollowed).toBe(true);
+    expect(getSent(socket, 'quit')).toEqual([]);
+    expect(FakeSocket.instances).toHaveLength(1);
+    expect(readKeptSeat()).toBeNull();
+    expect(getText('#invite-alert')).toBe('');
   });
 
   it('copies the link, says so for a moment, then shows the label again', async () => {

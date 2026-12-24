@@ -866,6 +866,58 @@ describe('the Worker', () => {
       yellow.close();
     });
 
+    it('deletes an online game that its host cancels before the guest joins', async () => {
+      const clientIp = '198.51.100.9';
+      const { body: host } = await postOnline({ route: '/online', body: { nickname: 'Ada' }, clientIp });
+      const visitor = await openLiveClient(host.code);
+      visitor.send({ type: 'hello', seatKey: 'A'.repeat(43) });
+      visitor.send({ type: 'quit' });
+
+      expect((await visitor.closed).code).toBe(4001);
+      expect((await call({ route: `/online/${host.code}` })).status).toBe(OK_STATUS);
+
+      const red = await openLiveClient(host.code);
+      const redTab = await openLiveClient(host.code);
+      red.send({ type: 'hello', seatKey: host.seatKey });
+      await red.receive();
+      redTab.send({ type: 'hello', seatKey: host.seatKey });
+      await redTab.receive();
+
+      red.send({ type: 'quit' });
+
+      const deleted = { code: 4004, reason: 'game_not_found' };
+      const notFound = { status: NOT_FOUND_STATUS, body: ONLINE_GAME_NOT_FOUND };
+      expect(await red.closed).toEqual(deleted);
+      expect(await redTab.closed).toEqual(deleted);
+      expect(await call({ route: `/online/${host.code}` })).toEqual(notFound);
+      expect(await postOnline({
+        route: `/online/${host.code}/join`, body: { nickname: 'Grace' }, clientIp,
+      })).toEqual(notFound);
+    });
+
+    it('never deletes a game that a guest joined, when its host cancels at the same time', async () => {
+      const clientIp = '198.51.100.10';
+      const { body: host } = await postOnline({ route: '/online', body: { nickname: 'Ada' }, clientIp });
+      const red = await openLiveClient(host.code);
+      red.send({ type: 'hello', seatKey: host.seatKey });
+      await red.receive();
+
+      const joining = postOnline({
+        route: `/online/${host.code}/join`, body: { nickname: 'Grace' }, clientIp,
+      });
+      red.send({ type: 'quit' });
+      const join = await joining;
+      const redClose = await red.closed;
+      const summary = await call({ route: `/online/${host.code}` });
+
+      // Either order is right, as long as the join and the game agree.
+      const hasJoined = join.status === OK_STATUS;
+      expect(redClose.code).toBe(hasJoined ? 4001 : 4004);
+      expect(join.status).toBe(hasJoined ? OK_STATUS : NOT_FOUND_STATUS);
+      expect(summary.status).toBe(join.status);
+      expect(summary.body.state).toBe(hasJoined ? 'won' : undefined);
+    });
+
     it('answers the pings itself, and shows the host that the guest left', async () => {
       const { red, yellow } = await startOnlineGame('198.51.100.3');
 

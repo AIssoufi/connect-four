@@ -9,7 +9,7 @@ On the server:
 
 | Data | Until | Where in the code |
 | --- | --- | --- |
-| Online game: its moves, the rounds won, both nicknames, and a hash of the key of each seat | 7 days after the last action: create, join, play, offer, answer or cancel a rematch, quit before the end of a round | `worker/StoredOnlineGame.js`, `GAME_TTL_MS` |
+| Online game: its moves, the rounds won, both nicknames, and a hash of the key of each seat | 7 days after the last action: create, join, play, offer, answer or cancel a rematch, quit before the end of a round; or as soon as the server receives the cancellation of the host, before the guest joins | `worker/StoredOnlineGame.js`, `GAME_TTL_MS` and `quit` |
 | Local or computer game: its moves | 7 days after its start or its last move | `worker/Game.js`, `GAME_TTL_MS` |
 | Logs of the host: the errors alone | 7 days at most | [Logs](deployment.md#logs) |
 
