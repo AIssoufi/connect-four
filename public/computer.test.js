@@ -10,13 +10,13 @@ import {
   GAME_ROUTE, LAST_MOVE_CELL_CLASS_NAME, PLAYER_CARD_CLASS_NAMES, SELECTORS,
 } from './constants.js';
 import { getPlayRoute, getStatusRoute } from './api.js';
-import { reloadPage } from './navigation.js';
+import { goTo, reloadPage } from './navigation.js';
 import { STORAGE_KEYS } from './online-constants.js';
 import { FakeWorker } from './test-utils/fake-worker.js';
 import hidePage from './test-utils/hide-page.js';
 import showPage from './test-utils/show-page.js';
 
-vi.mock('./navigation.js', () => ({ reloadPage: vi.fn() }));
+vi.mock('./navigation.js', () => ({ goTo: vi.fn(), reloadPage: vi.fn() }));
 
 /** The id of the games of these tests. */
 const GAME_ID = 'abc';
@@ -191,6 +191,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal('fetch', fetchGame);
   vi.stubGlobal('Worker', FakeWorker);
+  vi.mocked(goTo).mockReset();
   vi.mocked(reloadPage).mockReset();
   FakeWorker.reset();
   localStorage.clear();
@@ -655,6 +656,41 @@ describe('the end of a game', () => {
     expect(getText(SELECTORS.status)).toBe('Match nul');
     expect(JSON.parse(sessionStorage.getItem(COMPUTER_STORAGE_KEYS.score)))
       .toEqual({ medium: { you: 1, computer: 0 } });
+  });
+});
+
+describe('the nickname of the player', () => {
+  /** Starts another game with « Changer de niveau », then « Lancer la partie ». */
+  const changeLevel = () => {
+    document.querySelector(COMPUTER_SELECTORS.setupOpener).click();
+    document.querySelector('.setup-dialog [type="submit"]').click();
+  };
+
+  it.each([
+    ['the one that another tab kept since', 'Karim', 'Karim'],
+    ['none after an erasing', null, null],
+  ])('is not kept again by « Changer de niveau », which leaves %s', async (_case, keptSince, expected) => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Samira');
+    await loadPage({ search: '?level=moyen&first=me', game: gameAfter('') });
+    localStorage.clear();
+    if (keptSince) localStorage.setItem(STORAGE_KEYS.nickname, keptSince);
+
+    changeLevel();
+
+    expect(getCard('red').textContent).toContain('Samira');
+    expect(goTo).toHaveBeenCalledExactlyOnceWith('/computer?level=moyen&first=me');
+    expect(localStorage.getItem(STORAGE_KEYS.nickname)).toBe(expected);
+  });
+
+  it('never leaves the device: no request holds it', async () => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Samira');
+    await loadPage({ search: '?level=moyen&first=me', game: gameAfter('') });
+    await playColumn({ columnIndex: 3, game: gameAfter('3') });
+    await letComputerPlay({ columnIndex: 3, game: gameAfter('33') });
+
+    expect(getCard('red').textContent).toContain('Samira');
+    expect(getSentMoves()).toHaveLength(2);
+    expect(JSON.stringify(fetchGame.mock.calls)).not.toContain('Samira');
   });
 });
 

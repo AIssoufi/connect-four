@@ -9,6 +9,7 @@ import {
 import { CLOSE_ICON_PATHS } from './constants.js';
 import { createElem, createIcon } from './dom.js';
 import { watchKeptValue } from './erasing-watch.js';
+import { goTo } from './navigation.js';
 
 /** The selector of the buttons of the dialog, by their action. */
 const ACTION_SELECTOR = '[data-setup-action]';
@@ -23,7 +24,10 @@ let dialogElem = null;
 let openerElem = null;
 
 /** Opens the address of a game; tests replace it. */
-let navigate = (url) => window.location.assign(url);
+let navigate = goTo;
+
+/** Runs when « Lancer la partie » starts a game, before its page opens; the page may set it. */
+let onGameStart = () => {};
 
 /**
  * Builds the top of the dialog: a handle on a phone, the icon of the computer, the title, its
@@ -325,7 +329,7 @@ const onDialogClick = (event) => {
 };
 
 /**
- * Keeps the setup chosen for the next time, then opens its game.
+ * Keeps the setup chosen for the next time, tells the page that a game starts, then opens it.
  * @param {SubmitEvent} event - The submit of the form, by « Lancer la partie » or Enter.
  */
 const onSetupSubmit = (event) => {
@@ -337,6 +341,7 @@ const onSetupSubmit = (event) => {
     first: choice.first ?? lastSettings.first,
   };
   storeSettings({ settings });
+  onGameStart();
   navigate(getComputerUrl(settings));
 };
 
@@ -346,7 +351,7 @@ const onSetupSubmit = (event) => {
  * @param {MouseEvent} event - The click.
  * @returns {boolean} `true` when the browser should follow the link of the control itself.
  */
-const isOpenElsewhereClick = (event) => event.button > 0
+export const isOpenElsewhereClick = (event) => event.button > 0
   || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
 
 /**
@@ -386,9 +391,12 @@ const openSetup = (event) => {
  * @param {object} [params]
  * @param {(url: string) => void} [params.openUrl] - Opens the address of the game chosen; tests
  *   replace it.
+ * @param {() => void} [params.onStart] - Runs when « Lancer la partie » starts a game, before its
+ *   page opens: the home page keeps the nickname that it shows.
  */
-export const startComputerSetup = ({ openUrl } = {}) => {
+export const startComputerSetup = ({ openUrl, onStart } = {}) => {
   if (openUrl) navigate = openUrl;
+  if (onStart) onGameStart = onStart;
   document.querySelectorAll(COMPUTER_SELECTORS.setupOpener).forEach((controlElem) => {
     controlElem.addEventListener('click', openSetup);
   });

@@ -2,13 +2,14 @@
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import { COMPUTER_SELECTORS } from './computer-constants.js';
 import pageHtml from './index.html?raw';
-import { reloadPage } from './navigation.js';
+import { goTo, reloadPage } from './navigation.js';
 import { NICKNAME_MAX_LENGTH, ONLINE_SELECTORS, STORAGE_KEYS } from './online-constants.js';
 import hidePage from './test-utils/hide-page.js';
 import showPage from './test-utils/show-page.js';
 
-vi.mock('./navigation.js', () => ({ reloadPage: vi.fn() }));
+vi.mock('./navigation.js', () => ({ goTo: vi.fn(), reloadPage: vi.fn() }));
 
 /** The listeners that the page of a test added to the window, which the next test must not run. */
 const pageListeners = [];
@@ -76,6 +77,7 @@ const getHref = (selector) => document.querySelector(selector)?.getAttribute('hr
 
 beforeEach(() => {
   localStorage.clear();
+  vi.mocked(goTo).mockReset();
   vi.mocked(reloadPage).mockReset();
 });
 
@@ -243,23 +245,74 @@ describe('the nickname that the field still shows after an erasing in another ta
   /** @returns {HTMLAnchorElement} « À distance », which opens the page that creates a game. */
   const getOnlineLink = () => document.querySelector(ONLINE_SELECTORS.onlineMode);
 
+  /** @returns {HTMLAnchorElement} « Contre l’ordinateur », which opens the setup of a game. */
+  const getComputerLink = () => document.querySelector(COMPUTER_SELECTORS.setupOpener);
+
+  /**
+   * Opens the setup of a game against the computer, then clicks in it.
+   * @param {string} selector - The selector of what to click, in the page.
+   */
+  const clickInSetup = (selector) => {
+    clickLink({ linkElem: getComputerLink() });
+    document.querySelector(selector).click();
+  };
+
+  /** The clicks that open a link in another tab or another window. */
+  const ELSEWHERE_CLICKS = [
+    ['a click with Ctrl', { keys: { ctrlKey: true } }],
+    ['a click with Cmd', { keys: { metaKey: true } }],
+    ['a click with Shift', { keys: { shiftKey: true } }],
+    ['a middle click', { type: 'auxclick', keys: { button: 1 } }],
+    ['a middle click with Shift', { type: 'auxclick', keys: { button: 1, shiftKey: true } }],
+  ];
+
   beforeEach(async () => {
     await loadPage();
     typeNickname('Samira');
     localStorage.clear();
   });
 
+  afterEach(() => {
+    document.querySelector('.setup-dialog')?.remove();
+  });
+
   it.each([
     ['a click', {}],
-    ['a click with Ctrl', { keys: { ctrlKey: true } }],
-    ['a click with Cmd', { keys: { metaKey: true } }],
-    ['a click with Shift', { keys: { shiftKey: true } }],
-    ['a middle click', { type: 'auxclick', keys: { button: 1 } }],
-    ['a middle click with Shift', { type: 'auxclick', keys: { button: 1, shiftKey: true } }],
+    ...ELSEWHERE_CLICKS,
   ])('is kept for the online game that %s creates', (_case, click) => {
     expect(clickLink({ linkElem: getOnlineLink(), ...click })).toBe(true);
 
     expect(readKeptNickname()).toBe('Samira');
+  });
+
+  it('is kept by « Lancer la partie », before the game against the computer opens', () => {
+    let keptAtOpening = null;
+    vi.mocked(goTo).mockImplementation(() => { keptAtOpening = readKeptNickname(); });
+
+    clickInSetup('.setup-dialog [type="submit"]');
+
+    expect(goTo).toHaveBeenCalledExactlyOnceWith('/computer?level=moyen&first=me');
+    expect(keptAtOpening).toBe('Samira');
+  });
+
+  it.each(ELSEWHERE_CLICKS)('is kept for the game against the computer that %s starts elsewhere', (_case, click) => {
+    expect(clickLink({ linkElem: getComputerLink(), ...click })).toBe(true);
+
+    expect(readKeptNickname()).toBe('Samira');
+  });
+
+  it.each([
+    ['« Lancer la partie »', () => clickInSetup('.setup-dialog [type="submit"]')],
+    ['a middle click on « Contre l’ordinateur »', () => {
+      clickLink({ linkElem: getComputerLink(), type: 'auxclick', keys: { button: 1 } });
+    }],
+  ])('gives way to no nickname when %s starts a game with an empty field', (_case, start) => {
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
+    getNicknameInput().value = '  ';
+
+    start();
+
+    expect(readKeptNickname()).toBeNull();
   });
 
   it.each([
@@ -303,7 +356,24 @@ describe('the nickname that the field still shows after an erasing in another ta
       clickLink({ linkElem: getOnlineLink(), type: 'auxclick', keys: { altKey: true, button: 1 } });
     }],
     ['opens the setup of a game against the computer', () => {
-      clickLink({ linkElem: document.querySelector('#computer-mode') });
+      clickLink({ linkElem: getComputerLink() });
+    }],
+    ['closes that setup with « Fermer »', () => { clickInSetup('.setup-close'); }],
+    ['closes that setup with « Annuler »', () => {
+      clickInSetup('.setup-actions [data-setup-action="close"]');
+    }],
+    ['closes that setup with a click beside it', () => { clickInSetup('.setup-dialog'); }],
+    ['opens the menu of « Contre l’ordinateur »', () => {
+      clickLink({ linkElem: getComputerLink(), type: 'auxclick', keys: { button: 2 } });
+    }],
+    ['clicks « Contre l’ordinateur » with Alt', () => {
+      clickLink({ linkElem: getComputerLink(), keys: { altKey: true } });
+    }],
+    ['clicks « Contre l’ordinateur » with Alt and Ctrl', () => {
+      clickLink({ linkElem: getComputerLink(), keys: { altKey: true, ctrlKey: true } });
+    }],
+    ['clicks « Contre l’ordinateur » with Alt and the middle button', () => {
+      clickLink({ linkElem: getComputerLink(), type: 'auxclick', keys: { altKey: true, button: 1 } });
     }],
     ['opens a game on this screen', () => {
       clickLink({ linkElem: document.querySelector('#local-mode') });
@@ -325,6 +395,17 @@ describe('the nickname that the field still shows after an erasing in another ta
     });
 
     expect(clickLink({ linkElem: getOnlineLink() })).toBe(true);
+    expect(readKeptNickname()).toBeNull();
+  });
+
+  it('does not stop « Lancer la partie » when the browser refuses to write the storage', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('The quota is exceeded.', 'QuotaExceededError');
+    });
+
+    clickInSetup('.setup-dialog [type="submit"]');
+
+    expect(goTo).toHaveBeenCalledOnce();
     expect(readKeptNickname()).toBeNull();
   });
 });
