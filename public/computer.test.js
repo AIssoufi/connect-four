@@ -9,7 +9,7 @@ import {
 import {
   GAME_ROUTE, LAST_MOVE_CELL_CLASS_NAME, PLAYER_CARD_CLASS_NAMES, SELECTORS,
 } from './constants.js';
-import { getPlayRoute } from './api.js';
+import { getPlayRoute, getStatusRoute } from './api.js';
 import { reloadPage } from './navigation.js';
 import { STORAGE_KEYS } from './online-constants.js';
 import { FakeWorker } from './test-utils/fake-worker.js';
@@ -96,15 +96,19 @@ const settle = () => vi.advanceTimersByTimeAsync(0);
  * tests of `main.js` do.
  * @param {object} params
  * @param {string} params.search - The query of the address, such as `?level=moyen&first=me`.
- * @param {object} params.game - The game that the API starts.
+ * @param {object} [params.game] - The game that the API starts or reads; none when the test sets
+ *   the answers itself.
  * @param {string} [params.visitType] - How the browser opened the page, by a link by default.
+ * @param {string} [params.hash] - The address from its `#`, empty by default.
  */
-const loadPage = async ({ search, game, visitType = 'navigate' }) => {
+const loadPage = async ({
+  search, game, visitType = 'navigate', hash = '',
+}) => {
   const page = new DOMParser().parseFromString(pageHtml, 'text/html');
   page.querySelectorAll('script').forEach((scriptElem) => scriptElem.remove());
   document.body.innerHTML = page.body.innerHTML;
-  window.history.replaceState(null, '', `/computer${search}`);
-  fetchGame.mockResolvedValueOnce(gameResponse(game));
+  window.history.replaceState(null, '', `/computer${search}${hash}`);
+  if (game) fetchGame.mockResolvedValueOnce(gameResponse(game));
   window.performance.getEntriesByType = () => [{ type: visitType }];
 
   const addDocumentListener = vi.spyOn(document, 'addEventListener');
@@ -262,6 +266,97 @@ describe('loading the page', () => {
     await loadPage({ search: '?level=expert', game: gameAfter('') });
 
     expect(window.location.search).toBe('?level=facile&first=me');
+  });
+});
+
+describe('coming back to the page', () => {
+  /** The page that the player comes back to with Back, where they play yellow. */
+  const RETURN = {
+    search: '?level=difficile&first=random',
+    hash: '#game=abc&you=yellow',
+    visitType: 'back_forward',
+  };
+
+  /** What the API answers for a game that it deleted. */
+  const DELETED_ANSWER = {
+    ok: false, status: 404, json: async () => ({ code: 'game_not_found', message: 'Gone.' }),
+  };
+
+  /** @returns {string[]} The routes that the page asked for, in order. */
+  const getRoutes = () => fetchGame.mock.calls.map(([route]) => route);
+
+  it('shows the game of the address again, with the color of the player and their turn', async () => {
+    await loadPage({ ...RETURN, game: gameAfter('3') });
+
+    expect(getRoutes()).toEqual([getStatusRoute('abc')]);
+    expect(getText(SELECTORS.status)).toBe('À toi de jouer');
+    expect(getCard('yellow').getAttribute('aria-label')).toBe('Toi, jaune, à ton tour');
+    expect(getCard('red').classList.contains(PLAYER_CARD_CLASS_NAMES.computer)).toBe(true);
+    expect(getCell({ rowIndex: 5, columnIndex: 3 }).className).toContain('red-token');
+    expect(window.location.search + window.location.hash)
+      .toBe('?level=difficile&first=random#game=abc&you=yellow');
+    expect(FakeWorker.instances).toHaveLength(0);
+  });
+
+  it('lets the computer play when it is its turn', async () => {
+    await loadPage({ ...RETURN, game: gameAfter('34') });
+    await letComputerPlay({ columnIndex: 3, game: gameAfter('343') });
+
+    expect(getRoutes()).toEqual([getStatusRoute('abc'), getPlayRoute('abc')]);
+    expect(JSON.parse(fetchGame.mock.lastCall[1].body)).toEqual({ playerId: 'red', column: 4 });
+    expect(getText(SELECTORS.status)).toBe('À toi de jouer');
+  });
+
+  it.each(['navigate', 'reload'])('starts a new game after %s, whatever the address', async (visitType) => {
+    await loadPage({
+      ...RETURN, search: '?level=moyen&first=me', visitType, game: gameAfter(''),
+    });
+
+    expect(getRoutes()).toEqual([GAME_ROUTE]);
+    expect(window.location.hash).toBe('#game=abc&you=red');
+  });
+
+  it.each([
+    '', '#game=abc', '#game=abc&you=blue', '#game=abc&you=toString', '#you=red', '#game=%&you=red',
+  ])('starts a new game for the address %j', async (hash) => {
+    await loadPage({ ...RETURN, hash, game: gameAfter('') });
+
+    expect(getRoutes()).toEqual([GAME_ROUTE]);
+  });
+
+  it.each([
+    ['over', gameResponse(gameAfter('0101015', { ...RED_COLUMN_WIN }))],
+    ['deleted', DELETED_ANSWER],
+  ])('starts a new game in place of a game %s, and counts nothing', async (name, answer) => {
+    fetchGame.mockResolvedValueOnce(answer)
+      .mockResolvedValueOnce(gameResponse({ ...gameAfter(''), id: 'def' }));
+    await loadPage({ ...RETURN, search: '?level=moyen&first=me' });
+
+    expect(getRoutes()).toEqual([getStatusRoute('abc'), GAME_ROUTE]);
+    expect(getText(SELECTORS.status)).toBe('À toi de jouer');
+    expect(sessionStorage.getItem(COMPUTER_STORAGE_KEYS.score)).toBeNull();
+    expect(window.location.hash).toBe('#game=def&you=red');
+  });
+
+  it('counts once the end of the game that the player came back to', async () => {
+    await loadPage({ ...RETURN, hash: '#game=abc&you=red', game: gameAfter('010101') });
+    await playColumn({ columnIndex: 0, game: gameAfter('0101010', RED_COLUMN_WIN) });
+
+    expect(JSON.parse(sessionStorage.getItem(COMPUTER_STORAGE_KEYS.score)))
+      .toEqual({ hard: { you: 1, computer: 0 } });
+  });
+
+  it('reads the same game with « Réessayer » when the server cannot be reached', async () => {
+    fetchGame.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await loadPage(RETURN);
+    expect(window.location.hash).toBe('#game=abc&you=yellow');
+
+    fetchGame.mockResolvedValueOnce(gameResponse(gameAfter('3')));
+    document.querySelector(`${SELECTORS.alert} ${SELECTORS.bannerAction}`).click();
+    await settle();
+
+    expect(getRoutes()).toEqual([getStatusRoute('abc'), getStatusRoute('abc')]);
+    expect(getCard('yellow').getAttribute('aria-label')).toBe('Toi, jaune, à ton tour');
   });
 });
 

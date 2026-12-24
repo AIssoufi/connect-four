@@ -3,12 +3,16 @@ import { JSDOM } from 'jsdom';
 import {
   beforeAll, describe, expect, it,
 } from 'vitest';
+import { BOARD_GIVEN_HEIGHT_PROPERTY } from './online-constants.js';
 
 /** The stylesheet of the pages, read from disk: Vitest leaves out the CSS that a test imports. */
 const styleCss = readFileSync(new URL('./style.css', import.meta.url), 'utf8');
 
 /** The condition of the rules that forced colors, such as a high contrast theme, apply. */
 const FORCED_COLORS_CONDITION = '(forced-colors: active)';
+
+/** The rules of `style.css`, its media queries included, as the browser parses them. */
+let sheetRules = [];
 
 /** The style rules of the forced colors block of `style.css`, as the browser parses them. */
 let forcedRules = [];
@@ -34,7 +38,8 @@ beforeAll(() => {
   const styleElem = document.createElement('style');
   styleElem.textContent = styleCss;
   document.head.append(styleElem);
-  const mediaRules = Array.from(styleElem.sheet.cssRules)
+  sheetRules = Array.from(styleElem.sheet.cssRules);
+  const mediaRules = sheetRules
     .filter((rule) => rule.media?.mediaText === FORCED_COLORS_CONDITION);
   forcedRules = mediaRules.flatMap((rule) => Array.from(rule.cssRules));
 });
@@ -80,6 +85,62 @@ describe('the forced colors of style.css', () => {
     expect(getForcedValue({
       selector: '.column-button:not(.is-aimed) .token', property: 'border-color',
     })).toBe('canvastext');
+  });
+});
+
+describe('the height that the board gives up in style.css', () => {
+  it('is none until a page sets it, and makes the board narrower', () => {
+    const { style } = sheetRules.find(({ selectorText }) => selectorText === '.game');
+
+    expect(style.getPropertyValue(BOARD_GIVEN_HEIGHT_PROPERTY).trim()).toBe('0px');
+    expect(style.getPropertyValue('--board-width').replace(/\s+/g, ''))
+      .toContain(`-var(${BOARD_GIVEN_HEIGHT_PROPERTY})*var(--board-full-width)`);
+  });
+});
+
+describe('the short dialogs', () => {
+  /** The condition of the bottom sheets of a phone. */
+  const PHONE_CONDITION = '(max-width: 599px)';
+
+  /**
+   * Finds the rules of a selector.
+   * @param {object} params
+   * @param {CSSRule[]} params.rules - The rules to look in.
+   * @param {string} params.selector - The selector, such as `.dialog-title`.
+   * @returns {CSSStyleRule[]} The rules that have this selector alone.
+   */
+  const findRules = ({ rules, selector }) => rules
+    .filter(({ selectorText }) => selectorText === selector);
+
+  it('keep their icon round when they are higher than the screen (#327)', () => {
+    const [{ style }] = findRules({ rules: sheetRules, selector: '.dialog-icon' });
+
+    expect(style.flexShrink).toBe('0');
+    expect(style.width).toBe('64px');
+    expect(style.height).toBe('64px');
+  });
+
+  it('keep the lines of their title close, and those of their text apart (#327)', () => {
+    const [title] = findRules({ rules: sheetRules, selector: '.dialog-title' });
+    const [text] = findRules({ rules: sheetRules, selector: '.dialog-text' });
+
+    expect(title.style.lineHeight).toBe('1.15');
+    expect(text.style.lineHeight).toBe('1.55');
+  });
+
+  it('give the smaller title of a bottom sheet a little more room (#327)', () => {
+    const phoneRules = sheetRules
+      .filter(({ media }) => media?.mediaText === PHONE_CONDITION)
+      .flatMap(({ cssRules }) => Array.from(cssRules));
+    const [title] = findRules({ rules: phoneRules, selector: '.confirm-dialog .dialog-title' });
+
+    expect(title.style.lineHeight).toBe('1.2');
+  });
+
+  it('take no other line height on the page « Confidentialité » (#327)', () => {
+    const legalCss = readFileSync(new URL('./legal.css', import.meta.url), 'utf8');
+
+    expect(legalCss).not.toMatch(/\.dialog-(title|text)/);
   });
 });
 

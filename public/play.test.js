@@ -8,8 +8,8 @@ import {
   NO_REMATCH_OFFER_MESSAGE, NOT_YOUR_TURN_MESSAGE, SELECTORS, TOO_MANY_STARTS_MESSAGE,
 } from './constants.js';
 import {
-  COPY_FAILED_MESSAGE, MOVE_NOT_SENT_MESSAGE, OPPONENT_LEFT_DIALOG_DELAY_MS,
-  QUIT_NOT_SENT_MESSAGE, REMATCH_NOT_SENT_MESSAGE, STORAGE_KEYS,
+  BOARD_GIVEN_HEIGHT_PROPERTY, COPY_FAILED_MESSAGE, MOVE_NOT_SENT_MESSAGE,
+  OPPONENT_LEFT_DIALOG_DELAY_MS, QUIT_NOT_SENT_MESSAGE, REMATCH_NOT_SENT_MESSAGE, STORAGE_KEYS,
 } from './online-constants.js';
 import { goTo, reloadPage } from './navigation.js';
 import FakeSocket from './test-utils/fake-socket.js';
@@ -252,6 +252,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   pageListeners.splice(0).forEach(([target, type, listener, options]) => {
     target.removeEventListener(type, listener, options);
@@ -1091,6 +1092,86 @@ describe('the connection of the seat', () => {
     expect(readKeptSeat()).toBeNull();
   });
 
+  describe('a game that the server deleted while no page was connected', () => {
+    /** The seat of another game, and the nickname, which must stay on the device. */
+    const OTHER_SEAT_KEY = `${STORAGE_KEYS.seatPrefix}ABCDEF`;
+    const OTHER_SEAT = JSON.stringify({ seat: 'yellow', seatKey: 'other-key' });
+    const GONE = respond({ status: 404, body: { code: 'game_not_found', message: '...' } });
+
+    beforeEach(() => {
+      localStorage.setItem(OTHER_SEAT_KEY, OTHER_SEAT);
+      localStorage.setItem(STORAGE_KEYS.nickname, 'Issoufi');
+    });
+
+    const expectGoneGame = () => {
+      expect(getView()).toBe('unavailable');
+      expect(readKeptSeat()).toBeNull();
+      expect(localStorage.getItem(OTHER_SEAT_KEY)).toBe(OTHER_SEAT);
+      expect(localStorage.getItem(STORAGE_KEYS.nickname)).toBe('Issoufi');
+    };
+
+    /**
+     * Makes the tries to open the socket fail, one after the other.
+     * @param {number} count - How many tries fail.
+     */
+    const failTries = async (count) => {
+      FakeSocket.last.drop(1006);
+      await vi.advanceTimersByTimeAsync(8000);
+      if (count > 1) await failTries(count - 1);
+    };
+
+    it('says so at once when its link opens, and forgets its seat alone', async () => {
+      fetchApi.mockResolvedValue(GONE);
+      keepSeat({ seat: 'red', seatKey: RED_KEY });
+      await loadPage(`/p/${CODE}`);
+
+      FakeSocket.last.drop(1006);
+      await settle();
+
+      expectGoneGame();
+      expect(FakeSocket.instances).toHaveLength(1);
+    });
+
+    it('says so after a cut in mid-game', async () => {
+      const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+      fetchApi.mockResolvedValue(GONE);
+      vi.useFakeTimers();
+
+      socket.drop(1006);
+      await vi.advanceTimersByTimeAsync(1000);
+      FakeSocket.last.drop(1006);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expectGoneGame();
+    });
+
+    it.each([
+      ['the network is cut', () => fetchApi.mockRejectedValue(new TypeError('Failed to fetch'))],
+      ['the server refuses the request', () => fetchApi.mockResolvedValue(respond({
+        status: 429, body: { code: 'too_many_starts' },
+      }))],
+      ['the server fails', () => fetchApi.mockResolvedValue(respond({ status: 503, body: {} }))],
+      ['a 404 comes from elsewhere', () => fetchApi.mockResolvedValue(respond({
+        status: 404, body: {},
+      }))],
+    ])('keeps the seat and goes on trying when %s', async (_case, setAnswer) => {
+      setAnswer();
+      keepSeat({ seat: 'red', seatKey: RED_KEY });
+      await loadPage(`/p/${CODE}`);
+      vi.useFakeTimers();
+
+      await failTries(10);
+      expect(FakeSocket.instances).toHaveLength(11);
+      expect(getView()).toBe('loading');
+      expect(getText('[data-view-name="loading"]')).toContain('Connexion à la partie…');
+      expect(readKeptSeat()).toEqual({ seat: 'red', seatKey: RED_KEY });
+
+      FakeSocket.last.open();
+      FakeSocket.last.receive(buildState({ you: 'red' }));
+      expect(getView()).toBe('game');
+    });
+  });
+
   it('forgets a seat whose key the server refuses, and reads the game as a visitor', async () => {
     fetchApi.mockResolvedValueOnce(respond({
       body: { code: CODE, state: 'playing', players: HOST_ALONE },
@@ -1199,12 +1280,16 @@ describe('the end of a round', () => {
    * @param {string} params.seat - The seat of the page.
    * @param {object} [params.score] - The rounds that each seat won.
    * @param {object} [params.rematch] - The offer of rematch that the state gives.
+   * @param {object} [params.players] - The players of the game.
    * @returns {Promise<FakeSocket>} The live socket.
    */
-  const loadEndedRound = ({ seat, score = { red: 1, yellow: 0 }, rematch }) => loadSeatedPage({
+  const loadEndedRound = ({
+    seat, score = { red: 1, yellow: 0 }, rematch, players,
+  }) => loadSeatedPage({
     seat,
     state: buildState({
       you: seat,
+      players,
       board: RED_WON_BOARD,
       lastPlayerWhoPlayed: 'red',
       game: RED_WON_GAME,
@@ -1239,6 +1324,27 @@ describe('the end of a round', () => {
    * @returns {boolean} Whether it has the classes of the red player.
    */
   const isRed = (selector) => document.querySelector(selector).classList.contains('red-player');
+
+  it('makes the board of a phone held upright give up the height of a long nickname', async () => {
+    const nickname = 'Maximilienne-Augusta';
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}]);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function getBox() {
+      const gameElem = this.closest('.game');
+      if (!gameElem) return { top: 0, height: 640 };
+
+      const isLong = gameElem.querySelector(SELECTORS.status).textContent.includes(nickname);
+      return { top: 0, bottom: isLong ? 672 : 616 };
+    });
+    await loadEndedRound({
+      seat: 'yellow', players: { ...BOTH_ONLINE, red: { nickname, online: true } },
+    });
+    window.dispatchEvent(new Event('resize'));
+
+    expect(getText(SELECTORS.status)).toBe(`${nickname} a gagné`);
+    expect(document.querySelector('#game').style.getPropertyValue(BOARD_GIVEN_HEIGHT_PROPERTY))
+      .toBe('32px');
+  });
 
   it('names the winner, the score with the player first, and who starts next', async () => {
     await loadEndedRound({ seat: 'red' });

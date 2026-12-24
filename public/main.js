@@ -13,6 +13,9 @@ import {
   renderAim, renderBoard, renderControlPanel, renderLastMoveOutline,
 } from './board.js';
 import { setText } from './dom.js';
+import {
+  forgetGameInAddress, isGameGone, keepGameInAddress, readGameToResume,
+} from './game-address.js';
 import { startHeader } from './header.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
 import { renderPlayerCards } from './players.js';
@@ -119,23 +122,29 @@ const readStatusIfBehind = async ({ result, movedGame, signal }) => {
  * Sends a request that returns a game status, then shows the game, or the message that explains
  * why the request failed. A move sent while another request waits is dropped; a new game cancels
  * the request that waits. When the answer to a move may leave the page behind the server, the
- * page reads the game again and shows it.
+ * page reads the game again and shows it. The address of the page keeps the game that it opens.
  * @param {object} params
  * @param {string} params.route - The path of the request.
- * @param {RequestInit} params.init - The method, the headers and the body.
+ * @param {RequestInit} [params.init] - The method, the headers and the body.
  * @param {object} [params.movedGame] - The game shown when the request plays a move in it; none
- *   for a request that starts a new game.
+ *   for a request that opens a game, a new one or the one that the player comes back to.
+ * @param {() => void} [params.onGameGone] - Runs in place of showing the game that the player
+ *   comes back to, when it cannot go on.
  */
-const sendGameRequest = async ({ route, init, movedGame }) => {
-  const isNewGame = movedGame === undefined;
-  if (pendingRequest && !isNewGame) {
+const sendGameRequest = async ({
+  route, init, movedGame, onGameGone,
+}) => {
+  const isOpening = movedGame === undefined;
+  if (pendingRequest && !isOpening) {
     return;
   }
 
   pendingRequest?.abort();
   const controller = new AbortController();
   pendingRequest = controller;
-  lastRequest = { route, init, movedGame };
+  lastRequest = {
+    route, init, movedGame, onGameGone,
+  };
   // The signal aborts only when a new game replaces this request: its answer is then dropped.
   const { signal } = controller;
   const result = await requestGame({ route, init, signal });
@@ -143,18 +152,25 @@ const sendGameRequest = async ({ route, init, movedGame }) => {
     return;
   }
 
-  const { game, error } = await readStatusIfBehind({ result, movedGame, signal });
+  const { game, error, code } = await readStatusIfBehind({ result, movedGame, signal });
   if (signal.aborted) {
     return;
   }
 
   pendingRequest = null;
+  const mustReplaceGame = onGameGone !== undefined && isGameGone({ game, code });
+  if (mustReplaceGame) {
+    onGameGone();
+    return;
+  }
+
   if (error) {
     renderMessage({ text: error });
     return;
   }
 
   renderMessage({ text: '' });
+  if (isOpening) keepGameInAddress({ gameId: game.id });
   updateGame(game);
 };
 
@@ -164,6 +180,22 @@ const sendGameRequest = async ({ route, init, movedGame }) => {
  * Only this page plays the game, so the board needs no polling.
  */
 const startGame = () => sendGameRequest({ route: GAME_ROUTE, init: { method: 'POST' } });
+
+/**
+ * Opens the first game of the page: the one of its address when the player comes back with the
+ * Back or the Forward button, as long as it can go on, and a new one otherwise. When the server
+ * does not answer, « Réessayer » reads the same game again.
+ */
+const openFirstGame = () => {
+  const gameToResume = readGameToResume();
+  if (gameToResume) {
+    sendGameRequest({ route: getStatusRoute(gameToResume.gameId), onGameGone: startGame });
+    return;
+  }
+
+  forgetGameInAddress();
+  startGame();
+};
 
 /** Sends the request that failed last again, from the button of its banner. */
 const retryLastRequest = () => {
@@ -291,5 +323,5 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelector(SELECTORS.replayButton).addEventListener('click', startGame);
   document.querySelector(SELECTORS.message).addEventListener('click', onBannerClick);
   document.querySelector(SELECTORS.alert).addEventListener('click', onBannerClick);
-  startGame();
+  openFirstGame();
 });

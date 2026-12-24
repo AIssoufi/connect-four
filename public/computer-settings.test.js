@@ -4,7 +4,7 @@ import {
 } from 'vitest';
 import { COMPUTER_STORAGE_KEYS } from './computer-constants.js';
 import {
-  drawColors, getComputerUrl, isFirstPlayer, isLevel, isNewVisit, readScore,
+  drawColors, getComputerUrl, getSideColors, isFirstPlayer, isLevel, readScore,
   readSettingsFromSearch, readStoredSettings, recordWin, resolveSettings, storeSettings,
 } from './computer-settings.js';
 
@@ -114,25 +114,6 @@ describe('resolveSettings', () => {
   });
 });
 
-describe('isNewVisit', () => {
-  it.each([
-    ['a link or the address', 'navigate', true],
-    ['Back or Forward', 'back_forward', false],
-    ['a reload', 'reload', false],
-    ['an unknown way', 'teleport', false],
-  ])('tells a page opened by %s', (name, type, isNew) => {
-    expect(isNewVisit({ getEntriesByType: () => [{ type }] })).toBe(isNew);
-  });
-
-  it.each([
-    ['no timings', null],
-    ['no list of entries', {}],
-    ['an empty list', { getEntriesByType: () => [] }],
-  ])('is no new visit in a browser with %s', (name, timings) => {
-    expect(isNewVisit(timings)).toBe(false);
-  });
-});
-
 describe('getComputerUrl', () => {
   it.each([
     [{ level: 'easy', first: 'me' }, '/computer?level=facile&first=me'],
@@ -176,6 +157,19 @@ describe('drawColors', () => {
 
   it('lets the player start for an unknown value', () => {
     expect(drawColors({ first: 'nobody' })).toEqual({ you: 'red', computer: 'yellow' });
+  });
+});
+
+describe('getSideColors', () => {
+  it.each([
+    ['red', { you: 'red', computer: 'yellow' }],
+    ['yellow', { you: 'yellow', computer: 'red' }],
+  ])('gives the other color to the computer when the player is %s', (you, colors) => {
+    expect(getSideColors(you)).toEqual(colors);
+  });
+
+  it.each([undefined, null, '', 'blue', 'RED', 'toString', 42, {}])('gives none for %s', (you) => {
+    expect(getSideColors(you)).toBeNull();
   });
 });
 

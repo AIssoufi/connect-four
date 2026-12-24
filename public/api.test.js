@@ -201,7 +201,7 @@ describe('requestGame', () => {
     expect(await requestGame({ route, fetchGame })).toEqual({ game: GAME });
   });
 
-  it('passes the route and the options to fetch, with a signal of its own', async () => {
+  it('passes the route and the options to fetch, past the HTTP cache, with its signal', async () => {
     const calls = [];
     const init = { method: 'POST', headers: { 'Content-Type': 'application/json' } };
     const fetchGame = async (...args) => {
@@ -211,10 +211,12 @@ describe('requestGame', () => {
 
     await requestGame({ route, init, fetchGame });
 
-    expect(calls).toEqual([[route, { ...init, signal: expect.any(AbortSignal) }]]);
+    expect(calls).toEqual([
+      [route, { cache: 'no-store', ...init, signal: expect.any(AbortSignal) }],
+    ]);
   });
 
-  it('sends a request without options with its signal alone', async () => {
+  it('reads a game from the server, never from the HTTP cache that Back prefers', async () => {
     const calls = [];
     const fetchGame = async (...args) => {
       calls.push(args);
@@ -223,7 +225,7 @@ describe('requestGame', () => {
 
     await requestGame({ route, fetchGame });
 
-    expect(calls).toEqual([[route, { signal: expect.any(AbortSignal) }]]);
+    expect(calls).toEqual([[route, { cache: 'no-store', signal: expect.any(AbortSignal) }]]);
   });
 
   it('explains a refused move by the code of its body, and gives that code', async () => {

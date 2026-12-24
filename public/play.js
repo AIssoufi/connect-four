@@ -18,6 +18,7 @@ import { renderMessage } from './banner.js';
 import {
   renderAim, renderBoard, renderControlPanel, renderLastMoveOutline,
 } from './board.js';
+import { watchBoardRoom } from './board-room.js';
 import { isDialogOpen } from './dialog.js';
 import { setText } from './dom.js';
 import { watchErasing } from './erasing-watch.js';
@@ -26,7 +27,7 @@ import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from 
 import { createAimSender, createLiveClient, isStateMessage } from './live-client.js';
 import { goTo } from './navigation.js';
 import {
-  createOnlineGame, getLiveUrl, joinOnlineGame, normalizeCode, readOnlineGame,
+  createOnlineGame, getLiveUrl, isOnlineGameGone, joinOnlineGame, normalizeCode, readOnlineGame,
 } from './online-api.js';
 import {
   getForfeitTexts, getInviteLink, getOnlineMoveText, getOnlineStatusText, getOpponentAimText,
@@ -277,6 +278,10 @@ const renderGame = () => {
   showOpponentAim();
   showTouchHint();
 };
+
+/** @returns {Array<string|null|undefined>} The nicknames of the players that the page knows. */
+const getNicknames = () => Object.values(lastState?.players ?? {})
+  .map((player) => player?.nickname);
 
 /** @returns {boolean} Whether the focus is on a control of the end of the round. */
 const isFocusInRoundEnd = () => Boolean(
@@ -561,6 +566,7 @@ const connect = ({ seatKey }) => {
     seatKey,
     onMessage: onLiveMessage,
     onStatusChange: onLiveStatusChange,
+    checkGameGone: () => isOnlineGameGone({ code }),
   });
   aimSender = createAimSender({ send: (message) => liveClient?.send(message) });
 };
@@ -955,5 +961,6 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelector(selector).addEventListener('click', onBannerClick);
     });
   });
+  watchBoardRoom(getNicknames);
   startPage();
 });

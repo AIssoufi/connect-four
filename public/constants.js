@@ -85,6 +85,21 @@ export const GAME_STATE_ATTRIBUTE = 'data-state';
 export const GAME_ROUTE = '/game';
 
 /**
+ * What the address of a page says after its `#` about the game to show again: its id, and the
+ * color of the player against the computer.
+ */
+export const GAME_ADDRESS_PARAMS = { gameId: 'game', you: 'you' };
+
+/** The ids that the page accepts from its address, which anybody can write by hand. */
+export const GAME_ID_PATTERN = /^[\w-]+$/;
+
+/**
+ * How the browser says that it opened a page: `new` by a link or its address, `return` by the
+ * Back or the Forward button.
+ */
+export const VISIT_TYPES = { new: 'navigate', return: 'back_forward' };
+
+/**
  * How long the page waits for the answer of a request, in milliseconds, before it takes the
  * server as unreachable. The API answers in well under a second; a phone that lost its signal
  * may never answer at all.
@@ -369,6 +384,9 @@ export const ROUND_NOT_OVER_MESSAGE = 'La manche n’est pas finie\u00a0: la rev
 /** The message shown when the offer of rematch that the player answers is gone. */
 export const NO_REMATCH_OFFER_MESSAGE = 'Cette revanche n’est plus proposée.';
 
+/** The code of the API for a game that does not exist, or that the server deleted. */
+export const GAME_NOT_FOUND_CODE = 'game_not_found';
+
 /**
  * The message of each error code that the API sends in a `4xx` body, or the live socket in an
  * `error` message: the `ERROR_CODES` of `app/constants.js`, which `public/api/v1/openapi.yaml`
@@ -388,7 +406,7 @@ export const ERROR_MESSAGES_BY_CODE = {
   unsupported_charset: UNSUPPORTED_FORMAT_MESSAGE,
   unsupported_media_type: UNSUPPORTED_FORMAT_MESSAGE,
   invalid_request: INVALID_REQUEST_MESSAGE,
-  game_not_found: GAME_NOT_FOUND_MESSAGE,
+  [GAME_NOT_FOUND_CODE]: GAME_NOT_FOUND_MESSAGE,
   route_not_found: UNKNOWN_ROUTE_MESSAGE,
   method_not_allowed: UNKNOWN_ROUTE_MESSAGE,
   too_many_starts: TOO_MANY_STARTS_MESSAGE,

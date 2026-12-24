@@ -2,7 +2,6 @@ import { getPageStorage } from './browser-storage.js';
 import {
   COMPUTER_LEVELS, COMPUTER_PARAMS, COMPUTER_PATH, COMPUTER_SIDES, COMPUTER_START_CHANCE,
   COMPUTER_STORAGE_KEYS, DEFAULT_COMPUTER_SETTINGS, FIRST_COLOR, FIRST_PLAYERS, LEVEL_PARAM_VALUES,
-  NEW_VISIT_TYPE,
 } from './computer-constants.js';
 import { PLAYER_COLOR_NAMES, STORAGE_NAMES } from './constants.js';
 import { hasOwnKey } from './utils.js';
@@ -102,18 +101,6 @@ export const storeSettings = ({ settings, storage = getPageStorage(STORAGE_NAMES
 };
 
 /**
- * Tells whether the player opened the page by a link or its address. The Back button and a reload
- * only show again the setup of an earlier visit, which the player may have erased since on the
- * privacy page.
- * @param {Performance} [timings] - The timings of the browser, those of the page by default.
- * @returns {boolean} `false` as well when the browser does not say how it opened the page.
- */
-export const isNewVisit = (timings = window.performance) => {
-  const [navigation] = timings?.getEntriesByType?.('navigation') ?? [];
-  return navigation?.type === NEW_VISIT_TYPE;
-};
-
-/**
  * Finds the setup of a game: each field from the address, else from the last setup stored, else
  * from the default one.
  * @param {object} params
@@ -164,6 +151,19 @@ export const drawColors = ({ first, random = Math.random }) => {
   return doesComputerStart
     ? { you: secondColor, computer: firstColor }
     : { you: firstColor, computer: secondColor };
+};
+
+/**
+ * Finds the color of each side from that of the player, as the address of a game keeps it.
+ * @param {unknown} you - The color of the player, such as `yellow`.
+ * @returns {{ you: string, computer: string } | null} The color of each side, or `null` for a
+ *   value that is no color.
+ * @example getSideColors('yellow') // { you: 'yellow', computer: 'red' }
+ */
+export const getSideColors = (you) => {
+  if (!hasOwnKey({ table: PLAYER_COLOR_NAMES, key: you })) return null;
+
+  return { you, computer: Object.keys(PLAYER_COLOR_NAMES).find((color) => color !== you) };
 };
 
 /**

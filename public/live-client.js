@@ -63,6 +63,11 @@ export const isStateMessage = (message) => {
  * Opens the live socket of a seat and keeps it open: it sends the `hello` of the seat at each
  * opening, pings the server every 20 seconds, and opens the socket again after a close, with a
  * growing wait, until the server ends the connection for good or the page stops it.
+ *
+ * A browser does not tell a page why a socket could not open: a deleted game, whose `404` takes
+ * the place of the upgrade, closes it as a network that is cut does. So after each try that never
+ * got its first `state`, the client asks whether the game is gone, without delaying the next try,
+ * and ends the connection as the close of a deleted game does once the answer is yes.
  * @param {object} params
  * @param {string} params.url - The URL of the live socket, from `getLiveUrl`.
  * @param {string} params.seatKey - The key of the seat.
@@ -70,6 +75,9 @@ export const isStateMessage = (message) => {
  * @param {(change: { status: string, closeCode?: number }) => void} params.onStatusChange -
  *   Called with each new state of `LIVE_STATUSES`: `live` comes with the first `state` after a
  *   `hello`, and `closed` with the close code that ended the connection.
+ * @param {() => Promise<boolean>} [params.checkGameGone] - Asks the server whether it no longer
+ *   has the game: `true` only when it says so, never for a server that does not answer. Without
+ *   it, the client tries again for ever.
  * @param {(url: string) => WebSocket} [params.createSocket] - Opens a socket, a `WebSocket` by
  *   default.
  * @param {Pick<typeof globalThis, 'setTimeout' | 'clearTimeout' | 'setInterval'
@@ -82,6 +90,7 @@ export const createLiveClient = ({
   seatKey,
   onMessage,
   onStatusChange,
+  checkGameGone = async () => false,
   createSocket = (socketUrl) => new WebSocket(socketUrl),
   timers = globalThis,
 }) => {
@@ -101,6 +110,25 @@ export const createLiveClient = ({
     const isOpen = socket?.readyState === SOCKET_OPEN_STATE;
     if (isOpen) socket.send(text);
     return isOpen;
+  };
+
+  const stop = () => {
+    isStopped = true;
+    timers.clearTimeout(reconnectTimer);
+    stopPings();
+    socket?.close(NORMAL_CLOSE_CODE);
+  };
+
+  const endIfGameGone = async () => {
+    const isGone = await checkGameGone();
+    const isAnswerUseless = isStopped || isLive;
+    if (!isGone || isAnswerUseless) return;
+
+    stop();
+    onStatusChange({
+      status: LIVE_STATUSES.closed,
+      closeCode: LIVE_FINAL_CLOSE_CODES.gameNotFound,
+    });
   };
 
   let open;
@@ -131,6 +159,7 @@ export const createLiveClient = ({
   };
 
   const onClose = (event) => {
+    const wasLive = isLive;
     stopPings();
     socket = null;
     isLive = false;
@@ -142,6 +171,7 @@ export const createLiveClient = ({
       return;
     }
     scheduleReconnect();
+    if (!wasLive) endIfGameGone();
   };
 
   open = () => {
@@ -163,12 +193,7 @@ export const createLiveClient = ({
 
   return {
     send: (message) => sendText(JSON.stringify(message)),
-    stop: () => {
-      isStopped = true;
-      timers.clearTimeout(reconnectTimer);
-      stopPings();
-      socket?.close(NORMAL_CLOSE_CODE);
-    },
+    stop,
   };
 };
 

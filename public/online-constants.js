@@ -4,7 +4,7 @@
  * its code. public/constants.js holds those that the local game shares with them, so that the
  * local game loads none of these.
  */
-import { PLAYER_CARD_CLASS_NAMES } from './constants.js';
+import { GAME_NOT_FOUND_CODE, PLAYER_CARD_CLASS_NAMES } from './constants.js';
 
 /** The route of the online games of the API, which `public/api/v1/openapi.yaml` describes. */
 export const ONLINE_ROUTE = '/online';
@@ -144,6 +144,30 @@ export const STORAGE_KEYS = {
 /** The longest nickname that the server takes, in characters. */
 export const NICKNAME_MAX_LENGTH = 20;
 
+/**
+ * The short nickname of the mockups: on a phone held upright, the buttons that it leaves in the
+ * first screen stay there with a longer one.
+ */
+export const SHORT_NICKNAME = 'Karim';
+
+/**
+ * The fewest characters that may take more room than the short nickname: `WWW` is wider than it in
+ * the fonts of the site, and `WW` is not.
+ */
+export const LONG_NICKNAME_MIN_LENGTH = 3;
+
+/**
+ * The phones held upright, where the buttons of the end of a round are under the board. On a wider
+ * screen they are above it or beside it, as on a phone held sideways, and the page scrolls.
+ */
+export const UPRIGHT_PHONES_QUERY = '(max-width: 599px) and (orientation: portrait)';
+
+/** The custom property of the height that the board gives up to the texts around it. */
+export const BOARD_GIVEN_HEIGHT_PROPERTY = '--board-given-height';
+
+/** The class of the hidden copy of the game that the page measures. */
+export const BOARD_ROOM_PROBE_CLASS_NAME = 'board-room-probe';
+
 /** The characters that the server takes out of a nickname: tabs, line breaks and the like. */
 export const NICKNAME_CONTROL_CHARACTERS = /\p{Cc}/gu;
 
@@ -198,6 +222,8 @@ export const ONLINE_SELECTORS = {
   opponentDialogText: '#opponent-dialog-text',
   resendLinkButton: '#resend-link',
   resendLinkLabel: '#resend-link .button-label',
+  game: '#game',
+  statusArea: '#game .game-status',
   scorePill: '#score-pill',
   scoreYou: '#score-you',
   scoreYouName: '#score-you .score-name',
@@ -206,6 +232,7 @@ export const ONLINE_SELECTORS = {
   scoreValue: '#score-value',
   rematchArea: '#rematch-area',
   endActions: '#end-actions',
+  roundEndButtons: '.end-buttons > *, .rematch-offer-actions > *',
   rematchButton: '#rematch-button',
   newOnlineGameLink: '#new-online-game',
   forfeitIcon: '#forfeit-icon',
@@ -231,7 +258,7 @@ export const ONLINE_MESSAGE_SLOTS = {
 
 /** The error codes of the online API after which the game cannot be joined. */
 export const ONLINE_ERROR_CODES = {
-  gameNotFound: 'game_not_found',
+  gameNotFound: GAME_NOT_FOUND_CODE,
   gameFull: 'game_full',
 };
 

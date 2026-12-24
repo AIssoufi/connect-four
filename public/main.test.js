@@ -123,7 +123,9 @@ const connectionError = () => new TypeError('Failed to fetch');
  * @param {RequestInit} init - The options that the page sends.
  * @returns {object} The options to expect, with any signal.
  */
-const withSignal = (init) => ({ ...init, signal: expect.any(AbortSignal) });
+const withSignal = (init) => ({
+  cache: 'no-store', ...init, signal: expect.any(AbortSignal),
+});
 
 /**
  * A fake `fetch` that never answers, as a server that a phone lost, until the signal of the
@@ -155,8 +157,13 @@ const settle = () => new Promise((resolve) => {
  * `DOMContentLoaded` listener is called directly: an event would also run the listeners of the
  * modules loaded by the previous tests. The listeners that it adds to the document are kept, so
  * that `afterEach` removes them.
+ * @param {object} [params]
+ * @param {string} [params.hash] - The address from its `#`, empty by default.
+ * @param {string} [params.visitType] - How the browser opened the page, by a link by default.
  */
-const loadPage = async () => {
+const loadPage = async ({ hash = '', visitType = 'navigate' } = {}) => {
+  window.history.replaceState(null, '', `/local${hash}`);
+  window.performance.getEntriesByType = () => [{ type: visitType }];
   const page = new DOMParser().parseFromString(pageHtml, 'text/html');
   page.querySelectorAll('script').forEach((scriptElem) => scriptElem.remove());
   document.body.innerHTML = page.body.innerHTML;
@@ -295,6 +302,108 @@ describe('loading the page', () => {
     expect(document.querySelector('.rules-dialog').hasAttribute('open')).toBe(true);
     expect(getCellClassNames()).toEqual(EMPTY_BOARD_CLASS_NAMES);
     expect(getPickerAttributes('tabindex')).toEqual(TAB_INDEXES_BY_FOCUSED_COLUMN[0]);
+  });
+});
+
+describe('coming back to the page', () => {
+  /** The page that the player comes back to with Back, on the game that its address keeps. */
+  const RETURN = { hash: '#game=abc', visitType: 'back_forward' };
+
+  it('shows the game of the address again, with its board and its turn', async () => {
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+    await loadPage(RETURN);
+
+    expect(fetchGame).toHaveBeenCalledExactlyOnceWith(getStatusRoute('abc'), withSignal({}));
+    expect(getCellClassNames()[RED_TOKEN_CELL_INDEX]).toContain('red-token');
+    expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
+    expect(getText(SELECTORS.lastMoveLine)).toBe('');
+    expect(window.location.hash).toBe('#game=abc');
+
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_YELLOW_MOVE));
+    getPickers()[1].click();
+    await settle();
+
+    expect(fetchGame).toHaveBeenLastCalledWith(getPlayRoute('abc'), expect.anything());
+    expect(getPlayBody(fetchGame.mock.lastCall)).toEqual({ playerId: 'yellow', column: 2 });
+  });
+
+  it.each(['navigate', 'reload'])('starts a new game after %s, whatever the address', async (visitType) => {
+    fetchGame.mockResolvedValueOnce(gameResponse({ ...NEW_GAME, id: 'def' }));
+    await loadPage({ ...RETURN, visitType });
+
+    expect(fetchGame).toHaveBeenCalledExactlyOnceWith(GAME_ROUTE, withSignal({ method: 'POST' }));
+    expect(window.location.hash).toBe('#game=def');
+  });
+
+  it.each(['', '#board', '#game=%'])('starts a new game for the address %j', async (hash) => {
+    fetchGame.mockResolvedValueOnce(gameResponse({ ...NEW_GAME, id: 'def' }));
+    await loadPage({ ...RETURN, hash });
+
+    expect(fetchGame).toHaveBeenCalledExactlyOnceWith(GAME_ROUTE, withSignal({ method: 'POST' }));
+    expect(window.location.hash).toBe('#game=def');
+  });
+
+  it.each([
+    ['over', () => gameResponse(WON_GAME)],
+    ['deleted', () => ({ ...refusalResponse('game_not_found'), status: 404 })],
+  ])('starts a new game in place of a game %s, without a message', async (name, getAnswer) => {
+    fetchGame.mockResolvedValueOnce(getAnswer())
+      .mockResolvedValueOnce(gameResponse({ ...NEW_GAME, id: 'def' }));
+    await loadPage(RETURN);
+
+    expect(fetchGame).toHaveBeenCalledTimes(2);
+    expect(fetchGame).toHaveBeenLastCalledWith(GAME_ROUTE, withSignal({ method: 'POST' }));
+    expect(getText(SELECTORS.status)).toBe(getStatusText(NEW_GAME));
+    expect(getMessageText()).toBe('');
+    expect(window.location.hash).toBe('#game=def');
+  });
+
+  it.each([
+    ['cannot be reached', () => Promise.reject(connectionError()), CONNECTION_ERROR_MESSAGE],
+    ['fails', () => Promise.resolve(errorResponse(500)), SERVER_ERROR_MESSAGE],
+  ])('reads the same game with « Réessayer » when the server %s', async (name, answer, message) => {
+    fetchGame.mockImplementationOnce(answer).mockImplementationOnce(answer);
+    await loadPage(RETURN);
+    expect(getMessageText()).toBe(message);
+    expect(window.location.hash).toBe('#game=abc');
+
+    const retry = () => document.querySelector(`${SELECTORS.alert} ${SELECTORS.bannerAction}`).click();
+    retry();
+    await settle();
+    expect(getMessageText()).toBe(message);
+
+    fetchGame.mockResolvedValueOnce(gameResponse(GAME_AFTER_RED_MOVE));
+    retry();
+    await settle();
+
+    expect(fetchGame.mock.calls.map(([route]) => route)).toEqual(Array(3).fill(getStatusRoute('abc')));
+    expect(getMessageText()).toBe('');
+    expect(getText(SELECTORS.status)).toBe(getStatusText(GAME_AFTER_RED_MOVE));
+  });
+
+  it('keeps the game shown in the address until « Nouvelle partie » starts another', async () => {
+    await loadPageWithGame(NEW_GAME);
+    fetchGame.mockRejectedValueOnce(connectionError());
+    clickNewGame();
+    await settle();
+    expect(window.location.hash).toBe('#game=abc');
+
+    fetchGame.mockResolvedValueOnce(gameResponse({ ...NEW_GAME, id: 'def' }));
+    clickNewGame();
+    await settle();
+    expect(window.location.hash).toBe('#game=def');
+  });
+
+  it('drops the game that it was reading once the player asks for a new one', async () => {
+    fetchGame.mockImplementationOnce(unansweredFetch);
+    await loadPage(RETURN);
+    fetchGame.mockResolvedValueOnce(gameResponse({ ...NEW_GAME, id: 'def' }));
+    clickNewGame();
+    await settle();
+
+    expect(fetchGame).toHaveBeenCalledTimes(2);
+    expect(getMessageText()).toBe('');
+    expect(window.location.hash).toBe('#game=def');
   });
 });
 

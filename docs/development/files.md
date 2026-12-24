@@ -67,6 +67,9 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   keeps starts it first: the home page, the online game, the game against the computer and
   `/design`, which draws the controls of the setup. `public/erasing-watch.test.js` fails for a
   page that does not.
+- `public/game-address.js` keeps the game of `/local` and of `/computer` in the address of the page,
+  after the `#`, and reads it again when `public/visit.js` says that the player came back with Back
+  or Forward ([decision 0029](../decisions/0029-keep-the-game-of-a-page-in-its-address.md)).
 - `/design`, outside the navigation and with `noindex`, shows each component in its states, for
   the owner and the visual test ([#209](https://github.com/AIssoufi/connect-four/issues/209)).
   `public/design.js` reads the pages of the site and draws each state of the table of
@@ -86,7 +89,9 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   The page loads `public/play.js`, which creates or joins the game with `public/online-api.js`,
   keeps the seat and the nickname in `localStorage` with `public/seat-store.js`, talks to the
   WebSocket with `public/live-client.js`, and draws its views with `public/online-views.js`, its
-  player cards with `public/online-players.js` and its texts with `public/online-texts.js`. It
+  player cards with `public/online-players.js` and its texts with `public/online-texts.js`.
+  `public/board-room.js` makes the board smaller when a long nickname would push the buttons of
+  the end of a round out of the first screen of a phone held upright. The page
   reuses the board, the status, the cards, the messages and the rules dialog of the local game,
   and the outline of the last move of the computer game, which `findLastMoveCell` of
   `public/utils.js` finds by comparing the boards, and `public/online.css` styles its views, the

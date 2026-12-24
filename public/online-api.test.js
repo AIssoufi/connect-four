@@ -6,7 +6,8 @@ import {
   SERVER_ERROR_MESSAGE, TOO_MANY_STARTS_MESSAGE,
 } from './constants.js';
 import {
-  createOnlineGame, getLiveUrl, getOnlineGameRoute, joinOnlineGame, normalizeCode, readOnlineGame,
+  createOnlineGame, getLiveUrl, getOnlineGameRoute, isOnlineGameGone, joinOnlineGame,
+  normalizeCode, readOnlineGame,
 } from './online-api.js';
 
 const CREATED = { code: 'K7M2QX', seat: 'red', seatKey: 'red-key' };
@@ -152,6 +153,34 @@ describe('readOnlineGame', () => {
 
     expect(await readOnlineGame({ code: 'K7M2QX', fetchApi }))
       .toEqual({ error: SERVER_ERROR_MESSAGE, errorCode: null });
+  });
+});
+
+describe('isOnlineGameGone', () => {
+  it('is true once the server says that no game has the code', async () => {
+    const fetchApi = answer({ status: 404, body: { code: 'game_not_found', message: '...' } });
+
+    expect(await isOnlineGameGone({ code: 'K7M2QX', fetchApi })).toBe(true);
+    expect(fetchApi).toHaveBeenCalledWith('/online/K7M2QX', undefined);
+  });
+
+  it.each([
+    ['a game that exists', { body: SUMMARY }],
+    ['a success that the page cannot read', { body: null }],
+    ['a 404 without the code of the API', { status: 404, body: {} }],
+    ['a 404 without a body', { status: 404, body: undefined }],
+    ['a 404 with another code', { status: 404, body: { code: 'route_not_found' } }],
+    ['too many requests', { status: 429, body: { code: 'too_many_starts' } }],
+    ['a server that fails', { status: 500, body: { code: 'internal_error' } }],
+    ['a host that is down', { status: 503, body: undefined }],
+  ])('is false for %s', async (_case, response) => {
+    expect(await isOnlineGameGone({ code: 'K7M2QX', fetchApi: answer(response) })).toBe(false);
+  });
+
+  it('is false when the network is cut', async () => {
+    const fetchApi = async () => { throw new TypeError('Failed to fetch'); };
+
+    expect(await isOnlineGameGone({ code: 'K7M2QX', fetchApi })).toBe(false);
   });
 });
 

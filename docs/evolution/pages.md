@@ -119,3 +119,30 @@ How it was measured: as in the previous steps, but on Node.js 22.22.1; the pages
 docs of the API and the components of `/design`.
 
 Decision: [0028. Write the footer in each page and check it with a test](../decisions/0028-write-the-footer-in-each-page-and-check-it-with-a-test.md)
+
+## 2026: a game that its page finds again
+
+A player who left `/local` or `/computer` during a game, to read « Confidentialité » for instance,
+found a new game on coming back
+([#300](https://github.com/AIssoufi/connect-four/issues/300)). The page now keeps the id of its
+game after the `#` of its address, and reads that game again when the player comes back with Back or
+Forward.
+
+| Figure | Before (`1fb9888`) | After |
+| --- | --- | --- |
+| Pages | 6 | 6 |
+| Weight of the local page | 368,173 bytes in 28 files, 226,250 gzipped | 375,023 bytes in 30 files, 228,845 gzipped |
+| Weight of the computer page | 492,436 bytes in 43 files, 264,714 gzipped | 500,577 bytes in 45 files, 267,612 gzipped |
+| Tests | 2670, in 82 files | 2834, in 85 files |
+| Uploaded bundle | 1256.57 KiB, 318.78 KiB gzipped | 1256.57 KiB, 318.78 KiB gzipped |
+| Vulnerabilities of `pnpm audit` | 0 | 0 |
+
+How it was measured: as in the previous steps, on Node.js 26.15.1; the weight of the computer page
+includes the worker and the search that it loads on the computer's first turn. The new tests
+include those of the other fixes that the same pull request brings: a deleted online game
+([#296](https://github.com/AIssoufi/connect-four/issues/296)), a long nickname
+([#302](https://github.com/AIssoufi/connect-four/issues/302) and
+[#326](https://github.com/AIssoufi/connect-four/issues/326)) and the icon of a dialog
+([#327](https://github.com/AIssoufi/connect-four/issues/327)).
+
+Decision: [0029. Keep the game of a page in its address](../decisions/0029-keep-the-game-of-a-page-in-its-address.md)
