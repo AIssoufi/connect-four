@@ -25,7 +25,8 @@ import { watchErasing } from './erasing-watch.js';
 import { startHeader } from './header.js';
 import { onControlPanelFocusIn, onControlPanelKeyDown, onDocumentKeyDown } from './keyboard.js';
 import { createAimSender, createLiveClient, isStateMessage } from './live-client.js';
-import { goTo } from './navigation.js';
+import { goTo, reloadPage } from './navigation.js';
+import { watchNicknameField } from './nickname-field.js';
 import {
   createOnlineGame, getLiveUrl, isOnlineGameGone, joinOnlineGame, normalizeCode, readOnlineGame,
 } from './online-api.js';
@@ -53,6 +54,9 @@ import { getWinningCells } from './winning-cells.js';
 
 /** The code of the game of the page, upper-cased, `null` until the page knows it. */
 let code = null;
+
+/** Whether the player gave the seat of the page up: they cancelled the game, or quit it. */
+let isSeatGivenUp = false;
 
 /** The live connection of the seat of the page, `null` without a seat. */
 let liveClient = null;
@@ -819,10 +823,25 @@ const onAcceptRematchClick = () => sendRematch(REMATCH_ACTIONS.accept);
 /** Turns the offer of the opponent down. */
 const onDeclineRematchClick = () => sendRematch(REMATCH_ACTIONS.decline);
 
-/** Forgets the seat of the game that the host cancels, before the link leaves the page. */
+/** Forgets the seat that the player gives up, before the link leaves the page. */
+const giveSeatUp = () => {
+  isSeatGivenUp = true;
+  forgetSeat({ code });
+};
+
+/**
+ * Loads the page again when Back shows it from the cache of the browser after the player gave its
+ * seat up: it would still show the game and the nickname of a seat that is gone.
+ * @param {PageTransitionEvent} event - The page shown.
+ */
+const onPageShow = (event) => {
+  if (event.persisted && isSeatGivenUp) reloadPage();
+};
+
+/** Gives up the seat of the game that the host cancels. */
 const onCancelClick = () => {
   liveClient?.stop();
-  forgetSeat({ code });
+  giveSeatUp();
 };
 
 /**
@@ -891,7 +910,7 @@ const onConfirmQuitClick = (event) => {
 
   liveClient.stop();
   liveClient = null;
-  forgetSeat({ code });
+  giveSeatUp();
 };
 
 /**
@@ -921,7 +940,7 @@ const startPage = () => {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-  watchErasing();
+  watchErasing({ getSeatCode: () => code });
   startHeader();
   const panelElem = document.querySelector(SELECTORS.controlPanel);
   const playAreaElem = document.querySelector(SELECTORS.playArea);
@@ -961,6 +980,8 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelector(selector).addEventListener('click', onBannerClick);
     });
   });
+  window.addEventListener('pageshow', onPageShow);
+  watchNicknameField();
   watchBoardRoom(getNicknames);
   startPage();
 });

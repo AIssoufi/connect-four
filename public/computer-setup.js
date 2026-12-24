@@ -4,10 +4,11 @@ import {
   SETUP_IDS, SETUP_TEXTS,
 } from './computer-constants.js';
 import {
-  getComputerUrl, isFirstPlayer, isLevel, resolveSettings, storeSettings,
+  getComputerUrl, isFirstPlayer, isLevel, readStoredSettings, resolveSettings, storeSettings,
 } from './computer-settings.js';
 import { CLOSE_ICON_PATHS } from './constants.js';
 import { createElem, createIcon } from './dom.js';
+import { watchKeptValue } from './erasing-watch.js';
 
 /** The selector of the buttons of the dialog, by their action. */
 const ACTION_SELECTOR = '[data-setup-action]';
@@ -276,6 +277,25 @@ const checkSettings = (settings) => {
   });
 };
 
+/**
+ * Checks the setup that the browser keeps now in the dialog that Back shows again open, in place
+ * of the one that it kept when the page went away. Another choice, not sent yet, stays.
+ * @param {object} change
+ * @param {{ level: string|null, first: string|null }} change.previousValue - The setup kept when
+ *   the page went away.
+ */
+const replaceShownSettings = ({ previousValue }) => {
+  if (!dialogElem) return;
+
+  const choice = readChoice();
+  const isPreviousShown = Object.values(SETUP_FIELDS)
+    .every((field) => choice[field] === previousValue[field]);
+  if (!isPreviousShown) return;
+
+  checkSettings(resolveSettings({ search: '' }));
+  showFirstNote();
+};
+
 /** Closes the dialog, as a modal one where the browser can; its `close` event follows. */
 const closeSetup = () => {
   if (!dialogElem?.hasAttribute('open')) return;
@@ -372,4 +392,5 @@ export const startComputerSetup = ({ openUrl } = {}) => {
   document.querySelectorAll(COMPUTER_SELECTORS.setupOpener).forEach((controlElem) => {
     controlElem.addEventListener('click', openSetup);
   });
+  watchKeptValue({ readValue: () => readStoredSettings(), onChange: replaceShownSettings });
 };

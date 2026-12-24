@@ -519,6 +519,56 @@ describe('a new game', () => {
     expect(getSentMoves()).toEqual([]);
   });
 
+  it('keeps its board, its turn and its score when the seat of an online game is gone', async () => {
+    const seatKey = `${STORAGE_KEYS.seatPrefix}K7M2QX`;
+    const score = JSON.stringify({ medium: { you: 2, computer: 1 } });
+    localStorage.setItem(seatKey, '{}');
+    sessionStorage.setItem(COMPUTER_STORAGE_KEYS.score, score);
+    await loadPage({ search: '?level=moyen&first=me', game: gameAfter('34') });
+    hidePage();
+
+    localStorage.removeItem(seatKey);
+    showPage();
+    await settle();
+
+    expect(reloadPage).not.toHaveBeenCalled();
+    expect(countStarts()).toBe(1);
+    expect(getCell({ rowIndex: 5, columnIndex: 3 }).className).toContain('red-token');
+    expect(getText(SELECTORS.status)).toBe('À toi de jouer');
+    expect(getText(COMPUTER_SELECTORS.scoreValue)).toBe('2\u00a0: 1');
+  });
+
+  it('shows the nickname and the score kept after an erasing, never the erased ones', async () => {
+    const keepScore = (medium) => sessionStorage
+      .setItem(COMPUTER_STORAGE_KEYS.score, JSON.stringify({ medium }));
+    const keepNickname = (nickname) => localStorage.setItem(STORAGE_KEYS.nickname, nickname);
+    keepNickname('Samira');
+    keepScore({ you: 2, computer: 1 });
+    await loadPage({ search: '?level=moyen&first=me', game: gameAfter('34') });
+    expect(getCard('red').textContent).toContain('Samira');
+    const settings = localStorage.getItem(COMPUTER_STORAGE_KEYS.settings);
+    hidePage();
+
+    localStorage.clear();
+    localStorage.setItem(COMPUTER_STORAGE_KEYS.settings, settings);
+    keepNickname('Karim');
+    keepScore({ you: 0, computer: 1 });
+    showPage();
+
+    expect(document.body.innerHTML).not.toContain('Samira');
+    expect(getCard('red').textContent).toContain('Karim');
+    expect(getText(COMPUTER_SELECTORS.scoreValue)).toBe('0\u00a0: 1');
+  });
+
+  it('does not fail when Back shows it before its game came', async () => {
+    fetchGame.mockReturnValueOnce(new Promise(() => {}));
+    await loadPage({ search: '?level=moyen&first=me' });
+    hidePage();
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
+
+    expect(() => showPage()).not.toThrow();
+  });
+
   it('is loaded again for the score alone, which the player erased', async () => {
     const score = { medium: { you: 2, computer: 1 } };
     await loadPage({ search: '?level=moyen&first=me', game: gameAfter('') });

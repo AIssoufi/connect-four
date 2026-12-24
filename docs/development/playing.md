@@ -118,7 +118,9 @@ it. Opening such an address keeps its setup too, but a reload or the Back button
 would bring back the choice that the player erased on `/privacy`. The Back button, or Forward,
 finds the game again as on `/local`, with the color of the player, `#game=<id>&you=red`, and the
 computer plays if it is its turn. After an erasing, a page that the browser kept in memory with the
-erased nickname or score is loaded again, which starts a new game.
+erased nickname or score is loaded again, which starts a new game. Where the browser does not tell
+of the erasing, since something was kept again meanwhile, the game goes on with the nickname and
+the score kept now. An online game that is cancelled, quit or deleted never starts it again.
 
 - The computer thinks in the browser, in a Web Worker, so the page never freezes: « L’ordinateur
   réfléchit », then its token drops no sooner than half a second after the last one landed.

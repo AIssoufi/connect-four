@@ -27,7 +27,7 @@ import {
   renderAim, renderBoard, renderControlPanel, renderLastMoveOutline,
 } from './board.js';
 import { setPlayerClass, setText } from './dom.js';
-import { watchErasing } from './erasing-watch.js';
+import { watchErasing, watchKeptValue } from './erasing-watch.js';
 import {
   forgetGameInAddress, isGameGone, keepGameInAddress, readGameToResume,
 } from './game-address.js';
@@ -220,6 +220,19 @@ const playComputerMove = async ({ game, droppedCell }) => {
 };
 
 /**
+ * Shows the cards of the two sides, with the nickname that the browser keeps.
+ * @param {object} game - The game status that the API returned.
+ */
+const showCards = (game) => {
+  renderCardsFromTexts({
+    game,
+    getTexts: getComputerCardTexts({
+      you: colors.you, level: settings.level, yourName: readNickname(),
+    }),
+  });
+};
+
+/**
  * Shows a game status: the board with the outline of the computer's last token, the column
  * pickers of the player, the status, the cards, the score, and the buttons of the end. On the
  * turn of the computer, it lets the computer play.
@@ -249,12 +262,7 @@ const updateGame = (game) => {
     selector: COMPUTER_SELECTORS.lastMoveLine,
     text: getComputerMoveText(computerMoveCell?.columnIndex ?? null),
   });
-  renderCardsFromTexts({
-    game,
-    getTexts: getComputerCardTexts({
-      you: colors.you, level: settings.level, yourName: readNickname(),
-    }),
-  });
+  showCards(game);
   countResult(game);
   showScore();
   showThinking();
@@ -510,6 +518,23 @@ const onPageShow = (event) => {
 };
 
 /**
+ * Shows the nickname and the score that the browser keeps now, when Back shows the page from the
+ * cache and they changed since: the game goes on without what the player erased.
+ */
+const watchShownPlayer = () => {
+  watchKeptValue({
+    readValue: readNickname,
+    onChange: () => {
+      if (currentGame) showCards(currentGame);
+    },
+  });
+  watchKeptValue({
+    readValue: () => readScore({ level: settings.level }),
+    onChange: showScore,
+  });
+};
+
+/**
  * Starts the page: reads its setup from its address, else from the last setup, keeps it for the
  * setup dialog on a new visit and shows it in the address, next to the game that the address
  * keeps, then opens a game.
@@ -541,6 +566,7 @@ const startComputerPage = () => {
   document.querySelector(SELECTORS.alert).addEventListener('click', onBannerClick);
   window.addEventListener('pagehide', onPageHide);
   window.addEventListener('pageshow', onPageShow);
+  watchShownPlayer();
   startComputerSetup();
   openFirstGame();
 };

@@ -96,6 +96,31 @@ describe('the nickname of the home page', () => {
     expect(getNicknameInput().value).toBe('Karim ');
   });
 
+  it('shows the nickname given after an erasing, never the erased one', async () => {
+    await loadPage();
+    typeNickname('Samira');
+    hidePage();
+
+    localStorage.clear();
+    localStorage.setItem(STORAGE_KEYS.nickname, 'Karim');
+    showPage();
+
+    expect(getNicknameInput().value).toBe('Karim');
+  });
+
+  it('leaves the page alone when the seat of an online game is gone', async () => {
+    await loadPage();
+    typeNickname('Karim ');
+    localStorage.setItem(`${STORAGE_KEYS.seatPrefix}K7M2QX`, '{}');
+    hidePage();
+
+    localStorage.removeItem(`${STORAGE_KEYS.seatPrefix}K7M2QX`);
+    showPage();
+
+    expect(reloadPage).not.toHaveBeenCalled();
+    expect(getNicknameInput().value).toBe('Karim ');
+  });
+
   it('leaves alone what the browser fills in when it blocks the storage', async () => {
     vi.stubGlobal('localStorage', null);
     await loadPage();

@@ -11,6 +11,17 @@ import { hasOwnKey } from './utils.js';
 const getSeatStorageKey = (code) => `${STORAGE_KEYS.seatPrefix}${code}`;
 
 /**
+ * Tells whether a key of the storage is the one of a seat, of the game of a code or of any game.
+ * @param {object} params
+ * @param {string} params.key - The key, such as `connect-four:seat:K7M2QX`.
+ * @param {string|null} [params.code] - The code of the game, none for the seat of any game.
+ * @returns {boolean} `false` for every other key, such as the nickname.
+ */
+export const isSeatKey = ({ key, code = null }) => (code === null
+  ? key.startsWith(STORAGE_KEYS.seatPrefix)
+  : key === getSeatStorageKey(code));
+
+/**
  * Tells whether a value read from the storage is a seat: a known color and a key.
  * @param {unknown} value - The value, as JSON parsed it.
  * @returns {boolean} `true` for `{ seat, seatKey }` with a color of `PLAYER_COLOR_NAMES` and a
