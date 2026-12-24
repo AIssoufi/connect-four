@@ -1870,6 +1870,23 @@ describe('a page that Back shows again', () => {
     expect(document.querySelector('#nickname').value).toBe('Karim');
   });
 
+  it.each([
+    ['the nickname kept since', 'Samira', 'Samira B', 'Karim', 'Karim'],
+    ['an empty field when none was ever kept', null, 'Samira', null, ''],
+  ])('shows, after an erasing, %s and never the one typed without joining', async (_case, keptBefore, typed, keptSince, expected) => {
+    if (keptBefore) localStorage.setItem(STORAGE_KEYS.nickname, keptBefore);
+    fetchApi.mockResolvedValueOnce(waitingGameResponse);
+    await loadPage(`/p/${CODE}`);
+    document.querySelector('#nickname').value = typed;
+    hidePage();
+
+    localStorage.clear();
+    if (keptSince) localStorage.setItem(STORAGE_KEYS.nickname, keptSince);
+    showPage();
+
+    expect(document.querySelector('#nickname').value).toBe(expected);
+  });
+
   it('is loaded again once its seat alone is gone', async () => {
     localStorage.setItem(STORAGE_KEYS.nickname, 'Samira');
     await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });

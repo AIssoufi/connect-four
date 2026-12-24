@@ -135,10 +135,14 @@ export const OPPONENT_LEFT_DIALOG_DELAY_MS = 4000;
 /** How long a button that copied the link says so. */
 export const COPY_CONFIRMATION_MS = 2000;
 
-/** The keys of `localStorage`: the seat that this device holds in each game, and its nickname. */
+/**
+ * The keys of `localStorage`: the seat that this device holds in each game, its nickname, and the
+ * mark by which `nickname-field.js` tells that the player erased everything.
+ */
 export const STORAGE_KEYS = {
   seatPrefix: 'connect-four:seat:',
   nickname: 'connect-four:nickname',
+  erasingMark: 'connect-four:erasing-mark',
 };
 
 /** The longest nickname that the server takes, in characters. */

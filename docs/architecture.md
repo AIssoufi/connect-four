@@ -147,11 +147,11 @@ sequenceDiagram
   `/api/v1/` is `api/v1/index.html`, the API docs.
 - **Design tokens** in `public/tokens.css`, self-hosted fonts in `public/fonts/`; every screen was
   drawn first ([Design](ai-workflow/design.md)).
-- **State**: the server is the source of truth; the page keeps only the seat key, the nickname and
-  the settings of the computer, in `localStorage`, and the score against the computer, in
-  `sessionStorage` until the tab closes; `/privacy` erases all of it at once. The address of
-  `/local` and `/computer` holds the id of their game after its `#`, for the Back button
-  ([decision 0029](decisions/0029-keep-the-game-of-a-page-in-its-address.md)).
+- **State**: the server is the source of truth; the page keeps only the seat key, the nickname,
+  the settings of the computer and the mark that tells an erasing, in `localStorage`, and the score
+  against the computer, in `sessionStorage` until the tab closes; `/privacy` erases all of it at
+  once. The address of `/local` and `/computer` holds the id of their game after its `#`, for the
+  Back button ([decision 0029](decisions/0029-keep-the-game-of-a-page-in-its-address.md)).
   [Data kept](data-kept.md) lists all that the server and the browser keep, and until when.
 
 ## Security
