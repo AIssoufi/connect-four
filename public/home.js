@@ -1,5 +1,6 @@
 import { isBrowserDataOpen } from './browser-storage.js';
-import { startComputerSetup } from './computer-setup.js';
+import { COMPUTER_SELECTORS } from './computer-constants.js';
+import { isOpenElsewhereClick, startComputerSetup } from './computer-setup.js';
 import { LINK_OPENING_BUTTONS } from './constants.js';
 import { watchErasing } from './erasing-watch.js';
 import { startHeader } from './header.js';
@@ -22,7 +23,7 @@ const showKeptNickname = () => {
 };
 
 /**
- * Keeps the nickname as the player types it, for the online game that they create or join next.
+ * Keeps the nickname as the player types it, for the game that they start or join next.
  * @param {InputEvent} event - The change of the field.
  */
 const onNicknameInput = (event) => {
@@ -30,26 +31,53 @@ const onNicknameInput = (event) => {
 };
 
 /**
- * Keeps the nickname that the field shows when the player opens « À distance », for the game that
- * the next page creates. The browser may not keep it any more: an erasing in another tab empties
- * the storage and leaves the field of this page as it is. Until the player opens a game, such a
- * text is neither kept nor sent.
+ * Keeps the nickname that the field shows when the player starts a game, online or against the
+ * computer, for the next page, which reads it from the storage. The browser may not keep it any
+ * more: an erasing in another tab empties the storage and leaves the field of this page as it is.
+ * Until the player starts a game, such a text is neither kept nor sent.
  */
 const keepShownNickname = () => {
   const nicknameElem = document.querySelector(ONLINE_SELECTORS.nicknameInput);
-  saveNickname({ nickname: nicknameElem.value });
+  if (nicknameElem) saveNickname({ nickname: nicknameElem.value });
 };
 
 /**
- * Keeps the nickname shown when a click opens « À distance », in this tab or in a new one. The
- * right button opens a menu, and with Alt, Chromium downloads the link and Firefox does nothing: no
- * game is created, so nothing is kept.
+ * Tells whether a click on a mode opens its link, in this tab or in another one. The right button
+ * opens a menu, and with Alt, Chromium downloads the link and Firefox does nothing: no game starts.
  * @param {MouseEvent} event - The click, which the browser also sends for the Enter key.
+ * @returns {boolean} `true` for the main and the middle buttons, without Alt.
+ */
+const isLinkOpeningClick = (event) => LINK_OPENING_BUTTONS.includes(event.button) && !event.altKey;
+
+/**
+ * Keeps the nickname shown when a click opens « À distance », whose page creates a game.
+ * @param {MouseEvent} event - The click.
  */
 const onOnlineModeClick = (event) => {
-  const isOpeningButton = LINK_OPENING_BUTTONS.includes(event.button);
-  const isGameOpened = isOpeningButton && !event.altKey;
-  if (isGameOpened) keepShownNickname();
+  if (isLinkOpeningClick(event)) keepShownNickname();
+};
+
+/**
+ * Keeps the nickname shown when a click opens « Contre l’ordinateur » in another tab or window,
+ * whose page starts a game at once. A plain click opens the setup in this page instead, and the
+ * nickname waits for « Lancer la partie ».
+ * @param {MouseEvent} event - The click.
+ */
+const onComputerModeClick = (event) => {
+  const isGameStarted = isLinkOpeningClick(event) && isOpenElsewhereClick(event);
+  if (isGameStarted) keepShownNickname();
+};
+
+/**
+ * Listens to every click on the link of a mode, the middle button included.
+ * @param {object} params
+ * @param {string} params.selector - The selector of the link, which a page may not have.
+ * @param {(event: MouseEvent) => void} params.onClick - What a click runs.
+ */
+const listenToModeClicks = ({ selector, onClick }) => {
+  const modeElem = document.querySelector(selector);
+  modeElem?.addEventListener('click', onClick);
+  modeElem?.addEventListener('auxclick', onClick);
 };
 
 /**
@@ -66,20 +94,19 @@ const onPageShow = (event) => {
 /**
  * Fills the header, lets « Contre l’ordinateur » open the setup of a game against the computer,
  * fills in the nickname that this device kept, and keeps the one that the player types, or that the
- * field shows when they open « À distance ».
+ * field shows when they start a game, online or against the computer.
  */
 const startHomePage = () => {
   watchErasing();
   startHeader();
-  startComputerSetup();
+  startComputerSetup({ onStart: keepShownNickname });
   const nicknameElem = document.querySelector(ONLINE_SELECTORS.nicknameInput);
   if (!nicknameElem) return;
 
   showKeptNickname();
   nicknameElem.addEventListener('input', onNicknameInput);
-  const onlineModeElem = document.querySelector(ONLINE_SELECTORS.onlineMode);
-  onlineModeElem?.addEventListener('click', onOnlineModeClick);
-  onlineModeElem?.addEventListener('auxclick', onOnlineModeClick);
+  listenToModeClicks({ selector: ONLINE_SELECTORS.onlineMode, onClick: onOnlineModeClick });
+  listenToModeClicks({ selector: COMPUTER_SELECTORS.setupOpener, onClick: onComputerModeClick });
   window.addEventListener('pageshow', onPageShow);
   watchNicknameField();
 };

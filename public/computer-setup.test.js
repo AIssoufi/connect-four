@@ -17,6 +17,9 @@ const PAGE_HTML = `
 /** The address that « Lancer la partie » opened, in the fake navigation of the tests. */
 const openUrl = vi.fn();
 
+/** What the page does when « Lancer la partie » starts a game. */
+const onStart = vi.fn();
+
 /**
  * Gives the dialogs of jsdom, which has neither, the `showModal` and `close` of a browser: the
  * dialog opens, and closing it fires its `close` event.
@@ -43,12 +46,15 @@ const forgetModalDialogs = () => {
   delete HTMLDialogElement.prototype.close;
 };
 
-/** Puts the page in the document, then loads `computer-setup.js` as a new module and starts it. */
-const loadSetup = async () => {
+/**
+ * Puts the page in the document, then loads `computer-setup.js` as a new module and starts it.
+ * @param {object} [options] - What the page gives to `startComputerSetup`.
+ */
+const loadSetup = async (options = { openUrl, onStart }) => {
   document.body.innerHTML = PAGE_HTML;
   vi.resetModules();
   const { startComputerSetup } = await import('./computer-setup.js');
-  startComputerSetup({ openUrl });
+  startComputerSetup(options);
 };
 
 /** @returns {HTMLDialogElement|null} The setup dialog. */
@@ -89,6 +95,7 @@ const getNote = () => getDialog().querySelector('#setup-note').textContent;
 beforeEach(async () => {
   localStorage.clear();
   openUrl.mockReset();
+  onStart.mockReset();
   emulateModalDialogs();
   await loadSetup();
 });
@@ -186,6 +193,25 @@ describe('the setup dialog', () => {
       .toEqual({ level: 'easy', first: 'computer' });
   });
 
+  it('tells the page that a game starts once, before it opens', () => {
+    openWith();
+    expect(onStart).not.toHaveBeenCalled();
+
+    getDialog().querySelector('button[type="submit"]').click();
+
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(onStart).toHaveBeenCalledBefore(openUrl);
+  });
+
+  it('opens the game of a page that asks for nothing at its start', async () => {
+    await loadSetup({ openUrl });
+    openWith();
+
+    getDialog().querySelector('button[type="submit"]').click();
+
+    expect(openUrl).toHaveBeenCalledOnce();
+  });
+
   it.each([
     ['« Annuler »', () => getDialog().querySelector('.setup-actions [data-setup-action="close"]')],
     ['« Fermer »', () => getDialog().querySelector('.setup-close')],
@@ -196,6 +222,7 @@ describe('the setup dialog', () => {
     getTarget().click();
 
     expect(isOpen()).toBe(false);
+    expect(onStart).not.toHaveBeenCalled();
     expect(openUrl).not.toHaveBeenCalled();
     expect(localStorage.getItem(COMPUTER_STORAGE_KEYS.settings)).toBeNull();
     expect(document.activeElement.id).toBe('change-level');
