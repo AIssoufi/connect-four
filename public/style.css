@@ -700,6 +700,12 @@ p {
     grid-template-columns: 1fr;
   }
 
+  /* A button that takes the whole width of a phone is higher. */
+  .dialog-button {
+    min-height: 52px;
+    border-radius: var(--radius-lg);
+  }
+
   .confirm-dialog {
     width: 100%;
     max-width: none;
