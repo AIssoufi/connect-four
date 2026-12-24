@@ -1187,6 +1187,194 @@ describe('the connection of the seat', () => {
   });
 });
 
+describe('a page that gives its connection up', () => {
+  /** The answers of the API for a game that waits for its guest, a full one and a deleted one. */
+  const WAITING_GAME = { body: { code: CODE, state: 'playing', players: HOST_ALONE } };
+  const FULL_GAME = { body: { code: CODE, state: 'playing', players: BOTH_ONLINE } };
+  const DELETED_GAME = { status: 404, body: { code: 'game_not_found', message: '...' } };
+
+  /** The titles of the two screens that replace the game. */
+  const UNAVAILABLE_TITLE = 'Cette partie n’est plus disponible';
+  const JOIN_TITLE = 'Issoufi t’invite à une partie';
+
+  /** @returns {string[]} The texts of the hidden statuses of the connection and of the rematch. */
+  const getLiveStatuses = () => ['#connection-status', '#rematch-status'].map(getText);
+
+  /**
+   * Checks that a screen shows and that its title has the focus.
+   * @param {object} params
+   * @param {string} params.view - The view.
+   * @param {string} params.title - The text of its title.
+   */
+  const expectFocusedTitle = ({ view, title }) => {
+    expect(getView()).toBe(view);
+    expect(document.activeElement.tagName).toBe('H1');
+    expect(document.activeElement.closest('[data-view-name]').dataset.viewName).toBe(view);
+    expect(document.activeElement.textContent).toBe(title);
+  };
+
+  const expectUnavailableTitle = () => expectFocusedTitle({
+    view: 'unavailable', title: UNAVAILABLE_TITLE,
+  });
+
+  const expectJoinTitle = () => expectFocusedTitle({ view: 'join', title: JOIN_TITLE });
+
+  it('says nothing more of « Reconnexion… » once the server deleted the game', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    vi.useFakeTimers();
+    socket.drop(1006);
+    expect(getText('#connection-status')).toBe('Reconnexion…');
+    vi.advanceTimersByTime(1000);
+    FakeSocket.last.open();
+
+    FakeSocket.last.drop(4004);
+
+    expect(getLiveStatuses()).toEqual(['', '']);
+    expectUnavailableTitle();
+  });
+
+  it('says nothing more of the connection when the link of a deleted game opens with its seat', async () => {
+    fetchApi.mockResolvedValue(respond(DELETED_GAME));
+    keepSeat({ seat: 'red', seatKey: RED_KEY });
+    await loadPage(`/p/${CODE}`);
+
+    FakeSocket.last.drop(1006);
+    await settle();
+
+    expect(getLiveStatuses()).toEqual(['', '']);
+    expectUnavailableTitle();
+  });
+
+  it('says nothing more of the connection of a refused seat, and focuses the invitation', async () => {
+    fetchApi.mockResolvedValueOnce(respond(WAITING_GAME));
+    const socket = await loadSeatedPage({
+      seat: 'red', state: buildState({ you: 'red', players: HOST_ALONE }),
+    });
+    expect(getText('#connection-status')).toBe('En direct');
+
+    socket.drop(4001);
+    expect(getLiveStatuses()).toEqual(['', '']);
+    await settle();
+
+    expect(getLiveStatuses()).toEqual(['', '']);
+    expectJoinTitle();
+  });
+
+  it('focuses the screen of a full game once a seat is refused', async () => {
+    fetchApi.mockResolvedValueOnce(respond(FULL_GAME));
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+
+    socket.drop(4001);
+    await settle();
+
+    expectUnavailableTitle();
+  });
+
+  it.each([
+    ['the offer of the opponent', 'yellow', 'Karim propose une revanche'],
+    ['the offer of the player, which waits', 'red', 'En attente de Karim…'],
+  ])('says nothing more of %s once the server deleted the game', async (_case, offeredBy, text) => {
+    const socket = await loadSeatedPage({
+      seat: 'red',
+      state: buildState({ you: 'red', game: { state: 'draw' }, rematch: { offeredBy } }),
+    });
+    expect(getText('#rematch-status')).toContain(text);
+
+    socket.drop(4004);
+
+    expect(getLiveStatuses()).toEqual(['', '']);
+    expectUnavailableTitle();
+  });
+
+  it('focuses the title after the confirmation of the quit gave the focus back', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    const leaveElem = document.querySelector('#leave-game');
+    const dialogElem = document.querySelector('#quit-dialog');
+    // As a browser does, and jsdom does not: a dialog that closes focuses its opener again.
+    dialogElem.close = vi.fn(() => {
+      dialogElem.removeAttribute('open');
+      leaveElem.focus();
+    });
+    leaveElem.click();
+    expect(dialogElem.hasAttribute('open')).toBe(true);
+
+    socket.drop(4004);
+    dialogElem.dispatchEvent(new Event('close'));
+
+    expect(dialogElem.close).toHaveBeenCalledTimes(1);
+    expect(dialogElem.hasAttribute('open')).toBe(false);
+    expectUnavailableTitle();
+  });
+
+  it('shows the screen before it focuses its title, which a hidden one cannot take', async () => {
+    const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });
+    const viewsAtFocus = [];
+    document.querySelector('#unavailable-title').addEventListener('focus', () => {
+      viewsAtFocus.push(getView());
+    });
+
+    socket.drop(4004);
+
+    expect(viewsAtFocus).toEqual(['unavailable']);
+  });
+
+  it('focuses the title when a visitor opens the link of a deleted game', async () => {
+    fetchApi.mockResolvedValueOnce(respond(DELETED_GAME));
+
+    await loadPage(`/p/${CODE}`);
+
+    expectUnavailableTitle();
+  });
+
+  it('focuses the title of an invitation that opens', async () => {
+    fetchApi.mockResolvedValueOnce(respond(WAITING_GAME));
+
+    await loadPage(`/p/${CODE}`);
+
+    expectJoinTitle();
+  });
+
+  it.each([
+    ['is full', { status: 409, body: { code: 'game_full', message: '...' } }],
+    ['no longer exists', DELETED_GAME],
+  ])('focuses the title once « Rejoindre la partie » finds that the game %s', async (_case, answer) => {
+    fetchApi.mockResolvedValueOnce(respond(WAITING_GAME));
+    fetchApi.mockResolvedValueOnce(respond(answer));
+    await loadPage(`/p/${CODE}`);
+
+    document.querySelector('#join-button').click();
+    await settle();
+
+    expectUnavailableTitle();
+  });
+
+  it('leaves the focus alone when a join fails and the invitation stays', async () => {
+    fetchApi.mockResolvedValueOnce(respond(WAITING_GAME));
+    fetchApi.mockResolvedValueOnce(respond({
+      status: 400, body: { code: 'invalid_nickname', message: '...' },
+    }));
+    await loadPage(`/p/${CODE}`);
+    const joinElem = document.querySelector('#join-button');
+    joinElem.focus();
+
+    joinElem.click();
+    await settle();
+
+    expect(getView()).toBe('join');
+    expect(document.activeElement).toBe(joinElem);
+  });
+
+  it.each([
+    ['a value that is no code', '/p/not-a-code'],
+    ['no code', '/play'],
+  ])('leaves the focus on the page for an address with %s', async (_case, route) => {
+    await loadPage(route);
+
+    expect(getView()).toBe('unavailable');
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
 describe('an opponent who leaves', () => {
   it('opens a dialog once the opponent stays away, and closes it once they come back', async () => {
     const socket = await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red' }) });

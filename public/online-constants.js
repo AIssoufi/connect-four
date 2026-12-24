@@ -201,6 +201,7 @@ export const ONLINE_SELECTORS = {
   joinHostPresence: '#join-host-presence',
   nicknameInput: '#nickname',
   joinButton: '#join-button',
+  unavailableTitle: '#unavailable-title',
   inviteLink: '#invite-link',
   copyLinkButton: '#copy-link',
   copyLinkLabel: '#copy-link .button-label',
@@ -251,6 +252,15 @@ export const ONLINE_SELECTORS = {
   declineRematchButton: '#decline-rematch',
   rematchStatus: '#rematch-status',
   focusableColumn: '#control-panel [tabindex="0"]',
+};
+
+/**
+ * The titles that take the focus when their view replaces another one, by view. Each one has
+ * `tabindex="-1"` in the page.
+ */
+export const ONLINE_VIEW_TITLES = {
+  [ONLINE_VIEWS.join]: ONLINE_SELECTORS.joinTitle,
+  [ONLINE_VIEWS.unavailable]: ONLINE_SELECTORS.unavailableTitle,
 };
 
 /** The message regions of the views of the online page, besides the game, which has its own. */

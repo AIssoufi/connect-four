@@ -1,7 +1,7 @@
 import { PLAYER_TOKEN_CLASS_SUFFIX } from './constants.js';
 import {
   END_REASON_ATTRIBUTE, END_REASONS, ONLINE_CLASS_NAMES, ONLINE_SELECTORS, ONLINE_VIEW_ATTRIBUTE,
-  ONLINE_VIEWS, PRESENCE_TEXTS, ROUND_RESULT_ATTRIBUTE, SEATS,
+  ONLINE_VIEW_TITLES, ONLINE_VIEWS, PRESENCE_TEXTS, ROUND_RESULT_ATTRIBUTE, SEATS,
 } from './online-constants.js';
 import { closeDialog, isDialogOpen, openDialog } from './dialog.js';
 import { setPlayerClass, setText } from './dom.js';
@@ -34,6 +34,28 @@ export const showView = (view) => {
   });
   toggleShown({ selector: ONLINE_SELECTORS.cancelLink, isShown: view === ONLINE_VIEWS.invite });
   toggleShown({ selector: ONLINE_SELECTORS.leaveButton, isShown: view === ONLINE_VIEWS.game });
+};
+
+/**
+ * Shows a view in the place of another one, and gives the focus to its title, which a screen
+ * reader then reads at once. Close the dialogs of the page first: a dialog that closes gives the
+ * focus back to its opener, and an open one keeps it.
+ * @param {string} view - A view of `ONLINE_VIEW_TITLES`; another one leaves the focus alone.
+ */
+export const replaceView = (view) => {
+  showView(view);
+  const titleSelector = ONLINE_VIEW_TITLES[view];
+  if (titleSelector) document.querySelector(titleSelector)?.focus();
+};
+
+/**
+ * Empties the hidden statuses of the connection and of the rematch, once the page gave its
+ * connection up: they would still say « Reconnexion… », or an offer that nobody can take.
+ */
+export const clearLiveStatuses = () => {
+  [ONLINE_SELECTORS.connectionStatus, ONLINE_SELECTORS.rematchStatus].forEach((selector) => {
+    setText({ selector, text: '' });
+  });
 };
 
 /**

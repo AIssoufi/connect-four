@@ -87,6 +87,9 @@ game.
   again by itself after 1, 2, 4 and then 8 seconds, gets the seat back. When the server deleted the
   game meanwhile, the page says « Cette partie n’est plus disponible » and erases this seat alone;
   a cut network, or a server that fails, never does.
+- When « Cette partie n’est plus disponible » or the invitation replaces another screen, its title
+  takes the focus, so that a screen reader reads it at once, and the hidden texts on the connection
+  and on the rematch are empty. An address without a valid code leaves the focus on the page.
 - When the opponent stays away for 4 seconds, a dialog says so and offers to send the link
   again. It closes once they come back.
 - The page shows the connection, "En direct" in the header or under the board on a phone, and

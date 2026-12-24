@@ -2,8 +2,8 @@
 import {
   beforeEach, describe, expect, it,
 } from 'vitest';
-import { LIVE_STATUSES } from './online-constants.js';
-import { renderConnection } from './online-views.js';
+import { LIVE_STATUSES, ONLINE_VIEWS } from './online-constants.js';
+import { clearLiveStatuses, renderConnection, replaceView } from './online-views.js';
 
 /** The pill of the header, the chip under the board and the status for screen readers. */
 const CONNECTION_HTML = '<p id="connection-pill"><span class="connection-text"></span></p>'
@@ -70,5 +70,60 @@ describe('renderConnection', () => {
     });
 
     expect(boxElem.textContent).toBe('En direct');
+  });
+});
+
+describe('replaceView', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '<button type="button">Règles</button>'
+      + '<main data-view-name="game"><h1>À toi de jouer</h1></main>'
+      + '<main data-view-name="join" hidden><h1 id="join-title" tabindex="-1"></h1></main>'
+      + '<main data-view-name="unavailable" hidden>'
+      + '<h1 id="unavailable-title" tabindex="-1"></h1></main>';
+    document.querySelector('button').focus();
+  });
+
+  it.each([
+    [ONLINE_VIEWS.join, '#join-title'],
+    [ONLINE_VIEWS.unavailable, '#unavailable-title'],
+  ])('shows the view %s alone and focuses its title', (view, titleSelector) => {
+    replaceView(view);
+
+    const shownViews = [...document.querySelectorAll('[data-view-name]:not([hidden])')];
+    expect(shownViews.map((viewElem) => viewElem.dataset.viewName)).toEqual([view]);
+    expect(document.activeElement).toBe(document.querySelector(titleSelector));
+  });
+
+  it('leaves the focus alone for a view whose title takes none', () => {
+    replaceView(ONLINE_VIEWS.game);
+
+    expect(document.activeElement).toBe(document.querySelector('button'));
+  });
+
+  it('shows the view of a page without its title', () => {
+    document.querySelector('#join-title').remove();
+
+    replaceView(ONLINE_VIEWS.join);
+
+    expect(document.querySelector('[data-view-name="join"]').hidden).toBe(false);
+    expect(document.activeElement).toBe(document.querySelector('button'));
+  });
+});
+
+describe('clearLiveStatuses', () => {
+  it('empties the statuses of the connection and of the rematch, and no other', () => {
+    document.body.innerHTML = '<p id="connection-status">Reconnexion…</p>'
+      + '<p id="copy-status">Lien copié</p><p id="rematch-status">En attente de Karim…</p>';
+
+    clearLiveStatuses();
+
+    expect([...document.querySelectorAll('p')].map((elem) => elem.textContent))
+      .toEqual(['', 'Lien copié', '']);
+  });
+
+  it('does nothing on a page without them', () => {
+    document.body.innerHTML = '';
+
+    expect(clearLiveStatuses).not.toThrow();
   });
 });
