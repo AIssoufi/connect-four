@@ -103,11 +103,6 @@
   border-radius: var(--radius-lg);
 }
 
-.forget-dialog .dialog-button {
-  min-height: 52px;
-  border-radius: var(--radius-lg);
-}
-
 @media (min-width: 600px) {
   .legal {
     padding-top: var(--space-10);
@@ -138,10 +133,5 @@
 
   .forget-dialog {
     max-width: 440px;
-  }
-
-  .forget-dialog .dialog-button {
-    min-height: 48px;
-    border-radius: var(--radius-md);
   }
 }

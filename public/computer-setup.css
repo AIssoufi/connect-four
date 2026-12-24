@@ -376,6 +376,7 @@ html:has(.setup-dialog[open]) {
 
   .setup-button {
     justify-content: center;
+    min-height: 52px;
   }
 }
 
