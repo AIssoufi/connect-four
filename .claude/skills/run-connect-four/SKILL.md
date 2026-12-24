@@ -50,6 +50,7 @@ the site or of the Worker is served without a new start.
 | `/code` | The field that takes the code of an online game |
 | `/design` | Every component in each of its states |
 | `/privacy` | What the site keeps, linked from the bottom of every page |
+| `/legal-notice` | Who publishes the site and who hosts it, linked from the same place |
 | `/api/v1/` | The docs of the API |
 
 ## 3. Play a move

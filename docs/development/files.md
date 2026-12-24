@@ -52,13 +52,17 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   The page not found loads `public/not-found.js`, which also draws its board, and the API docs
   `public/api-docs.js`; `public/api-docs.css` gives Swagger UI the colors of the game.
 - Every page ends with the same footer, written in its HTML so that it shows without scripts:
-  « Confidentialité », which opens `/privacy`
+  « Confidentialité », which opens `/privacy`, and « Mentions légales », which opens
+  `/legal-notice`
   ([decision 0028](../decisions/0028-write-the-footer-in-each-page-and-check-it-with-a-test.md)).
-  `public/privacy.html` holds the whole text of that page, and `public/legal.css` lays out a page
-  of text. What it says comes from [Data kept](../data-kept.md). `public/privacy.js` fills its
+  `public/privacy.html` and `public/legal-notice.html` hold the whole text of these pages, and
+  `public/legal.css` lays out a page of text.
+- What the privacy page says comes from [Data kept](../data-kept.md). `public/privacy.js` fills its
   header and runs the card that erases what the browser keeps, hidden without JavaScript:
   `public/browser-storage.js` opens and empties the storages, and the messages live in
   `public/privacy-constants.js`.
+- The owner agreed to each word of the legal notice, and `public/legal-notice.test.js` holds that
+  text: only the owner changes it. `public/legal-notice.js` fills the header of the page.
 - `public/dialog.js` opens and closes the dialogs that ask to confirm, on the online page and on
   the privacy page, and `public/style.css` styles them.
 - `public/erasing-watch.js` loads a page again when the Back button brings it back from the cache of
