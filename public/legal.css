@@ -1,6 +1,7 @@
 /*
- * A page of text to read, such as the privacy page, on top of `tokens.css`, `style.css` and
- * `rules.css`: under the common header, one column of sections, 640 px wide at most.
+ * A page of text to read, the privacy page or the legal notice, on top of `tokens.css`,
+ * `style.css` and `rules.css`: under the common header, one column of sections, 640 px wide at
+ * most.
  */
 .legal {
   width: 100%;

@@ -143,6 +143,7 @@ describe('createApp', () => {
     const [mainPart, footerPart] = page.split('</main>');
     expect(mainPart.match(/<a /g)).toHaveLength(1);
     expect(footerPart).toContain('<a class="site-footer-link" href="/privacy">Confidentialité</a>');
+    expect(footerPart).toContain('<a class="site-footer-link" href="/legal-notice">Mentions légales</a>');
     expect(page).toContain('href="/style.css"');
     expect(page).toContain('href="/favicon.svg"');
     expect(page).toContain('<script type="module" src="/not-found.js"></script>');

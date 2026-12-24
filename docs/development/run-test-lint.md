@@ -38,6 +38,8 @@ dependency. When a dependency does not take a security fix yet, an entry of `ove
   without the common footer, or that hides it;
 - the text of the privacy page (`public/privacy.test.js`): its headings, its delays against
   `GAME_TTL_MS`, its contact link, and that only the API docs load files from another company;
+- the text of the legal notice (`public/legal-notice.test.js`): each word that the owner agreed to,
+  and the same person and contact address as the privacy page;
 - the texts of the game (`public/copy.test.js`): it reads every string of `public/constants.js`,
   `public/online-constants.js` and `public/computer-constants.js`, and the texts and labels of
   every page, and fails on a text that says « vous » to the player, writes `'` or a plain space

@@ -36,6 +36,7 @@ const NOT_FOUND_PAGE = `<!DOCTYPE html>
   <footer class="site-footer">
     <nav class="site-footer-links" aria-label="Informations légales">
       <a class="site-footer-link" href="/privacy">Confidentialité</a>
+      <a class="site-footer-link" href="/legal-notice">Mentions légales</a>
     </nav>
   </footer>
 </body>

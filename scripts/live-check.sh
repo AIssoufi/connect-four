@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Checks that the live site and its API answer: the pages of the games, the privacy page and
-# the API docs, every file of this site that they load and the OpenAPI file, then a new game, its
-# status and a first move. Exits non-zero at the first failed check. The page of the online game
-# creates its game from its script, so requesting it starts none.
+# Checks that the live site and its API answer: the pages of the games, the privacy page, the
+# legal notice and the API docs, every file of this site that they load and the OpenAPI file, then a
+# new game, its status and a first move. Exits non-zero at the first failed check. The page of the
+# online game creates its game from its script, so requesting it starts none.
 #
 # Usage: scripts/live-check.sh [--files-only] [host], connect-four.issoufi.fr by default. The host
 # may also be a URL with its scheme, such as http://localhost:8787 for a local server.
@@ -21,9 +21,12 @@ readonly CODE_PAGE_PATH='code'
 readonly CODE_PAGE_TITLE='<title>Puissance 4 · Rejoindre une partie</title>'
 readonly COMPUTER_PAGE_PATH='computer'
 readonly COMPUTER_PAGE_TITLE='<title>Puissance 4 · Contre l’ordinateur</title>'
-# The page that the footer of every page links to, public/privacy.html.
+# The pages that the footer of every page links to, public/privacy.html and
+# public/legal-notice.html.
 readonly PRIVACY_PAGE_PATH='privacy'
 readonly PRIVACY_PAGE_TITLE='<title>Puissance 4 · Confidentialité</title>'
+readonly LEGAL_NOTICE_PAGE_PATH='legal-notice'
+readonly LEGAL_NOTICE_PAGE_TITLE='<title>Puissance 4 · Mentions légales</title>'
 # The page that the Worker serves at /online/new and /p/{code}.
 readonly ONLINE_PAGE_PATH='online/new'
 readonly ONLINE_PAGE_TITLE='<title>Puissance 4 · Partie à distance</title>'
@@ -146,6 +149,7 @@ check_page "$LOCAL_PAGE_PATH" "$LOCAL_PAGE_TITLE"
 check_page "$CODE_PAGE_PATH" "$CODE_PAGE_TITLE"
 check_page "$COMPUTER_PAGE_PATH" "$COMPUTER_PAGE_TITLE"
 check_page "$PRIVACY_PAGE_PATH" "$PRIVACY_PAGE_TITLE"
+check_page "$LEGAL_NOTICE_PAGE_PATH" "$LEGAL_NOTICE_PAGE_TITLE"
 check_page "$ONLINE_PAGE_PATH" "$ONLINE_PAGE_TITLE"
 
 echo "GET $base_url/api/v1/ answers 200"

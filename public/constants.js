@@ -682,6 +682,7 @@ export const HEADER_PAGES = {
   api: 'api',
   design: 'design',
   privacy: 'privacy',
+  legalNotice: 'legal-notice',
 };
 
 /** The items of the header that can follow the brand. */
@@ -712,6 +713,7 @@ export const HEADER_ITEMS_BY_PAGE = {
   [HEADER_PAGES.api]: [HEADER_ITEMS.rules, HEADER_ITEMS.github],
   [HEADER_PAGES.design]: [HEADER_ITEMS.rules, HEADER_ITEMS.github],
   [HEADER_PAGES.privacy]: [HEADER_ITEMS.rules, HEADER_ITEMS.github],
+  [HEADER_PAGES.legalNotice]: [HEADER_ITEMS.rules, HEADER_ITEMS.github],
 };
 
 /** The selector of the header of a page, which `public/header.js` fills. */
