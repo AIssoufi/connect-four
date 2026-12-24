@@ -1871,6 +1871,21 @@ describe('a page that Back shows again', () => {
   });
 
   it.each([
+    ['the nickname kept', 'Karim', 'Karim'],
+    ['an empty field when none is', null, ''],
+  ])('shows, once loaded again, %s over a text that the browser filled in, as decided on #342', async (_case, kept, expected) => {
+    if (kept) localStorage.setItem(STORAGE_KEYS.nickname, kept);
+    fetchApi.mockImplementationOnce(async () => {
+      document.querySelector('#nickname').value = 'Samira B';
+      return waitingGameResponse;
+    });
+
+    await loadPage(`/p/${CODE}`);
+
+    expect(document.querySelector('#nickname').value).toBe(expected);
+  });
+
+  it.each([
     ['the nickname kept since', 'Samira', 'Samira B', 'Karim', 'Karim'],
     ['an empty field when none was ever kept', null, 'Samira', null, ''],
   ])('shows, after an erasing, %s and never the one typed without joining', async (_case, keptBefore, typed, keptSince, expected) => {
