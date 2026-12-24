@@ -141,8 +141,8 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   (`worker/StoredOnlineGame.js`) and holds the WebSockets of both players with the hibernation
   API (`worker/liveRoom.js`). A rematch swaps its seats, and each socket reads its seat of the
   current round from the round it opened in. A quit gives the round to the other seat by forfeit,
-  and drops the key of the seat that quit. `index.js` sends the WebSocket upgrades to it before
-  Express.
+  and drops the key of the seat that quit; before the guest joins, it deletes the game. `index.js`
+  sends the WebSocket upgrades to it before Express.
 - The [Rate Limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
   `GAME_START_LIMITER` counts the games that each client network starts, creates or joins.
 - The unexpected errors reach the logs through `ErrorLog` alone (`worker/ErrorLog.js`): a
@@ -152,6 +152,7 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
 [docs/decisions/0002](../decisions/0002-host-on-a-cloudflare-worker-with-durable-objects.md),
 [docs/decisions/0012](../decisions/0012-play-online-through-one-durable-object-per-code.md),
 [docs/decisions/0013](../decisions/0013-serve-the-online-page-from-one-file-at-two-paths.md),
-[docs/decisions/0016](../decisions/0016-swap-the-seats-for-a-rematch-on-the-same-code.md)
-and [docs/decisions/0017](../decisions/0017-end-an-online-game-that-a-player-quits-by-forfeit.md)
+[docs/decisions/0016](../decisions/0016-swap-the-seats-for-a-rematch-on-the-same-code.md),
+[docs/decisions/0017](../decisions/0017-end-an-online-game-that-a-player-quits-by-forfeit.md)
+and [docs/decisions/0030](../decisions/0030-delete-an-online-game-that-its-host-cancels.md)
 explain these choices.

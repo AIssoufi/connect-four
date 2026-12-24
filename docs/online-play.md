@@ -119,7 +119,7 @@ From the client:
 | `{ "type": "aim", "column": 3 }` or `"column": null` | the player hovers or leaves a column; at most one every 100 ms, only on change |
 | `{ "type": "play", "column": 3 }` | a move |
 | `{ "type": "rematch", "action": "offer" \| "accept" \| "decline" \| "cancel" }` | screens 12 and 16 |
-| `{ "type": "quit" }` | screen 18 confirmed |
+| `{ "type": "quit" }` | screen 18 confirmed, or « Annuler » on the invitation (screen 9) |
 
 From the server:
 
@@ -151,6 +151,9 @@ From the server:
   more moves nor rematch. The quitter's key stops working, and the sockets of their other tabs
   close with `4001 seat_quit`
   ([decisions/0017](decisions/0017-end-an-online-game-that-a-player-quits-by-forfeit.md)).
+- **Cancel**: « Annuler » on the invitation sends the same `quit`. Before the guest joins, the
+  object deletes the game, and its code reads as a game that does not exist (screen 20)
+  ([decisions/0030](decisions/0030-delete-an-online-game-that-its-host-cancels.md)).
 - **Cost**: between moves, the object sleeps and is not billed for its time. Incoming WebSocket
   messages count as one request for 20, which is why the client sends `aim` only on change.
 

@@ -3,10 +3,10 @@ import StoredOnlineGame from './StoredOnlineGame';
 import { GAME_ID_LENGTH } from './constants';
 
 /**
- * Builds an in-memory key-value storage with the synchronous `get` and `put` of
+ * Builds an in-memory key-value storage with the synchronous `get`, `put` and `delete` of
  * `ctx.storage.kv`. Like the storage of a Durable Object, it keeps a copy of each value.
- * @returns {{ get: (key: string) => unknown, put: (key: string, value: unknown) => void }} The
- * storage, empty.
+ * @returns {{ get: (key: string) => unknown, put: (key: string, value: unknown) => void,
+ * delete: (key: string) => boolean }} The storage, empty.
  */
 export const createMapStorage = () => {
   const values = new Map();
@@ -16,6 +16,7 @@ export const createMapStorage = () => {
     put: (key, value) => {
       values.set(key, JSON.parse(JSON.stringify(value)));
     },
+    delete: (key) => values.delete(key),
   };
 };
 

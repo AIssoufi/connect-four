@@ -70,7 +70,8 @@ const getOtherSeat = (seat) => (seat === PLAYER_IDS.RED ? PLAYER_IDS.YELLOW : PL
  * rounds that each player won follow them.
  *
  * During a round, a player may quit the game: the other seat wins the round by forfeit, the key
- * of the player who quit stops working, and the game takes no more moves and no rematch.
+ * of the player who quit stops working, and the game takes no more moves and no rematch. Before
+ * the guest joins, the host who quits cancels the invitation, which deletes the game.
  *
  * A Durable Object may deliver another event while a method waits, such as while it hashes a
  * key. So each method that changes the game checks it after its last wait, then saves the change
@@ -80,8 +81,9 @@ const getOtherSeat = (seat) => (seat === PLAYER_IDS.RED ? PLAYER_IDS.YELLOW : PL
 class StoredOnlineGame {
   /**
    * @param {object} params
-   * @param {{ get: (key: string) => unknown, put: (key: string, value: unknown) => void }}
-   *   params.storage - A synchronous key-value storage, such as `ctx.storage.kv`.
+   * @param {{ get: (key: string) => unknown, put: (key: string, value: unknown) => void,
+   *   delete: (key: string) => unknown }} params.storage - A synchronous key-value storage, such
+   *   as `ctx.storage.kv`.
    * @param {(time: number) => Promise<void>} params.scheduleDeletion - Schedules the deletion of
    *   the game at a time in ms since the epoch, such as `ctx.storage.setAlarm`.
    * @param {() => number} [params.now] - Gives the current time in ms since the epoch. Defaults
@@ -116,6 +118,17 @@ class StoredOnlineGame {
   save(record) {
     this.record = record;
     this.storage.put(ONLINE_GAME_STORAGE_KEY, record);
+  }
+
+  /**
+   * Deletes the game at once, in memory and in the storage: it then answers as one that was never
+   * created. A join or a creation that waits, such as for the hash of its key, finds no game when
+   * it goes on, so it cannot save the deleted one again.
+   */
+  delete() {
+    this.record = undefined;
+    this.engine = new Engine();
+    this.storage.delete(ONLINE_GAME_STORAGE_KEY);
   }
 
   /** @returns {Promise<void>} Resolves once the deletion is moved to `GAME_TTL_MS` from now. */
@@ -426,13 +439,16 @@ class StoredOnlineGame {
   }
 
   /**
-   * Ends the game for good on the quit of a seat, during a round: the other seat wins it by
-   * forfeit, and the key of the seat that quit stops working.
+   * Ends the game for good on the quit of a seat. During a round, the other seat wins it by
+   * forfeit, and the key of the seat that quit stops working. Before the guest joins, the host
+   * cancels the invitation: the game is deleted. The check of the guest and the deletion run
+   * without a wait between them, so a game that a guest joined is never deleted here.
    * @param {object} params
    * @param {string} params.seat - The seat that quits, as its key proved it.
-   * @returns {Promise<{ game: object } | { refusal: { code: string } } | null>} The game won by
-   *   the other seat, `waiting_for_opponent` before the guest joins, `game_over` once the
-   *   round is over (the game does not change then), or `null` when no game was created.
+   * @returns {Promise<{ game: object } | { isCancelled: true } | { refusal: { code: string } }
+   *   | null>} The game won by the other seat, `isCancelled` when the quit deleted a game without
+   *   a guest, `game_over` once the round is over (the game does not change then), or `null` when
+   *   no game was created.
    */
   async quit({ seat }) {
     if (!this.isCreated()) {
@@ -440,7 +456,8 @@ class StoredOnlineGame {
     }
 
     if (!this.hasGuest()) {
-      return { refusal: { code: LIVE_ERROR_CODES.WAITING_FOR_OPPONENT } };
+      this.delete();
+      return { isCancelled: true };
     }
 
     if (this.isRoundOver()) {

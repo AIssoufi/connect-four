@@ -37,6 +37,7 @@ export default class OnlineGame extends DurableObject {
     this.room = createLiveRoom({
       getGame: () => this.game,
       getSockets: () => ctx.getWebSockets(),
+      deleteGame: () => this.deleteGame(),
     });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(LIVE_PING, LIVE_PONG));
   }
@@ -116,9 +117,11 @@ export default class OnlineGame extends DurableObject {
 
   /**
    * Deletes the game, which then answers as one that was never created, and closes its sockets.
+   * The game goes first, before any wait, so that a join in progress cannot save it again.
    * @returns {Promise<void>} Resolves once the storage is empty.
    */
   async deleteGame() {
+    this.game.delete();
     this.room.closeAll(LIVE_CLOSES.GAME_DELETED);
     await this.ctx.storage.deleteAll();
     this.game = loadOnlineGame(this.ctx);
@@ -126,8 +129,8 @@ export default class OnlineGame extends DurableObject {
 
   /**
    * Runs at the time that `StoredOnlineGame` scheduled, once the game had no move for
-   * `GAME_TTL_MS`, and deletes it. The tests call `deleteGame()` instead, since `alarm` cannot be
-   * called over RPC.
+   * `GAME_TTL_MS`, and deletes it; the host who cancels the invitation deletes it sooner. The
+   * tests call `deleteGame()` instead, since `alarm` cannot be called over RPC.
    * @returns {Promise<void>} Resolves once the game is deleted.
    */
   alarm() {

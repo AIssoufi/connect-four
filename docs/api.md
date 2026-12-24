@@ -74,5 +74,6 @@ An online game lets two players play from two devices, each one their own color.
 
 The code takes letters in either case. Only its player receives a seat key, once: the server
 keeps its hash alone. Creating and joining count against the limit of 20 games a minute, and a
-game is deleted 7 days after its creation, its join or its last move.
+game is deleted 7 days after its creation, its join or its last move, or as soon as its host cancels
+it before the guest joins.
 [docs/online-protocol.md](online-protocol.md) describes the messages of the WebSocket.
