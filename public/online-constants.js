@@ -192,6 +192,7 @@ export const ONLINE_VIEW_ATTRIBUTE = 'data-view';
 
 /** The selectors of the elements of the page of an online game, besides those of the board. */
 export const ONLINE_SELECTORS = {
+  onlineMode: '#online-mode',
   views: '[data-view-name]',
   loadingText: '#loading-text',
   joinForm: '#join-form',

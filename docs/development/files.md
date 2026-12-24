@@ -26,8 +26,9 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   (`routes/notFoundPage.js`, styled by `public/not-found.css`) the same Content-Security-Policy
   and Referrer-Policy as the files.
 - The files of `public/` serve the pages by their names: `/` is `public/index.html`, the home
-  page, whose `public/home.js` keeps the nickname with `public/seat-store.js` and opens the
-  setup of a game against the computer, and whose `public/home.css` styles it; `/local` is
+  page, whose `public/home.js` keeps the nickname with `public/seat-store.js`, when it is typed
+  and when « À distance » opens, and opens the setup of a game against the computer, and whose
+  `public/home.css` styles it; `/local` is
   `public/local.html`, the game on one screen; `/code` is `public/code.html`, whose
   `public/code.js` reads the code with `public/code-entry.js`, opens the game with
   `public/navigation.js`, and whose `public/code.css` draws its field as six tiles
