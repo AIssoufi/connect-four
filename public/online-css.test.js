@@ -94,6 +94,13 @@ describe('a long nickname in online.css', () => {
   });
 });
 
+describe('the title of a screen in online.css', () => {
+  it('shows no ring when the script gives it the focus', () => {
+    expect(getValue({ selector: '.online-title:focus-visible', property: 'outline' }))
+      .toBe('none');
+  });
+});
+
 describe('the card of an offline player in online.css', () => {
   it('draws a dashed border of the strong border color (screen 13)', () => {
     expect(getValue({ selector: OFFLINE_CARD, property: 'border-style' })).toBe('dashed');

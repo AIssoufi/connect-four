@@ -37,9 +37,9 @@ import {
   isForfeit, isScoreShown, isSeatOnline,
 } from './online-texts.js';
 import {
-  closeOpponentDialog, closeQuitDialog, openOpponentDialog, openQuitDialog, renderConnection,
-  renderEndReason, renderInviteView, renderJoinView, renderOpponentAim, renderRematch,
-  renderRoundResult, renderScore, showLoading, showView,
+  clearLiveStatuses, closeOpponentDialog, closeQuitDialog, openOpponentDialog, openQuitDialog,
+  renderConnection, renderEndReason, renderInviteView, renderJoinView, renderOpponentAim,
+  renderRematch, renderRoundResult, renderScore, replaceView, showLoading, showView,
 } from './online-views.js';
 import { renderOnlinePlayerCards } from './online-players.js';
 import {
@@ -500,7 +500,7 @@ const visitGame = async () => {
   renderMessage({ text: '', slots: ONLINE_MESSAGE_SLOTS.loading });
   const result = await readOnlineGame({ code });
   if (result.errorCode === ONLINE_ERROR_CODES.gameNotFound) {
-    showView(ONLINE_VIEWS.unavailable);
+    replaceView(ONLINE_VIEWS.unavailable);
     return;
   }
   if (result.error) {
@@ -512,22 +512,24 @@ const visitGame = async () => {
   const { players, state } = result.data;
   const isOpen = state === GAME_STATES.playing && !players[SEATS.guest];
   if (!isOpen) {
-    showView(ONLINE_VIEWS.unavailable);
+    replaceView(ONLINE_VIEWS.unavailable);
     return;
   }
   renderJoinView({ players, nickname: readNickname() });
-  showView(ONLINE_VIEWS.join);
+  replaceView(ONLINE_VIEWS.join);
 };
 
 /**
  * Ends the live connection that the server closed for good: a wrong key, or a seat that quit in
  * another tab, makes the page a visitor again, and a deleted game shows that it is no longer there.
+ * The title of the next view takes the focus, so the statuses empty and the dialogs close first.
  * @param {number} closeCode - The close code of the server.
  */
 const onFinalClose = (closeCode) => {
   liveClient = null;
   aimSender = null;
   lastState = null;
+  clearLiveStatuses();
   dismissOpponentDialog();
   quitOpenerElem = null;
   closeQuitDialog();
@@ -536,7 +538,7 @@ const onFinalClose = (closeCode) => {
     visitGame();
     return;
   }
-  showView(ONLINE_VIEWS.unavailable);
+  replaceView(ONLINE_VIEWS.unavailable);
 };
 
 /**
@@ -609,7 +611,7 @@ const joinGame = async () => {
   const isGone = [ONLINE_ERROR_CODES.gameFull, ONLINE_ERROR_CODES.gameNotFound]
     .includes(result.errorCode);
   if (isGone) {
-    showView(ONLINE_VIEWS.unavailable);
+    replaceView(ONLINE_VIEWS.unavailable);
     return;
   }
   if (result.error) {
@@ -927,6 +929,7 @@ const startPage = () => {
   const isPlayPath = pathname.startsWith(PLAY_PATH_PREFIX);
   code = isPlayPath ? normalizeCode(pathname.slice(PLAY_PATH_PREFIX.length)) : null;
   if (code === null) {
+    // The page loads on this view, so it reads as any page and the focus stays where it is.
     showView(ONLINE_VIEWS.unavailable);
     return;
   }

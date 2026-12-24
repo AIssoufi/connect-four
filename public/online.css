@@ -80,6 +80,11 @@
   text-wrap: balance;
 }
 
+/* The title takes the focus from the script, for screen readers: the ring is for the controls. */
+.online-title:focus-visible {
+  outline: none;
+}
+
 .online-lead {
   max-width: 520px;
   font-size: var(--text-md);
