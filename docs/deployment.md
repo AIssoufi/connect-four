@@ -1,6 +1,8 @@
 # Deployment
 
 How the Worker goes live on Cloudflare, and how each branch gets a Preview of its own.
+[Decision 0031](decisions/0031-stay-on-cloudflare-and-know-how-to-leave-it.md) says what the site
+asks of Cloudflare, and how to leave it.
 
 ## Production
 

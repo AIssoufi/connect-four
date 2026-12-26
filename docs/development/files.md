@@ -132,7 +132,9 @@ The site is a [Cloudflare Worker](https://developers.cloudflare.com/workers/), d
   mockups](../ai-workflow/design.md#the-screens), and write no value of their own
   ([decision 0021](../decisions/0021-take-every-value-of-the-look-from-the-design-tokens.md)).
   The fonts are served from `public/fonts/`, under the SIL Open Font License.
-- `index.js` runs the Express app of `routes/` on the Worker, with the `nodejs_compat` flag.
+- `index.js` runs the Express app of `routes/` on the Worker, with the `nodejs_compat` flag. It and
+  `worker/` hold all the code that loads a module of Cloudflare: the lint refuses one elsewhere
+  ([decision 0031](../decisions/0031-stay-on-cloudflare-and-know-how-to-leave-it.md)).
 - Each game lives in its own [Durable Object](https://developers.cloudflare.com/durable-objects/)
   (`worker/Game.js`), which saves its moves and plays them again in the engine of `app/` when it
   wakes up. The engine does not depend on Express or on Cloudflare.

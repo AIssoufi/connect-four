@@ -246,6 +246,17 @@ const CONFUSING_BROWSER_GLOBALS = [
 ];
 
 /**
+ * Forbids the modules of the host, such as `cloudflare:workers`, in each form that loads one:
+ * `import`, `export … from`, `import()` and `require()`, which `no-restricted-imports` leaves out.
+ */
+const HOST_MODULE_RESTRICTION = {
+  selector: ':matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration, '
+    + 'ImportExpression, CallExpression[callee.name="require"]) > Literal[value=/^cloudflare:/]',
+  message: 'Only worker/ and index.js load a module of Cloudflare: put this code in worker/, and '
+    + 'have index.js give it to the app (see docs/decisions/0031).',
+};
+
+/**
  * ESLint configuration: the recommended rules, plus the rules of Airbnb base that the code was
  * written against. The code runs in Node.js and on the Worker, except the scripts of `public/`,
  * which run in the browser: the page and its helpers as ES modules, the API docs as classic
@@ -279,6 +290,17 @@ module.exports = [
   {
     files: ['public/*.js', 'public/test-utils/*.js'],
     languageOptions: { sourceType: 'module' },
+  },
+  // The code that depends on the host stays in one folder, behind interfaces of ours:
+  // decision 0031.
+  {
+    ignores: ['worker/**', 'index.js'],
+    rules: {
+      'no-restricted-syntax': [
+        ...SUGGESTION_RULES['no-restricted-syntax'],
+        HOST_MODULE_RESTRICTION,
+      ],
+    },
   },
   // The search of the computer player keeps the board in bitboards, which only bitwise operators
   // read and write fast enough: decision 0019.

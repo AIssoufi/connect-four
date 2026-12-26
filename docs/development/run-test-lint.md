@@ -68,7 +68,10 @@ related to its change, and CI runs them all
   `eslint.config.js`: the recommended rules, plus the rules of Airbnb base that the code was
   written against, the layout ones from [ESLint Stylistic](https://eslint.style/). The
   scripts of `public/` are linted with the browser globals, the page ones as ES modules, and the
-  other files with the Node.js ones.
+  other files with the Node.js ones. A module of Cloudflare (`cloudflare:*`) loads only in
+  `worker/` and `index.js`
+  ([decision 0031](../decisions/0031-stay-on-cloudflare-and-know-how-to-leave-it.md)), which
+  `eslint.config.test.js` checks.
 - `pnpm lint:css` checks the style sheets of `public/` with [stylelint](https://stylelint.io/)
   and one rule of the project, `connect-four/design-tokens`, in
   `scripts/stylelint/design-tokens.mjs`: a color, font size, radius, spacing, opacity or shadow
