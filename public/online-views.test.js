@@ -8,6 +8,7 @@ import { clearLiveStatuses, renderConnection, replaceView } from './online-views
 /** The pill of the header, the chip under the board and the status for screen readers. */
 const CONNECTION_HTML = '<p id="connection-pill"><span class="connection-text"></span></p>'
   + '<p id="connection-chip"><span class="connection-text"></span></p>'
+  + '<p id="invite-host-presence" class="presence"></p>'
   + '<p id="connection-status"></p>';
 
 /** The players of a game, the guest away. */
@@ -42,6 +43,30 @@ describe('renderConnection', () => {
       status: 'Karim est hors ligne',
       isWarning: true,
     });
+  });
+
+  it('warns in the line of the host while their connection is lost, then no more', () => {
+    const presenceElem = document.querySelector('#invite-host-presence');
+    const players = { ...PLAYERS, yellow: null };
+
+    renderConnection({ status: LIVE_STATUSES.live, you: 'red', players });
+    expect(presenceElem.textContent).toBe('Toi · en ligne');
+    expect(presenceElem.className).toBe('presence');
+
+    renderConnection({ status: LIVE_STATUSES.reconnecting, you: 'red', players });
+    expect(presenceElem.textContent).toBe('Toi · reconnexion…');
+    expect(presenceElem.className).toBe('presence is-warning');
+
+    renderConnection({ status: LIVE_STATUSES.live, you: 'red', players });
+    expect(presenceElem.textContent).toBe('Toi · en ligne');
+    expect(presenceElem.className).toBe('presence');
+  });
+
+  it('keeps the color of the host who is online while the opponent is away', () => {
+    renderConnection({ status: LIVE_STATUSES.live, you: 'red', players: PLAYERS });
+
+    const presenceElem = document.querySelector('#invite-host-presence');
+    expect(presenceElem.classList.contains('is-warning')).toBe(false);
   });
 
   it('shows it only in the part of the page that it is given', () => {

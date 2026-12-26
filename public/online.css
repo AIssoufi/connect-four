@@ -110,7 +110,10 @@
   text-align: center;
 }
 
-/* The presence of a player: a green dot while online, a grey one once away. */
+/*
+ * The presence of a player: a green dot while online, a grey one once away, and an orange one while
+ * the page of the host who waits on the invitation opens its connection again.
+ */
 .presence,
 .player-presence {
   display: flex;
@@ -138,6 +141,10 @@
 .presence.is-offline::before,
 .is-offline .player-presence::before {
   box-shadow: none;
+}
+
+.presence.is-warning {
+  color: var(--color-warning);
 }
 
 /* Loading: the two tokens, and what the page waits for. */

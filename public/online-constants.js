@@ -209,6 +209,7 @@ export const ONLINE_SELECTORS = {
   shareButton: '#share-link',
   inviteCode: '#invite-code',
   inviteHostName: '#invite-host-name',
+  inviteHostPresence: '#invite-host-presence',
   cancelLink: '#cancel-invite',
   leaveButton: '#leave-game',
   openQuitButtons: '[data-open-quit]',
@@ -298,6 +299,12 @@ export const LIVE_WITH_TEXT = 'Connecté en direct avec {name}';
 
 /** The connection pill and chip while the page opens the live socket again. */
 export const RECONNECTING_TEXT = 'Reconnexion…';
+
+/** The line of the host on their invitation, while the live socket is open. */
+export const HOST_LIVE_TEXT = 'Toi · en ligne';
+
+/** The line of the host on their invitation, while the page opens the live socket again. */
+export const HOST_RECONNECTING_TEXT = 'Toi · reconnexion…';
 
 /** The connection pill of the header while the opponent is offline. */
 export const OPPONENT_OFFLINE_PILL_TEXT = '{name} hors ligne';

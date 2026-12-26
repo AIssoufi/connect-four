@@ -3,8 +3,9 @@ import {
 } from './constants.js';
 import {
   CONNECTING_TEXT, END_REASONS, FORFEIT_EYEBROW_TEXT, FORFEIT_LOSS_DETAIL_TEXT,
-  FORFEIT_WIN_DETAIL_TEXT, INVITE_CODE_LABEL, INVITED_BY_TEXT, INVITED_TEXT, JOIN_DETAIL_BY_TEXT,
-  JOIN_DETAIL_TEXT, LABEL_PART_SEPARATOR, LIVE_PILL_TEXT, LIVE_STATUSES, LIVE_WITH_TEXT,
+  FORFEIT_WIN_DETAIL_TEXT, HOST_LIVE_TEXT, HOST_RECONNECTING_TEXT, INVITE_CODE_LABEL,
+  INVITED_BY_TEXT, INVITED_TEXT, JOIN_DETAIL_BY_TEXT, JOIN_DETAIL_TEXT, LABEL_PART_SEPARATOR,
+  LIVE_PILL_TEXT, LIVE_STATUSES, LIVE_WITH_TEXT,
   ONLINE_CARD_LABEL_PARTS, OPPONENT_AIM_TEXT, OPPONENT_LEFT_TEXT, OPPONENT_LEFT_TITLE,
   OPPONENT_MOVE_LINE_TEXT, OPPONENT_OFFLINE_CHIP_TEXT, OFFER_REMATCH_TEXT,
   OPPONENT_OFFLINE_PILL_TEXT, OPPONENT_QUIT_TEXT, OPPONENT_THINKING_TEXT, PLAY_PATH_PREFIX,
@@ -275,6 +276,23 @@ export const getConnectionTexts = ({ status, you, players }) => {
     pill: LIVE_PILL_TEXT,
     chip: fillText({ template: LIVE_WITH_TEXT, values }),
     isWarning: false,
+  };
+};
+
+/**
+ * Writes the line of the host on their invitation, which says whether their own connection holds.
+ * It never says that the host is online unless the server answered: the invitation shows only
+ * after a first answer, so any other state is a lost connection.
+ * @param {string} status - The state of `LIVE_STATUSES`.
+ * @returns {{ text: string, isWarning: boolean }} The line, and whether it warns that the
+ *   connection is lost.
+ * @example getHostPresence('reconnecting') // { text: 'Toi · reconnexion…', isWarning: true }
+ */
+export const getHostPresence = (status) => {
+  const isLive = status === LIVE_STATUSES.live;
+  return {
+    text: isLive ? HOST_LIVE_TEXT : HOST_RECONNECTING_TEXT,
+    isWarning: !isLive,
   };
 };
 
