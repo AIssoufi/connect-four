@@ -194,3 +194,4 @@ The records that shaped this architecture, in [decisions/](decisions/):
 | [0028](decisions/0028-write-the-footer-in-each-page-and-check-it-with-a-test.md) | Write the footer in each page and check it with a test |
 | [0029](decisions/0029-keep-the-game-of-a-page-in-its-address.md) | Keep the game of a page in its address |
 | [0030](decisions/0030-delete-an-online-game-that-its-host-cancels.md) | Delete an online game that its host cancels |
+| [0031](decisions/0031-stay-on-cloudflare-and-know-how-to-leave-it.md) | Stay on Cloudflare, and know how to leave it |
