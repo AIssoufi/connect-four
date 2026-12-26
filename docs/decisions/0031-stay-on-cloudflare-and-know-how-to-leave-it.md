@@ -42,13 +42,13 @@ Outside `worker/`, `index.js`, `wrangler.jsonc` and the texts that must name the
 
 | Place | What it uses | Verdict |
 | --- | --- | --- |
-| `routes/constants/headers.js`, `routes/handlers.js`, `routes/clientNetwork.js` | The header `CF-Connecting-IP`. Without it, nothing is limited, and nothing says so | Worth fixing: [#362](https://github.com/AIssoufi/connect-four/issues/362) |
-| `utils.js`, `handlers.js`, `online.js`, `index.js` and `createApp.js` of `routes/` | « Rate Limiting binding » in the comments, for an interface that is ours | Worth fixing: the same issue |
+| `routes/constants/headers.js`, `routes/handlers.js`, `routes/clientNetwork.js` | The header `CF-Connecting-IP`. Without it, nothing is limited, and nothing says so | Kept ([#362](https://github.com/AIssoufi/connect-four/issues/362)): one line to change, and step 1 below says how to check the limit |
+| `utils.js`, `handlers.js`, `online.js`, `index.js` and `createApp.js` of `routes/` | « Rate Limiting binding » in the comments, for an interface that is ours | Kept: true while the host is Cloudflare |
 | `public/_headers`, `public/.assetsignore` | The file formats of Workers Static Assets | Kept: the host reads them there |
 | `public/api/v1/openapi.yaml` | « the logs of the Worker », in one description | Kept: one word to change |
 | `package.json`, `pnpm-workspace.yaml`, `playwright.config.js`, `.gitignore`, `eslint.config.js`, `.claude/skills/run-connect-four/` | `wrangler`, which starts, tests and deploys the site, and `workerd` | Kept: the tools of the host |
 | `index.test.js`, `wrangler.config.test.js` | `wrangler`, to run the real Worker and read its configuration | Kept: they test the host itself |
-| `routes/*.test.js` | `CF-Connecting-IP`, and the fake Durable Objects of `worker/testDoubles.js` | Kept: the header changes with that issue |
+| `routes/*.test.js` | `CF-Connecting-IP`, and the fake Durable Objects of `worker/testDoubles.js` | Kept: the header changes with the host |
 | `scripts/live-check.sh` and its test | An id that reaches a real Durable Object | Kept: another store may need another id |
 | Comments of `routes/createApp.js`, `routes/online.js`, `public/not-found.css`, `public/main.test.js`, `public/header.test.js` and `tests/visual/pages.visual.js` | The word « Worker », for our server | Kept: only words to change |
 
@@ -96,12 +96,20 @@ Express, the engine and the pages stay. It lacks:
 
 ### The steps to move
 
-1. **Code.** On `workerd`: the address of the visitor (#362), and nothing else that the trial
+1. **Code.** On `workerd`: the limit of started games, below, and nothing else that the trial
    showed. On Node.js: a new entry instead of `index.js`, which gives `createApp()` its two stores,
    its limit and its `reportError()`, sends the upgrades of `/online/{code}/live` to the live room,
    and serves `public/`. The two stores are written again around `StoredGame`, `StoredOnlineGame`
    and `createLiveRoom()`. The tests of the rules, the pages and these three stay; those of
    `routes/` build the new stores.
+
+   **Limit of started games.** `CLIENT_IP_HEADER` (`routes/constants/headers.js`) names the header
+   in which Cloudflare gives the address of the visitor. Replace it with a source that the new host
+   writes itself and that a visitor cannot forge, and give `createApp()` a `startLimiter` with the
+   same `limit({ key })` method. Without the address or the limiter, every start is allowed and
+   nothing reports it. So before the players reach the new host, start 25 games in a row from one
+   address: the last ones must get 429. Do it again with a made-up address in the old and the new
+   header, different each time: they must get 429 too.
 2. **Configuration.** The size of the limit (20 a minute), the 7 days of the logs, the security
    headers and the deployment after a merge move from `wrangler.jsonc`, `public/_headers` and the
    dashboard to the new host. `index.test.js` must start the new server.
