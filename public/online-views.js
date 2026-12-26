@@ -6,7 +6,8 @@ import {
 import { closeDialog, isDialogOpen, openDialog } from './dialog.js';
 import { setPlayerClass, setText } from './dom.js';
 import {
-  getCodeLabel, getConnectionTexts, getJoinTexts, getSeatName, getShownLink, isSeatOnline,
+  getCodeLabel, getConnectionTexts, getHostPresence, getJoinTexts, getSeatName, getShownLink,
+  isSeatOnline,
 } from './online-texts.js';
 
 /**
@@ -134,15 +135,30 @@ export const renderInviteView = ({
 };
 
 /**
+ * Shows, in the line of the host on their invitation, whether their own connection holds. The
+ * line takes the color of a warning while the connection is lost.
+ * @param {object} params
+ * @param {string} params.status - The state of `LIVE_STATUSES`.
+ * @param {Document|Element|ShadowRoot} params.root - Where the line is.
+ */
+const renderHostPresence = ({ status, root }) => {
+  const { text, isWarning } = getHostPresence(status);
+  const selector = ONLINE_SELECTORS.inviteHostPresence;
+  setText({ root, selector, text });
+  root.querySelector(selector)?.classList.toggle(ONLINE_CLASS_NAMES.warning, isWarning);
+};
+
+/**
  * Shows the state of the live connection: in the pill of the header, in the chip under the
- * board, and in a hidden status that screen readers announce. The pill and the chip take the
- * colors of a warning while a player is away.
+ * board, in the line of the host on their invitation, and in a hidden status, the only one that
+ * screen readers announce. The pill and the chip take the colors of a warning while a player is
+ * away, and the line of the host while the connection is lost.
  * @param {object} params
  * @param {string} params.status - The state of `LIVE_STATUSES`.
  * @param {string} [params.you] - The seat of the player, once the server gave it.
  * @param {object} [params.players] - The players of the game, from the last `state`.
- * @param {Document|Element|ShadowRoot} [params.root] - Where the pill and the chip are: the page
- *   by default, or a part of it, such as a state of the page of the components.
+ * @param {Document|Element|ShadowRoot} [params.root] - Where the pill, the chip and the line are:
+ *   the page by default, or a part of it, such as a state of the page of the components.
  */
 export const renderConnection = ({
   status, you, players, root = document,
@@ -157,6 +173,7 @@ export const renderConnection = ({
     setText({ root: elem, selector: ONLINE_SELECTORS.connectionText, text });
     elem.classList.toggle(ONLINE_CLASS_NAMES.warning, texts.isWarning);
   });
+  renderHostPresence({ status, root });
   setText({ root, selector: ONLINE_SELECTORS.connectionStatus, text: texts.chip });
 };
 

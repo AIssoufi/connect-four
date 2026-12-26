@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  getCodeLabel, getConnectionTexts, getForfeitTexts, getInviteLink, getJoinTexts,
+  getCodeLabel, getConnectionTexts, getForfeitTexts, getHostPresence, getInviteLink, getJoinTexts,
   getOnlineMoveText, getOnlinePlayerCardTexts, getQuitDialogText, isForfeit,
   getOnlineStatusText, getOpponentAimText, getOpponentLeftTexts, getOpponentMoveLine,
   getOpponentSeat, getSeatName,
@@ -250,6 +250,18 @@ describe('getConnectionTexts', () => {
   it('warns that the opponent is offline', () => {
     expect(getConnectionTexts({ status: 'live', you: 'red', players: NAMELESS_PLAYERS }))
       .toEqual({ pill: 'Jaune hors ligne', chip: 'Jaune est hors ligne', isWarning: true });
+  });
+});
+
+describe('getHostPresence', () => {
+  it('says that the host is online while their connection holds', () => {
+    expect(getHostPresence('live')).toEqual({ text: 'Toi · en ligne', isWarning: false });
+  });
+
+  it.each([
+    'reconnecting', 'connecting', 'closed', 'LIVE', '', null, undefined,
+  ])('never says that the host is online while %s', (status) => {
+    expect(getHostPresence(status)).toEqual({ text: 'Toi · reconnexion…', isWarning: true });
   });
 });
 

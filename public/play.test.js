@@ -387,6 +387,59 @@ describe('the creation of a game at /online/new', () => {
     expect(getText('#copy-status')).toBe('');
   });
 
+  it('says in the line of the host that their connection is lost, until it is back', async () => {
+    const state = buildState({ you: 'red', players: HOST_ALONE });
+    const socket = await loadSeatedPage({ seat: 'red', state });
+    const presenceElem = document.querySelector('#invite-host-presence');
+    expect(presenceElem.textContent).toBe('Toi · en ligne');
+    expect(presenceElem.classList.contains('is-warning')).toBe(false);
+    vi.useFakeTimers();
+
+    socket.drop(1006);
+
+    expect(getView()).toBe('invite');
+    expect(presenceElem.textContent).toBe('Toi · reconnexion…');
+    expect(presenceElem.classList.contains('is-warning')).toBe(true);
+    expect(document.querySelector('[data-view-name="invite"]').textContent)
+      .not.toContain('Toi · en ligne');
+
+    vi.advanceTimersByTime(1000);
+    FakeSocket.last.open();
+    expect(presenceElem.textContent).toBe('Toi · reconnexion…');
+
+    FakeSocket.last.receive(state);
+    expect(presenceElem.textContent).toBe('Toi · en ligne');
+    expect(presenceElem.classList.contains('is-warning')).toBe(false);
+  });
+
+  it('leaves the lost connection to the one status that screen readers announce', async () => {
+    const state = buildState({ you: 'red', players: HOST_ALONE });
+    const socket = await loadSeatedPage({ seat: 'red', state });
+    vi.useFakeTimers();
+
+    socket.drop(1006);
+
+    const announcedTexts = [...document.querySelectorAll('[role="status"], [role="alert"], [aria-live]')]
+      .filter((elem) => !elem.closest('[hidden]'))
+      .map((elem) => elem.textContent.trim())
+      .filter((text) => text !== '');
+    expect(announcedTexts).toEqual(['Reconnexion…']);
+  });
+
+  it('still copies the link while the connection is lost', async () => {
+    const state = buildState({ you: 'red', players: HOST_ALONE });
+    const socket = await loadSeatedPage({ seat: 'red', state });
+    vi.useFakeTimers();
+    socket.drop(1006);
+
+    document.querySelector('#copy-link').click();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(clipboard.writeText).toHaveBeenCalledWith(`${ORIGIN}/p/${CODE}`);
+    expect(getText('#copy-link')).toBe('Lien copié');
+    expect(getText('#invite-host-presence')).toBe('Toi · reconnexion…');
+  });
+
   it('explains that the browser refused to copy the link', async () => {
     clipboard.writeText.mockRejectedValueOnce(new DOMException('Denied', 'NotAllowedError'));
     await loadSeatedPage({ seat: 'red', state: buildState({ you: 'red', players: HOST_ALONE }) });
