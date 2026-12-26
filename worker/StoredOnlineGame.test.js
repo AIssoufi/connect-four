@@ -710,13 +710,54 @@ describe('StoredOnlineGame', () => {
       expect(scheduleDeletion).not.toHaveBeenCalled();
     });
 
-    it('refuses a quit before the guest joins with waiting_for_opponent', async () => {
+    it('deletes the game that the host quits before the guest joins, nickname included', async () => {
       const game = createGame();
-      await game.create({ code: CODE });
+      const host = await game.create({ code: CODE, nickname: 'Ada' });
+      scheduleDeletion.mockClear();
 
-      expect(await game.quit({ seat: 'red' }))
-        .toEqual({ refusal: { code: 'waiting_for_opponent' } });
-      expect(game.getQuitter()).toBeNull();
+      expect(await game.quit({ seat: 'red' })).toEqual({ isCancelled: true });
+
+      expect(storage.get(ONLINE_GAME_STORAGE_KEY)).toBeUndefined();
+      expect(game.isCreated()).toBe(false);
+      expect(game.getSummary()).toBeNull();
+      expect(await game.findSeat(host.seatKey)).toBeNull();
+      expect(await game.join({ nickname: 'Grace' })).toBeNull();
+      expect(await game.quit({ seat: 'red' })).toBeNull();
+      expect(createGame().isCreated()).toBe(false);
+      expect(scheduleDeletion).not.toHaveBeenCalled();
+    });
+
+    it('never saves again a game cancelled while a join hashes its key', async () => {
+      const game = createGame();
+      await game.create({ code: CODE, nickname: 'Ada' });
+
+      const joining = game.join({ nickname: 'Grace' });
+      const quitting = game.quit({ seat: 'red' });
+
+      expect(await quitting).toEqual({ isCancelled: true });
+      expect(await joining).toBeNull();
+      expect(storage.get(ONLINE_GAME_STORAGE_KEY)).toBeUndefined();
+    });
+
+    it('gives the game to a guest whose join is saved, even before its deletion is moved', async () => {
+      const game = createGame();
+      await game.create({ code: CODE, nickname: 'Ada' });
+      let finishScheduling;
+      scheduleDeletion.mockImplementationOnce(() => new Promise((resolve) => {
+        finishScheduling = resolve;
+      }));
+      const joining = game.join({ nickname: 'Grace' });
+      await vi.waitFor(() => expect(game.hasGuest()).toBe(true));
+
+      const result = await game.quit({ seat: 'red' });
+      finishScheduling();
+      const guest = await joining;
+
+      expect(result.game).toEqual(expect.objectContaining({
+        state: 'won', winner: 'yellow', endReason: 'forfeit',
+      }));
+      expect(storage.get(ONLINE_GAME_STORAGE_KEY).quitBy).toBe('red');
+      expect(await game.findSeat(guest.seatKey)).toBe('yellow');
     });
 
     it.each([

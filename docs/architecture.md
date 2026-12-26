@@ -193,3 +193,4 @@ The records that shaped this architecture, in [decisions/](decisions/):
 | [0022](decisions/0022-build-the-header-of-every-page-from-one-module.md) | Build the header of every page from one module |
 | [0028](decisions/0028-write-the-footer-in-each-page-and-check-it-with-a-test.md) | Write the footer in each page and check it with a test |
 | [0029](decisions/0029-keep-the-game-of-a-page-in-its-address.md) | Keep the game of a page in its address |
+| [0030](decisions/0030-delete-an-online-game-that-its-host-cancels.md) | Delete an online game that its host cancels |
