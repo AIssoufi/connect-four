@@ -30,8 +30,9 @@ repository, a ticket goes through these steps.
    answer, the ticket session merges its own pull request with a merge commit whose body is
    `Closes #<n>`, tells the master `DONE:` with `SendMessage`, and the master closes its window
    and removes the worktree. A pull request it cannot merge stays open, and it tells the master
-   `WAITING:` with the reason. The `Protect master` ruleset requires `Lint and test` to pass
-   on a branch up to date with `master`, and refuses force pushes and the deletion of `master`.
+   `WAITING:` with the reason. The `Protect master` ruleset requires `Lint and test` and
+   `Visual test` to pass on a branch up to date with `master`, and refuses force pushes and the
+   deletion of `master`.
 8. **Deployment.** Workers Builds deploys the new `master` to <https://connect-four.issoufi.fr>
    at once: a merge is a release.
 

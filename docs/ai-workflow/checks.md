@@ -59,13 +59,15 @@ slipping through:
 | Redocly CLI on the OpenAPI document (`pnpm lint:api`) | `Lint and test` | yes |
 | Vitest: engine, routes, storage, page, the whole Worker, hooks | `Lint and test` | yes |
 | `pnpm audit --audit-level moderate`, also every Monday on `master` | `Lint and test` | yes |
-| Playwright: each page at 1440 and 390 px against its approved capture (`pnpm test:visual`) | `Visual test` | no |
+| Playwright: each page at 1440 and 390 px against its approved capture (`pnpm test:visual`) | `Visual test` | yes |
 | commitlint on each commit and on the title | `Check the commit messages…` | no |
 | commitlint on each new commit, before it is written | the `commit-msg` hook | |
 
-The one required check, `Lint and test`, comes from the `Protect master` ruleset, which also wants
-the branch up to date with `master` before the merge. The full name of the commitlint
-check is `Check the commit messages and the title`.
+The two required checks, `Lint and test` and `Visual test`, come from the `Protect master` ruleset,
+which also wants the branch up to date with `master` before the merge. The ruleset knows them by
+their name: a pull request that renames or removes one of these jobs cannot merge until the ruleset
+is changed too, and the other open pull requests then need a rebase on it once it is merged. The
+full name of the commitlint check is `Check the commit messages and the title`.
 
 The security alerts of Dependabot also reach the repository: GitHub's dependency graph reads the
 whole pnpm 12 lockfile, as alert 80 on `minimatch` showed in December 2026. They watch `master`
