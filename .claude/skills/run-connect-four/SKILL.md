@@ -114,7 +114,7 @@ What the CI runs on a pull request:
 | | `pnpm audit --audit-level moderate` |
 | | `pnpm lint`: `lint:js`, `lint:css` and `lint:api` |
 | | `pnpm test` |
-| `Visual test` | `pnpm test:visual`, in the Docker image of Playwright. On a computer with Docker: `pnpm test:visual:docker` |
+| `Visual test`, required | `pnpm test:visual`, in the Docker image of Playwright. On a computer with Docker: `pnpm test:visual:docker` |
 | `Check the commit messages and the title` | `pnpm exec commitlint --from origin/master --to HEAD --verbose` |
 | | `echo '<title of the pull request>' \| pnpm exec commitlint --verbose` |
 
