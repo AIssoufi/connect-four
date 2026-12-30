@@ -26,8 +26,8 @@
     "@commitlint/lint": "^21.3.0",
     "@commitlint/load": "^21.3.0",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "1.66.0",
-    "@redocly/cli": "^2.93.0",
+    "@playwright/test": "1.66.1",
+    "@redocly/cli": "^2.97.0",
     "@stylistic/eslint-plugin": "^5.10.0",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
@@ -37,7 +37,7 @@
     "stylelint": "^18.2.0",
     "swagger-ui-dist": "5.36.0",
     "vitest": "^5.1.2",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.176.0"
   },
   "engines": {
     "node": ">=26"
